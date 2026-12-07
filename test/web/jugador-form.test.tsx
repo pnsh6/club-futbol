@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import JugadorForm from '../../src/web/pages/JugadorForm';
 import { POSITIONS, mockApi, renderAt } from './mock-api';
+import { todayInChile } from '../../src/shared/dates';
 
 const catalog = {
   'GET /api/positions': { items: POSITIONS },
@@ -41,16 +42,40 @@ describe('formulario de jugador', () => {
     expect(await screen.findByText('RUT inválido')).toBeInTheDocument();
   });
 
-  it('sin seguro oculta los datos del seguro', async () => {
+  it('salud simplificada: sin grupo sanguíneo, seguro solo sí/no y sin consentimiento de salud', async () => {
     mockApi(catalog);
     renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
     await screen.findByLabelText('RUT *');
-    expect(screen.queryByLabelText('Compañía de seguro')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Grupo sanguíneo')).not.toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Tiene seguro'));
-    expect(screen.getByLabelText('Compañía de seguro')).toBeInTheDocument();
-    expect(screen.getByLabelText('N° de póliza')).toBeInTheDocument();
-    expect(screen.getByLabelText('Cobertura')).toBeInTheDocument();
-    expect(screen.getByLabelText('Vigente hasta')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Compañía de seguro')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('N° de póliza')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Contacto de emergencia')).toBeInTheDocument();
+    expect(screen.queryByText(/datos de salud/)).not.toBeInTheDocument();
+  });
+
+  it('apoderados solo aparece para menores de 18', async () => {
+    mockApi(catalog);
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    await screen.findByLabelText('RUT *');
+    await fillBasics('1998-04-10');
+    expect(screen.queryByRole('heading', { name: /Apoderados/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Fecha de nacimiento *'), { target: { value: '2012-05-05' } });
+    expect(screen.getByRole('heading', { name: /Apoderados/ })).toBeInTheDocument();
+  });
+
+  it('consentimiento: firmado por y fecha vienen prellenados', async () => {
+    const fetch = mockApi({ ...catalog, 'POST /api/players': { id: 'new1' } });
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    await screen.findByLabelText('RUT *');
+    await fillBasics();
+    expect(screen.getByLabelText('Firmado por')).toHaveValue('Juan Pérez');
+    expect(screen.getByLabelText('Fecha')).toHaveValue(todayInChile());
+    await userEvent.click(screen.getByLabelText('Autoriza el uso de su imagen'));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(fetch.mock.calls.some((c) => (c[1] as RequestInit)?.method === 'POST')).toBe(true));
+    const post = fetch.mock.calls.find((c) => (c[1] as RequestInit)?.method === 'POST')!;
+    expect(JSON.parse((post[1] as RequestInit).body as string)).toMatchObject({ consentImage: true, consentSignedBy: 'Juan Pérez', consentDate: todayInChile() });
   });
 
   it('una categoría no puede ser principal y adicional a la vez', async () => {

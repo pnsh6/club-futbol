@@ -76,3 +76,14 @@ export const statusChangeSchema = z.object({
   note: opt,
   leaveReason: z.enum(['fin_contrato', 'traspaso', 'retiro', 'otro']).nullish().transform((v) => v ?? null),
 });
+
+export const enrollmentsSchema = z.object({
+  seasonId: z.string().min(1),
+  items: z.array(
+    z.object({
+      categoryId: z.string().min(1),
+      role: z.enum(['principal', 'adicional']),
+      shirtNumber: z.number().int().min(0).max(999).nullish().transform((v) => v ?? null),
+    }),
+  ),
+});

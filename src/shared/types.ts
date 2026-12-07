@@ -102,5 +102,7 @@ export type ImportRow = {
   guardianName?: string;
   guardianPhone?: string;
   guardianRelation?: string;
+  /** Número de fila en el Excel de origen (para informar errores). */
+  sourceRow?: number;
 };
 export type ImportResult = { ok: boolean; errors: { row: number; field: string; error: string }[]; created: number };

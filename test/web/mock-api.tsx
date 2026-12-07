@@ -19,7 +19,9 @@ export function mockApi(routes: Record<string, Handler | unknown>) {
     if (!key) return new Response(JSON.stringify({ error: 'no_mock', path: `${method} ${url.pathname}` }), { status: 404 });
     const h = routes[key];
     const body = typeof h === 'function' ? (h as Handler)(url, init) : h;
-    return new Response(JSON.stringify(body ?? {}), { status: 200, headers: { 'content-type': 'application/json' } });
+    const status = (body as any)?.__status ?? 200;
+    if (body && typeof body === 'object') delete (body as any).__status;
+    return new Response(JSON.stringify(body ?? {}), { status, headers: { 'content-type': 'application/json' } });
   });
   vi.stubGlobal('fetch', fn);
   return fn;

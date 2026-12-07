@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { isMinor, todayInChile } from '../../shared/dates';
 import { marksFrom, marksTo, type PositionMarks } from '../../shared/positions';
 import { formatRut, normalizeRut } from '../../shared/rut';
@@ -38,6 +38,7 @@ export default function JugadorForm() {
   const { id } = useParams();
   const editing = !!id;
   const navigate = useNavigate();
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const today = todayInChile();
   const [form, setForm] = useState<Form>(emptyForm);
   const [marks, setMarks] = useState<PositionMarks>({});
@@ -83,6 +84,8 @@ export default function JugadorForm() {
     if (!editing && !form.joinedOn) e.joinedOn = 'Campo obligatorio';
     if (minor && guardians.length === 0) e.guardians = 'Agrega al menos un apoderado';
     if (guardians.some((g) => !g.name.trim() || !g.phone.trim() || !g.relation.trim())) e.guardians = 'Completa nombre, parentesco y teléfono de cada apoderado';
+    if (Object.values(enrollment.shirts).some((v) => v !== '' && !/^\d{1,3}$/.test(v))) e.shirts = 'El dorsal debe ser un número entero entre 0 y 999';
+    if (photo && photo.size > 5 * 1024 * 1024) e.photo = 'La foto no puede superar 5 MB';
     return e;
   }
 
@@ -110,14 +113,20 @@ export default function JugadorForm() {
       guardians: guardians.map((g) => ({ name: g.name, rut: orNull(g.rut), phone: g.phone, email: orNull(g.email), relation: g.relation, isPrimary: g.isPrimary })),
     };
     setSaving(true);
+    let createdId: string | null = null;
     try {
-      const playerId = editing ? id! : (await api.players.create(body)).id;
+      const playerId = editing ? id! : (createdId = (await api.players.create(body)).id);
       if (editing) await api.players.update(playerId, body);
       const season = catalog?.seasons.find((s) => s.isCurrent);
       if (season) await api.players.setEnrollments(playerId, { seasonId: season.id, items: toEnrollmentItems(enrollment) });
       if (photo) await api.players.uploadPhoto(playerId, photo);
       navigate(`/jugadores/${playerId}`);
     } catch (x) {
+      if (createdId) {
+        // El jugador ya quedó creado: seguir en modo edición para no duplicarlo.
+        navigate(`/jugadores/${createdId}/editar`, { replace: true, state: { notice: 'El jugador se creó, pero no se guardó todo. Revisa categorías y foto.' } });
+        return;
+      }
       if (x instanceof ApiFailure) setErrors({ [x.field ?? 'general']: errorText(x.code), general: errorText(x.code) });
       else setErrors({ general: 'Ocurrió un error, intenta de nuevo' });
     } finally {
@@ -131,6 +140,7 @@ export default function JugadorForm() {
   return (
     <form onSubmit={submit} noValidate>
       <header className="page-head"><h1>{editing ? 'Editar jugador' : 'Nuevo jugador'}</h1></header>
+      {notice && <p className="error" role="status">{notice}</p>}
 
       <details className="form-section" open>
         <summary><h2>Identidad</h2></summary>
@@ -144,7 +154,7 @@ export default function JugadorForm() {
           <label>Teléfono<input type="tel" value={form.phone} onChange={set('phone')} /></label>
           <label>Correo<input type="email" value={form.email} onChange={set('email')} /></label>
           <label className="full">Dirección<input value={form.address} onChange={set('address')} /></label>
-          <label>Foto<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
+          <label>Foto<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />{err('photo')}</label>
         </div>
       </details>
 
@@ -166,6 +176,7 @@ export default function JugadorForm() {
         <summary><h2>Categorías {current ? `temporada ${current.name}` : ''}</h2></summary>
         <div className="fields">
           {current ? <EnrollmentsEditor categories={catalog.categories} value={enrollment} onChange={setEnrollment} /> : <p className="muted full">No hay temporada actual. Créala en Categorías.</p>}
+          {err('shirts')}
         </div>
       </details>
 

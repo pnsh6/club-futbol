@@ -38,18 +38,19 @@ export function sheetToImportRows(data: unknown[][], positions: Position[]): Imp
   const fields = data[0].map((h) => FIELD_BY_HEADER[searchKey(text(h))]);
   const byName = new Map(positions.flatMap((p) => [[searchKey(p.name), p.code], [searchKey(p.code), p.code]]));
   const rows: ImportRow[] = [];
-  for (const raw of data.slice(1)) {
-    if (!raw || raw.every((c) => text(c) === '')) continue;
-    const row: Record<string, string> = {};
+  data.slice(1).forEach((raw, idx) => {
+    if (!raw || raw.every((c) => text(c) === '')) return;
+    const row: Record<string, string | number> = {};
     fields.forEach((f, i) => {
       if (!f) return;
       const v = raw[i];
       row[f] = f === 'birthDate' || f === 'joinedOn' ? toIsoDate(v) : text(v);
     });
-    if (row.primaryPosition) row.primaryPosition = byName.get(searchKey(row.primaryPosition)) ?? row.primaryPosition;
+    if (row.primaryPosition) row.primaryPosition = byName.get(searchKey(String(row.primaryPosition))) ?? row.primaryPosition;
     for (const k of Object.keys(row)) if (row[k] === '') delete row[k];
-    rows.push(row as ImportRow);
-  }
+    row.sourceRow = idx + 2;
+    rows.push(row as unknown as ImportRow);
+  });
   return rows;
 }
 

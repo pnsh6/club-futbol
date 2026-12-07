@@ -86,3 +86,31 @@ describe('formulario de jugador', () => {
     ] });
   });
 });
+
+describe('fallos al guardar un jugador nuevo', () => {
+  it('si fallan las categorías tras crear, pasa a editar el jugador creado (no reintenta crear)', async () => {
+    const fetch = mockApi({ ...catalog, 'POST /api/players': { id: 'new1' }, 'PUT /api/players/:id/enrollments': () => ({ __status: 400, error: 'datos_invalidos' }) });
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    await screen.findByLabelText('RUT *');
+    await fillBasics();
+    await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.getByText('otra página')).toBeInTheDocument());
+    expect(fetch.mock.calls.filter((c) => (c[1] as RequestInit)?.method === 'POST' && String(c[0]) === '/api/players')).toHaveLength(1);
+  });
+
+  it('dorsal inválido o foto muy grande se detectan antes de guardar', async () => {
+    const fetch = mockApi({ ...catalog, 'POST /api/players': { id: 'new1' } });
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    await screen.findByLabelText('RUT *');
+    await fillBasics();
+    await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
+    fireEvent.change(screen.getByLabelText('Dorsal en Primera adulta'), { target: { value: '7.5' } });
+    const big = new File([new Uint8Array(6 * 1024 * 1024)], 'foto.jpg', { type: 'image/jpeg' });
+    await userEvent.upload(screen.getByLabelText('Foto'), big);
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('El dorsal debe ser un número entero entre 0 y 999')).toBeInTheDocument();
+    expect(screen.getByText('La foto no puede superar 5 MB')).toBeInTheDocument();
+    expect(fetch.mock.calls.some((c) => (c[1] as RequestInit)?.method === 'POST')).toBe(false);
+  });
+});

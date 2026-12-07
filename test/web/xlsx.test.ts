@@ -13,6 +13,8 @@ describe('Excel', () => {
     const rows = sheetToImportRows(data as unknown[][], POSITIONS);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ rut: '12.345.678-5', firstNames: 'Juan', birthDate: '2007-12-07', joinedOn: '2024-03-01', phone: '912345678', primaryPosition: 'DC' });
+    expect(rows[0].sourceRow).toBe(2);
+    expect(rows[1].sourceRow).toBe(3);
     expect(rows[1]).toMatchObject({ birthDate: '2007-12-07', joinedOn: '2024-03-01', primaryPosition: 'EI', guardianName: 'María', guardianRelation: 'Madre' });
   });
 

@@ -27,7 +27,8 @@ importer.post('/import', async (c) => {
   const existingRuts = new Set(existing.map((r) => r.rut));
 
   rows.forEach((raw, i) => {
-    const n = i + 1;
+    const src = Number((raw as any).sourceRow);
+    const n = Number.isInteger(src) && src > 0 ? src : i + 1;
     const r = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, str(v)])) as Record<string, string>;
     const rowErrors: { field: string; error: string }[] = [];
     for (const f of REQUIRED) if (!r[f]) rowErrors.push({ field: f, error: 'requerido' });

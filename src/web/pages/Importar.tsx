@@ -36,10 +36,16 @@ export default function Importar() {
 
   const doImport = async () => {
     setBusy(true);
-    const r = await api.import.run(rows, false);
-    setBusy(false);
-    if (r.ok) navigate('/');
-    else setCheck(r);
+    setMessage('');
+    try {
+      const r = await api.import.run(rows, false);
+      if (r.ok) navigate('/');
+      else setCheck(r);
+    } catch {
+      setMessage('No se pudo importar. Revisa el archivo e intenta de nuevo.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -57,13 +63,13 @@ export default function Importar() {
           {check.errors.length === 0 ? <p>Todo correcto.</p> : (
             <ul className="plain">
               {check.errors.map((e, i) => (
-                <li key={i} className="error">Fila {e.row} · {FIELD_LABEL[e.field] ?? e.field}: {errorText(e.error)}</li>
+                <li key={i} className="error">Fila {e.row} del Excel · {FIELD_LABEL[e.field] ?? e.field}: {errorText(e.error)}</li>
               ))}
             </ul>
           )}
           <table>
-            <thead><tr><th>#</th><th>RUT</th><th>Nombre</th><th>Nacimiento</th><th>Ingreso</th></tr></thead>
-            <tbody>{rows.map((r, i) => <tr key={i}><td>{i + 1}</td><td>{r.rut}</td><td>{r.firstNames} {r.lastNames}</td><td>{r.birthDate}</td><td>{r.joinedOn}</td></tr>)}</tbody>
+            <thead><tr><th>Fila</th><th>RUT</th><th>Nombre</th><th>Nacimiento</th><th>Ingreso</th></tr></thead>
+            <tbody>{rows.map((r, i) => <tr key={i}><td>{r.sourceRow ?? i + 2}</td><td>{r.rut}</td><td>{r.firstNames} {r.lastNames}</td><td>{r.birthDate}</td><td>{r.joinedOn}</td></tr>)}</tbody>
           </table>
           <div className="actions">
             <button type="button" className="btn primary" disabled={busy || check.errors.length > 0 || rows.length === 0} onClick={doImport}>Importar {rows.length} jugadores</button>

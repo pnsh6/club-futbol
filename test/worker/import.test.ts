@@ -52,3 +52,8 @@ describe('importación', () => {
     expect(r.data.errors).toEqual([{ row: 1, field: 'lastNames', error: 'requerido' }]);
   });
 });
+
+it('informa el número de fila del Excel cuando viene sourceRow', async () => {
+  const r = await api('/api/import?dryRun=1', { method: 'POST', json: { rows: [row({ sourceRow: 2 }), row({ rut: 'malo', sourceRow: 5 })] } });
+  expect(r.data.errors).toEqual([{ row: 5, field: 'rut', error: 'rut_invalido' }]);
+});

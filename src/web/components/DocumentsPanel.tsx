@@ -26,9 +26,14 @@ export function DocumentsPanel({ playerId, documents, onChange }: { playerId: st
       setBusy(false);
     }
   };
-  const remove = async (id: string) => {
-    await api.documents.remove(id);
-    onChange();
+  const remove = async (id: string, name: string) => {
+    if (!window.confirm(`¿Quitar "${name}"? El archivo se borra definitivamente.`)) return;
+    try {
+      await api.documents.remove(id);
+      onChange();
+    } catch {
+      setError('No se pudo quitar el documento');
+    }
   };
   return (
     <section className="panel">
@@ -39,7 +44,7 @@ export function DocumentsPanel({ playerId, documents, onChange }: { playerId: st
           <li key={d.id} className="doc">
             <a href={d.url} target="_blank" rel="noreferrer">{DOC_LABEL[d.docType]}: {d.fileName}</a>
             {d.expiresOn && <span className={`chip expiry-${d.expiry}`}>{EXPIRY_LABEL[d.expiry]} · {formatDate(d.expiresOn)}</span>}
-            <button type="button" className="link danger" onClick={() => remove(d.id)} aria-label={`Quitar ${d.fileName}`}>Quitar</button>
+            <button type="button" className="link danger" onClick={() => remove(d.id, d.fileName)} aria-label={`Quitar ${d.fileName}`}>Quitar</button>
           </li>
         ))}
       </ul>

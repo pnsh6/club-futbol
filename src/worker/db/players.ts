@@ -167,7 +167,8 @@ export async function listPlayers(db: D1Database, f: ListFilters, today: string)
         (SELECT json_group_array(json_object('name', c.name, 'role', e.role)) FROM
            (SELECT * FROM enrollments WHERE player_id = p.id AND season_id = ? ORDER BY role DESC) e
            JOIN categories c ON c.id = e.category_id) AS cats,
-        (SELECT MIN(expires_on) FROM documents d WHERE d.player_id = p.id AND d.expires_on IS NOT NULL) AS next_expiry
+        (SELECT MIN(d.expires_on) FROM documents d WHERE d.player_id = p.id AND d.expires_on IS NOT NULL
+           AND d.uploaded_at = (SELECT MAX(d2.uploaded_at) FROM documents d2 WHERE d2.player_id = d.player_id AND d2.doc_type = d.doc_type)) AS next_expiry
        FROM players p WHERE ${where.join(' AND ')}
        ORDER BY p.last_names COLLATE NOCASE, p.first_names COLLATE NOCASE`,
     )

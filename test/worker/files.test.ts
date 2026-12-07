@@ -59,3 +59,13 @@ describe('foto y documentos', () => {
     expect(r.status).toBe(400);
   });
 });
+
+it('un documento renovado del mismo tipo apaga la alerta', async () => {
+  const id = await createPlayer({ firstNames: 'Renovado', lastNames: 'Cert' });
+  const pdf = () => new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+  await api(`/api/players/${id}/documents`, { method: 'POST', body: form(pdf(), 'cert-2025.pdf', { docType: 'certificado_medico', expiresOn: '2025-11-01' }) });
+  await api(`/api/players/${id}/documents`, { method: 'POST', body: form(pdf(), 'cert-2026.pdf', { docType: 'certificado_medico', expiresOn: '2027-11-01' }) });
+  const item = (await api('/api/players?q=renovado')).data.items[0];
+  expect(item.docsAlert).toBeNull();
+  expect((await api('/api/players?docs=alerta')).data.items.map((i: any) => i.id)).not.toContain(id);
+});

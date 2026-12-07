@@ -1,0 +1,42 @@
+import { screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import Ficha from '../../src/web/pages/Ficha';
+import { POSITIONS, mockApi, renderAt } from './mock-api';
+
+const detail = (over: any = {}) => ({
+  player: {
+    id: 'p1', rut: '12345678-5', firstNames: 'Juan', lastNames: 'Pérez', birthDate: '1998-04-10', age: 28, status: 'activo',
+    primaryPosition: 'DC', secondaryPositions: ['EI'], photoUrl: null, hasInsurance: false, consentHealth: true, consentImage: false,
+    nationality: 'Chilena', phone: '+569', email: null, address: null, leagueRegistrationNo: 'A-1', dominantFoot: 'derecho',
+    heightCm: 178, weightKg: 74, healthProvider: 'fonasa', healthProviderName: null, bloodType: 'O+', allergies: null,
+    emergencyName: 'María', emergencyPhone: '+5692', emergencyRelation: 'Madre', statusNote: null, statusChangedAt: null,
+    insuranceCompany: null, insurancePolicy: null, insuranceCoverage: null, insuranceValidUntil: null, consentDate: '2026-01-01', consentSignedBy: 'Juan Pérez',
+  },
+  guardians: [],
+  periods: [{ id: 'a', joinedOn: '2020-01-15', leftOn: '2022-03-10', leaveReason: 'traspaso' }, { id: 'b', joinedOn: '2024-05-01', leftOn: null, leaveReason: null }],
+  seniority: { months: 56, text: '4 años y 8 meses en el club, en 2 períodos' },
+  enrollments: { current: [{ categoryId: 'c', categoryName: 'Primera adulta', seasonId: 's', seasonName: '2027', role: 'principal', shirtNumber: 9 }], history: [] },
+  documents: [],
+  fee: { status: 'sin_informacion' },
+  ...over,
+});
+
+it('muestra antigüedad, cuotas, posiciones y oculta apoderados si no hay', async () => {
+  mockApi({ 'GET /api/players/:id': detail(), 'GET /api/positions': { items: POSITIONS } });
+  renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
+  expect(await screen.findByText('4 años y 8 meses en el club, en 2 períodos')).toBeInTheDocument();
+  expect(screen.getByText('Cuotas: sin información')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Apoderados' })).not.toBeInTheDocument();
+  expect(screen.getByRole('img', { name: /Delantero centro: principal/ })).toBeInTheDocument();
+  expect(screen.getByText(/12\.345\.678-5/)).toBeInTheDocument();
+});
+
+it('muestra apoderados cuando hay', async () => {
+  mockApi({
+    'GET /api/players/:id': detail({ guardians: [{ id: 'g', name: 'María Soto', rut: null, phone: '+569', email: null, relation: 'Madre', isPrimary: true }] }),
+    'GET /api/positions': { items: POSITIONS },
+  });
+  renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
+  expect(await screen.findByRole('heading', { name: 'Apoderados' })).toBeInTheDocument();
+  expect(screen.getByText('María Soto')).toBeInTheDocument();
+});

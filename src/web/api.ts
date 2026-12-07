@@ -1,0 +1,92 @@
+import type {
+  Category, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
+} from '../shared/types';
+
+export class ApiFailure extends Error {
+  constructor(public status: number, public code: string, public field?: string) {
+    super(code);
+  }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const init: RequestInit = { method, credentials: 'same-origin' };
+  if (body instanceof FormData) init.body = body;
+  else if (body !== undefined) {
+    init.body = JSON.stringify(body);
+    init.headers = { 'content-type': 'application/json' };
+  }
+  const res = await fetch(path, init);
+  const data: any = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'error', data.field);
+  return data as T;
+}
+
+export type ListFilters = { q?: string; categoryId?: string; seasonId?: string; status?: string; fee?: string; docs?: string };
+
+const qs = (o: Record<string, string | undefined>) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(o)) if (v) p.set(k, v);
+  const s = p.toString();
+  return s ? `?${s}` : '';
+};
+
+export const api = {
+  players: {
+    list: (f: ListFilters = {}) => call<{ items: PlayerListItem[] }>('GET', `/api/players${qs(f)}`),
+    get: (id: string) => call<PlayerDetail>('GET', `/api/players/${id}`),
+    create: (body: unknown) => call<{ id: string }>('POST', '/api/players', body),
+    update: (id: string, body: unknown) => call<{ ok: true }>('PUT', `/api/players/${id}`, body),
+    setStatus: (id: string, body: { status: PlayerStatus; date: string; note?: string | null; leaveReason?: string | null }) =>
+      call<{ ok: true }>('POST', `/api/players/${id}/status`, body),
+    setEnrollments: (id: string, body: { seasonId: string; items: { categoryId: string; role: 'principal' | 'adicional'; shirtNumber?: number | null }[] }) =>
+      call<{ ok: true }>('PUT', `/api/players/${id}/enrollments`, body),
+    uploadPhoto: (id: string, file: File) => {
+      const f = new FormData();
+      f.set('file', file);
+      return call<{ photoUrl: string }>('PUT', `/api/players/${id}/photo`, f);
+    },
+    uploadDocument: (id: string, file: File, docType: string, expiresOn: string | null) => {
+      const f = new FormData();
+      f.set('file', file);
+      f.set('docType', docType);
+      if (expiresOn) f.set('expiresOn', expiresOn);
+      return call<{ id: string }>('POST', `/api/players/${id}/documents`, f);
+    },
+  },
+  documents: { remove: (id: string) => call<{ ok: true }>('DELETE', `/api/documents/${id}`) },
+  categories: {
+    list: () => call<{ items: Category[] }>('GET', '/api/categories'),
+    create: (body: unknown) => call<{ id: string }>('POST', '/api/categories', body),
+    update: (id: string, body: unknown) => call<{ ok: true }>('PUT', `/api/categories/${id}`, body),
+  },
+  seasons: {
+    list: () => call<{ items: Season[] }>('GET', '/api/seasons'),
+    create: (name: string) => call<{ id: string }>('POST', '/api/seasons', { name }),
+    makeCurrent: (id: string) => call<{ ok: true }>('POST', `/api/seasons/${id}/current`),
+  },
+  positions: {
+    list: () => call<{ items: Position[] }>('GET', '/api/positions'),
+    update: (code: string, body: unknown) => call<{ ok: true }>('PUT', `/api/positions/${code}`, body),
+  },
+  rosters: { get: (categoryId: string, seasonId?: string) => call<RosterResponse>('GET', `/api/rosters${qs({ categoryId, seasonId })}`) },
+  import: { run: (rows: ImportRow[], dryRun: boolean) => call<ImportResult>('POST', `/api/import?dryRun=${dryRun ? 1 : 0}`, { rows }) },
+};
+
+export const ERROR_TEXT: Record<string, string> = {
+  rut_invalido: 'RUT inválido',
+  rut_duplicado: 'Ya existe un jugador con ese RUT',
+  apoderado_requerido: 'Agrega al menos un apoderado',
+  posicion_repetida: 'Una posición secundaria repite la principal',
+  posicion_invalida: 'Posición desconocida',
+  una_principal: 'Elige exactamente una categoría principal',
+  motivo_requerido: 'Indica el motivo de salida',
+  fecha_invalida: 'Fecha inválida',
+  datos_invalidos: 'Revisa los datos ingresados',
+  tipo_no_permitido: 'Tipo de archivo no permitido',
+  archivo_muy_grande: 'El archivo es demasiado grande',
+  nombre_duplicado: 'Ese nombre ya existe',
+  requerido: 'Campo obligatorio',
+  dato_invalido: 'Dato inválido',
+  no_autorizado: 'Tu sesión expiró, vuelve a entrar',
+};
+export const errorText = (code: string) => ERROR_TEXT[code] ?? 'Ocurrió un error, intenta de nuevo';

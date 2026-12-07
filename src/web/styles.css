@@ -148,3 +148,7 @@ fieldset.panel { padding: 16px; }
   :root { --glass: rgba(255, 255, 255, 0.92); --glass-strong: rgba(255, 255, 255, 0.97); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.icon-actions { display: flex; gap: 10px; align-items: center; }
+.btn.icon { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; }
+.page-head:has(.icon-actions) { flex-wrap: nowrap; }

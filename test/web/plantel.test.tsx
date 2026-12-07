@@ -26,3 +26,11 @@ it('muestra jugadores y busca', async () => {
     expect(calls.some((u) => u.startsWith('/api/players?') && u.includes('q=perez'))).toBe(true);
   });
 });
+
+it('acciones como íconos con nombre accesible', async () => {
+  mockApi({ 'GET /api/players': { items: [] }, 'GET /api/categories': { items: [] }, 'GET /api/seasons': { items: [] }, 'GET /api/positions': { items: [] } });
+  renderAt('/', '/', <Plantel />);
+  expect(await screen.findByRole('link', { name: 'Nuevo jugador' })).toHaveAttribute('href', '/jugadores/nuevo');
+  expect(screen.getByRole('link', { name: 'Importar desde Excel' })).toHaveAttribute('href', '/importar');
+  expect(screen.getByRole('link', { name: 'Nómina' })).toHaveAttribute('href', '/nomina');
+});

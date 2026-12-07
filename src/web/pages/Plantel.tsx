@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { formatRut } from '../../shared/rut';
 import { api, type ListFilters } from '../api';
 import { FEE_LABEL, STATUS_LABEL } from '../labels';
+import { AddPlayerIcon, ImportIcon, RosterIcon } from '../components/Icons';
 import { useAsync } from '../useAsync';
 
 export default function Plantel() {
@@ -23,10 +24,10 @@ export default function Plantel() {
     <section>
       <header className="page-head">
         <h1>Plantel</h1>
-        <div className="actions">
-          <Link className="btn" to="/importar">Importar</Link>
-          <Link className="btn" to="/nomina">Nómina</Link>
-          <Link className="btn primary" to="/jugadores/nuevo">Nuevo jugador</Link>
+        <div className="icon-actions">
+          <Link className="btn icon" to="/importar" aria-label="Importar desde Excel" title="Importar desde Excel"><ImportIcon /></Link>
+          <Link className="btn icon" to="/nomina" aria-label="Nómina" title="Nómina"><RosterIcon /></Link>
+          <Link className="btn icon primary" to="/jugadores/nuevo" aria-label="Nuevo jugador" title="Nuevo jugador"><AddPlayerIcon /></Link>
         </div>
       </header>
       <div className="filters">

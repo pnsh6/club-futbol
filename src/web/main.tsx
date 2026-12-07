@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, NavLink, Route, Routes } from 'react-router';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { ClubHeader } from './components/ClubHeader';
 import Catalogo from './pages/Catalogo';
 import Ficha from './pages/Ficha';
 import Importar from './pages/Importar';
@@ -12,11 +13,7 @@ import './styles.css';
 function App() {
   return (
     <BrowserRouter>
-      <nav className="topbar">
-        <NavLink to="/" end className="brand">Club · Jugadores</NavLink>
-        <NavLink to="/">Plantel</NavLink>
-        <NavLink to="/catalogo">Categorías</NavLink>
-      </nav>
+      <ClubHeader />
       <main>
         <Routes>
           <Route path="/" element={<Plantel />} />

@@ -26,10 +26,7 @@ export default function Plantel() {
   return (
     <section>
       <header className="page-head">
-        <div>
-          <h1>Plantel</h1>
-          {count !== undefined && <p className="subtitle">{count === 1 ? '1 jugador' : `${count} jugadores`}</p>}
-        </div>
+        <h1>{count === undefined ? 'Jugadores' : count === 1 ? '1 jugador' : `${count} jugadores`}</h1>
         <div className="icon-actions">
           <Link className="btn icon" to="/importar" aria-label="Importar desde Excel" title="Importar desde Excel"><ImportIcon /></Link>
           <Link className="btn icon" to="/nomina" aria-label="Nómina" title="Nómina"><RosterIcon /></Link>

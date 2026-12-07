@@ -31,3 +31,7 @@ Nunca configures `DEV_AUTH_BYPASS` en producción.
 
 - **Pagos:** implementar `FeeStatusProvider` en `src/worker/fees.ts`; la ficha y el plantel muestran el estado de cuotas que entregue.
 - **Partidos / lesiones / entrenamientos:** referencian `players.id`. Los jugadores nunca se borran (la baja es un estado).
+
+## Logo y nombre del club
+
+El nombre está en `src/web/club.ts` y el escudo en `public/club/logo.svg` (se puede cambiar por un PNG y actualizar la ruta en `club.ts`).

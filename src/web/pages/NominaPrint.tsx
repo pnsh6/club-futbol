@@ -43,10 +43,10 @@ export default function Nomina() {
           <h2>Nómina {roster.category.name} · Temporada {roster.season.name}</h2>
           {roster.rows.length === 0 ? <p className="muted">No hay jugadores habilitados en esta categoría.</p> : (
             <table>
-              <thead><tr><th>Dorsal</th><th>Nombre</th><th>RUT</th><th>Nacimiento</th><th>N° inscripción</th><th>Tipo</th></tr></thead>
+              <thead><tr><th>N° inscripción</th><th>Nombre</th><th>RUT</th><th>Nacimiento</th><th>Tipo</th></tr></thead>
               <tbody>
                 {roster.rows.map((r) => (
-                  <tr key={r.rut}><td>{r.shirtNumber ?? ''}</td><td>{r.fullName}</td><td>{formatRut(r.rut)}</td><td>{formatDate(r.birthDate)}</td><td>{r.leagueRegistrationNo ?? ''}</td><td>{r.role === 'principal' ? 'Principal' : 'Adicional'}</td></tr>
+                  <tr key={r.rut}><td>{r.shirtNumber ?? ''}</td><td>{r.fullName}</td><td>{formatRut(r.rut)}</td><td>{formatDate(r.birthDate)}</td><td>{r.role === 'principal' ? 'Principal' : 'Adicional'}</td></tr>
                 ))}
               </tbody>
             </table>

@@ -27,7 +27,8 @@ it('muestra antigüedad, cuotas, posiciones y oculta apoderados si no hay', asyn
   expect(await screen.findByText('4 años y 8 meses en el club, en 2 períodos')).toBeInTheDocument();
   expect(screen.getByText('Cuotas: sin información')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Apoderados' })).not.toBeInTheDocument();
-  expect(screen.getByRole('img', { name: /Delantero centro: principal/ })).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Delantero centro: 1, principal' })).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Extremo izquierdo: 2' })).toBeInTheDocument();
   expect(screen.getByText(/12\.345\.678-5/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /@juan\.perez/ })).toHaveAttribute('href', 'https://www.instagram.com/juan.perez/');
 });

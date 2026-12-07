@@ -29,7 +29,7 @@ describe('Excel', () => {
       rows: [{ fullName: 'Ana Zapata', rut: '12345678-5', birthDate: '1998-04-10', leagueRegistrationNo: 'A-1', shirtNumber: 9, role: 'principal' }],
     });
     expect(sheet[0][0]).toBe('Nómina Primera adulta · Temporada 2027');
-    expect(sheet[2]).toEqual(['Dorsal', 'Nombre', 'RUT', 'Fecha de nacimiento', 'N° inscripción', 'Tipo']);
-    expect(sheet[3]).toEqual([9, 'Ana Zapata', '12.345.678-5', '10-04-1998', 'A-1', 'Principal']);
+    expect(sheet[2]).toEqual(['N° inscripción', 'Nombre', 'RUT', 'Fecha de nacimiento', 'Tipo']);
+    expect(sheet[3]).toEqual([9, 'Ana Zapata', '12.345.678-5', '10-04-1998', 'Principal']);
   });
 });

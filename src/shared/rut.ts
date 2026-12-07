@@ -29,3 +29,11 @@ export function formatRut(rut: string): string {
   const [body, dv] = rut.split('-');
   return `${body.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${dv}`;
 }
+
+/** Formatea mientras se escribe: "123456785" → "12.345.678-5". */
+export function formatRutInput(input: string): string {
+  const clean = (input ?? '').toUpperCase().replace(/[^0-9K]/g, '').replace(/K(?=.)/g, '').slice(0, 9);
+  if (clean.length <= 1) return clean;
+  const body = clean.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${body}-${clean.slice(-1)}`;
+}

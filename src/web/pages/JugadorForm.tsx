@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { isMinor, todayInChile } from '../../shared/dates';
 import { marksFrom, marksTo, type PositionMarks } from '../../shared/positions';
-import { formatRut, normalizeRut } from '../../shared/rut';
+import { formatPhone, formatPhoneInput, normalizePhone } from '../../shared/phone';
+import { formatRut, formatRutInput, normalizeRut } from '../../shared/rut';
 import type { Category, PlayerDetail, Position, Season } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
 import { EnrollmentsEditor, toEnrollmentItems, type EnrollmentDraft } from '../components/EnrollmentsEditor';
@@ -27,6 +28,8 @@ function fromDetail(d: PlayerDetail): Form {
   const f = emptyForm();
   for (const k of TEXT_FIELDS) f[k] = p[k] === null || p[k] === undefined ? '' : String(p[k]);
   f.rut = formatRut(p.rut);
+  f.phone = p.phone ? formatPhone(p.phone) : '';
+  f.emergencyPhone = p.emergencyPhone ? formatPhone(p.emergencyPhone) : '';
   f.hasInsurance = p.hasInsurance ? '1' : '';
   f.consentHealth = p.consentHealth ? '1' : '';
   f.consentImage = p.consentImage ? '1' : '';
@@ -43,7 +46,7 @@ export default function JugadorForm() {
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const today = todayInChile();
   const [form, setForm] = useState<Form>(emptyForm);
-  const [marks, setMarks] = useState<PositionMarks>({});
+  const [marks, setMarks] = useState<PositionMarks>([]);
   const [guardians, setGuardians] = useState<GuardianDraft[]>([]);
   const [enrollment, setEnrollment] = useState<EnrollmentDraft>({ principal: '', additional: [], shirts: {} });
   const [photo, setPhoto] = useState<File | null>(null);
@@ -58,7 +61,7 @@ export default function JugadorForm() {
         if (d) {
           setForm(fromDetail(d));
           setMarks(marksFrom(d.player.primaryPosition, d.player.secondaryPositions));
-          setGuardians(d.guardians.map((g) => ({ name: g.name, rut: g.rut ?? '', phone: g.phone, email: g.email ?? '', relation: g.relation, isPrimary: g.isPrimary })));
+          setGuardians(d.guardians.map((g) => ({ name: g.name, rut: g.rut ?? '', phone: formatPhone(g.phone), email: g.email ?? '', relation: g.relation, isPrimary: g.isPrimary })));
           const cur = d.enrollments.current;
           setEnrollment({
             principal: cur.find((e) => e.role === 'principal')?.categoryId ?? '',
@@ -74,6 +77,7 @@ export default function JugadorForm() {
     const v = e.target instanceof HTMLInputElement && e.target.type === 'checkbox' ? (e.target.checked ? '1' : '') : e.target.value;
     setForm((f) => ({ ...f, [k]: v }));
   };
+  const setPhone = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: formatPhoneInput(e.target.value) }));
   const minor = !!form.birthDate && isMinor(form.birthDate, today);
   const has = (...keys: string[]) => keys.some((k) => !!form[k]);
   const photoPreview = useMemo(() => { try { return photo ? URL.createObjectURL(photo) : null; } catch { return null; } }, [photo]);
@@ -88,8 +92,12 @@ export default function JugadorForm() {
     if (!form.birthDate) e.birthDate = 'Campo obligatorio';
     if (!editing && !form.joinedOn) e.joinedOn = 'Campo obligatorio';
     if (minor && guardians.length === 0) e.guardians = 'Agrega al menos un apoderado';
+    const badPhone = (v: string) => !!v.trim() && !normalizePhone(v);
+    if (badPhone(form.phone)) e.phone = 'Ingresa +56 9 y 8 dígitos';
+    if (badPhone(form.emergencyPhone)) e.emergencyPhone = 'Ingresa +56 9 y 8 dígitos';
+    if (guardians.some((g) => badPhone(g.phone))) e.guardians = 'El teléfono del apoderado debe ser +56 9 y 8 dígitos';
     if (guardians.some((g) => !g.name.trim() || !g.phone.trim() || !g.relation.trim())) e.guardians = 'Completa nombre, parentesco y teléfono de cada apoderado';
-    if (Object.values(enrollment.shirts).some((v) => v !== '' && !/^\d{1,3}$/.test(v))) e.shirts = 'El dorsal debe ser un número entero entre 0 y 999';
+    if (Object.values(enrollment.shirts).some((v) => v !== '' && !/^\d{1,3}$/.test(v))) e.shirts = 'El N° de camiseta debe ser un número entero entre 0 y 999';
     if (photo && photo.size > 5 * 1024 * 1024) e.photo = 'La foto no puede superar 5 MB';
     return e;
   }
@@ -106,16 +114,16 @@ export default function JugadorForm() {
       lastNames: form.lastNames.trim(),
       birthDate: form.birthDate,
       ...(editing ? {} : { joinedOn: form.joinedOn }),
-      nationality: orNull(form.nationality), phone: orNull(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), address: orNull(form.address),
+      nationality: orNull(form.nationality), phone: normalizePhone(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), address: orNull(form.address),
       leagueRegistrationNo: orNull(form.leagueRegistrationNo), primaryPosition, secondaryPositions,
       dominantFoot: orNull(form.dominantFoot), heightCm: numOrNull(form.heightCm), weightKg: numOrNull(form.weightKg),
       healthProvider: orNull(form.healthProvider), healthProviderName: orNull(form.healthProviderName), bloodType: orNull(form.bloodType),
       hasInsurance: !!form.hasInsurance, insuranceCompany: orNull(form.insuranceCompany), insurancePolicy: orNull(form.insurancePolicy),
       insuranceCoverage: orNull(form.insuranceCoverage), insuranceValidUntil: orNull(form.insuranceValidUntil),
-      allergies: orNull(form.allergies), emergencyName: orNull(form.emergencyName), emergencyPhone: orNull(form.emergencyPhone),
+      allergies: orNull(form.allergies), emergencyName: orNull(form.emergencyName), emergencyPhone: normalizePhone(form.emergencyPhone),
       emergencyRelation: orNull(form.emergencyRelation), consentHealth: !!form.consentHealth, consentImage: !!form.consentImage,
       consentDate: orNull(form.consentDate), consentSignedBy: orNull(form.consentSignedBy),
-      guardians: guardians.map((g) => ({ name: g.name, rut: orNull(g.rut), phone: g.phone, email: orNull(g.email), relation: g.relation, isPrimary: g.isPrimary })),
+      guardians: guardians.map((g) => ({ name: g.name, rut: orNull(g.rut), phone: normalizePhone(g.phone) ?? g.phone, email: orNull(g.email), relation: g.relation, isPrimary: g.isPrimary })),
     };
     setSaving(true);
     let createdId: string | null = null;
@@ -159,12 +167,12 @@ export default function JugadorForm() {
             <span className="muted small">{photo ? photo.name : 'Toca para agregar foto (opcional)'}</span>
             {err('photo')}
           </div>
-          <label>RUT *<input value={form.rut} onChange={set('rut')} onBlur={() => setErrors((e) => ({ ...e, rut: form.rut && !normalizeRut(form.rut) ? 'RUT inválido' : '' }))} placeholder="12.345.678-5" />{err('rut')}</label>
+          <label>RUT *<input value={form.rut} onChange={(e) => setForm((f) => ({ ...f, rut: formatRutInput(e.target.value) }))} inputMode="text" autoCapitalize="characters" onBlur={() => setErrors((e) => ({ ...e, rut: form.rut && !normalizeRut(form.rut) ? 'RUT inválido' : '' }))} placeholder="12.345.678-5" />{err('rut')}</label>
           <label>Nombres *<input value={form.firstNames} onChange={set('firstNames')} />{err('firstNames')}</label>
           <label>Apellidos *<input value={form.lastNames} onChange={set('lastNames')} />{err('lastNames')}</label>
           <label>Fecha de nacimiento *<input type="date" value={form.birthDate} onChange={set('birthDate')} max={today} />{err('birthDate')}</label>
           {!editing && <label>Fecha de ingreso al club *<input type="date" value={form.joinedOn} onChange={set('joinedOn')} />{err('joinedOn')}</label>}
-          <label>Teléfono<input type="tel" value={form.phone} onChange={set('phone')} /></label>
+          <label>Teléfono<input type="tel" inputMode="tel" value={form.phone} onChange={setPhone('phone')} placeholder="+56 9 12345678" />{err('phone')}</label>
           <label>Instagram
             <span className="input-icon"><InstagramIcon /><input value={form.instagram} onChange={set('instagram')} placeholder="usuario" autoCapitalize="none" autoCorrect="off" /></span>
             {err('instagram')}
@@ -182,7 +190,6 @@ export default function JugadorForm() {
               {Object.entries(FOOT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
-          <label>N° de inscripción en la liga<input value={form.leagueRegistrationNo} onChange={set('leagueRegistrationNo')} /></label>
         </div>
       </details>
 
@@ -227,7 +234,7 @@ export default function JugadorForm() {
           )}
           <label className="full">Alergias y condiciones<textarea value={form.allergies} onChange={set('allergies')} /></label>
           <label>Contacto de emergencia<input value={form.emergencyName} onChange={set('emergencyName')} /></label>
-          <label>Teléfono de emergencia<input type="tel" value={form.emergencyPhone} onChange={set('emergencyPhone')} /></label>
+          <label>Teléfono de emergencia<input type="tel" inputMode="tel" value={form.emergencyPhone} onChange={setPhone('emergencyPhone')} placeholder="+56 9 12345678" />{err('emergencyPhone')}</label>
           <label>Parentesco<input value={form.emergencyRelation} onChange={set('emergencyRelation')} /></label>
         </div>
       </details>

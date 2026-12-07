@@ -43,3 +43,12 @@ describe('catálogo', () => {
     expect(list.data.items.find((p: any) => p.code === 'VM').name).toBe('Volante mixto (interior)');
   });
 });
+
+describe('categorías del club', () => {
+  it('vienen las 6 categorías en orden de edad y Primera adulta inactiva', async () => {
+    const r = await api('/api/categories');
+    const active = r.data.items.filter((c: any) => c.active).map((c: any) => c.name);
+    expect(active.slice(0, 6)).toEqual(['Formativo', 'Junior', 'Senior', 'Súper Senior', 'Dorados', 'Diamante']);
+    expect(r.data.items.find((c: any) => c.id === 'cat-primera').active).toBe(false);
+  });
+});

@@ -41,3 +41,11 @@ it('muestra apoderados cuando hay', async () => {
   expect(await screen.findByRole('heading', { name: 'Apoderados' })).toBeInTheDocument();
   expect(screen.getByText('María Soto')).toBeInTheDocument();
 });
+
+it('muestra el teléfono en contacto aunque no esté registrado', async () => {
+  const base = detail();
+  mockApi({ 'GET /api/players/:id': { ...base, player: { ...base.player, phone: null } }, 'GET /api/positions': { items: POSITIONS } });
+  renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
+  expect(await screen.findByText('Teléfono')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Agregar' })).toHaveAttribute('href', '/jugadores/p1/editar');
+});

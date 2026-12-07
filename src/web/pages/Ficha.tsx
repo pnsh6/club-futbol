@@ -143,7 +143,7 @@ export default function Ficha() {
           <section className="panel">
             <h2>Contacto</h2>
             <dl>
-              <Row label="Teléfono" value={p.phone && <a href={`tel:${p.phone}`}>{p.phone}</a>} />
+              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{p.phone}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
               <Row label="Instagram" value={p.instagram && <a className="ig-link" href={instagramUrl(p.instagram)} target="_blank" rel="noopener noreferrer"><InstagramIcon />@{p.instagram}</a>} />
               <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
               <Row label="Dirección" value={p.address} />

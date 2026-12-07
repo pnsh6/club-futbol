@@ -58,6 +58,8 @@ export const api = {
     list: () => call<{ items: Category[] }>('GET', '/api/categories'),
     create: (body: unknown) => call<{ id: string }>('POST', '/api/categories', body),
     update: (id: string, body: unknown) => call<{ ok: true }>('PUT', `/api/categories/${id}`, body),
+    usage: (seasonId: string, excludePlayerId?: string) =>
+      call<{ items: Record<string, { total: number; exceptions: number; seniority: number }> }>('GET', `/api/categories/usage${qs({ seasonId, excludePlayerId })}`),
   },
   seasons: {
     list: () => call<{ items: Season[] }>('GET', '/api/seasons'),
@@ -84,6 +86,10 @@ export const ERROR_TEXT: Record<string, string> = {
   datos_invalidos: 'Revisa los datos ingresados',
   tipo_no_permitido: 'Tipo de archivo no permitido',
   archivo_muy_grande: 'El archivo es demasiado grande',
+  categoria_no_permitida: 'El jugador no cumple la edad de una de las categorías',
+  cupo_lleno: 'La categoría ya tiene el máximo de inscritos',
+  cupo_excepcion_lleno: 'No quedan cupos de excepción en la categoría',
+  cupo_antiguedad_lleno: 'Ya se usó el cupo por antigüedad de la categoría',
   almacenamiento_no_configurado: 'Fotos y documentos aún no están activados',
   nombre_duplicado: 'Ese nombre ya existe',
   requerido: 'Campo obligatorio',

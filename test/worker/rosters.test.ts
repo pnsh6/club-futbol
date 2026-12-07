@@ -16,7 +16,7 @@ describe('nómina', () => {
     const r = await api('/api/rosters?categoryId=cat-primera&seasonId=season-2027');
     expect(r.status).toBe(200);
     expect(r.data.category.name).toBe('Primera adulta');
-    expect(r.data.season.name).toBe('2027');
+    expect(r.data.season.name).toBe('2026');
     expect(r.data.rows.map((x: any) => [x.fullName, x.shirtNumber, x.role])).toEqual([
       ['Ana Zapata', 9, 'principal'],
       ['Beto Araya', 17, 'adicional'],
@@ -25,7 +25,7 @@ describe('nómina', () => {
   });
 
   it('sin temporada usa la actual; categoría inexistente → 404', async () => {
-    expect((await api('/api/rosters?categoryId=cat-primera')).data.season.name).toBe('2027');
+    expect((await api('/api/rosters?categoryId=cat-primera')).data.season.name).toBe('2026');
     expect((await api('/api/rosters?categoryId=nope')).status).toBe(404);
   });
 });

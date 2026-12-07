@@ -225,3 +225,18 @@ input[type='date']::-webkit-datetime-edit { padding: 0; }
 /* La columna 1fr de la grilla no encoge bajo el ancho mínimo propio del input de fecha en iOS */
 .fields > *, .grid > *, .inline-form > * { min-width: 0; }
 input[type='date'] { width: 100%; box-sizing: border-box; overflow: hidden; }
+
+/* Categorías como píldoras seleccionables */
+.enroll { display: grid; gap: 14px; }
+.pick-group { display: grid; gap: 8px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 999px;
+  font: inherit; font-weight: 550; color: var(--ink); cursor: pointer; background: var(--glass-strong); border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow); transition: background .15s ease, transform .15s ease; -webkit-tap-highlight-color: transparent; }
+.pick small { font-size: .72rem; font-weight: 500; color: var(--muted); }
+.pick:active { transform: scale(.97); }
+.pick.on { background: var(--green); border-color: var(--green-strong); color: #fff; }
+.pick.on small { color: rgba(255, 255, 255, .85); }
+.pick:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.enroll-hint { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .45); border: 1px dashed var(--glass-border); }
+.enroll-blocked { margin: 0; }

@@ -57,9 +57,11 @@ describe('formulario de jugador', () => {
     mockApi(catalog);
     renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
     await screen.findByLabelText('RUT *');
-    await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'sub17');
-    expect(screen.getByLabelText('Adicional: Sub-17')).toBeDisabled();
-    expect(screen.getByLabelText('Adicional: Primera adulta')).not.toBeDisabled();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    await fillBasics();
+    await userEvent.click(screen.getByRole('radio', { name: 'Sub-17' }));
+    expect(screen.queryByRole('checkbox', { name: 'Sub-17' })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Primera adulta' })).toBeInTheDocument();
   });
 
   it('guarda: crea el jugador y luego sus categorías', async () => {
@@ -68,8 +70,8 @@ describe('formulario de jugador', () => {
     await screen.findByLabelText('RUT *');
     await fillBasics();
     await userEvent.click(screen.getByRole('button', { name: 'Delantero centro: sin marcar' }));
-    await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
-    await userEvent.click(screen.getByLabelText('Adicional: Sub-17'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Primera adulta' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Sub-17' }));
     await userEvent.type(screen.getByLabelText('Instagram'), '@juan.perez');
     await userEvent.type(screen.getByLabelText('Teléfono'), '912345678');
     expect(screen.getByLabelText('RUT *')).toHaveValue('12.345.678-5');
@@ -97,7 +99,7 @@ describe('fallos al guardar un jugador nuevo', () => {
     renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
     await screen.findByLabelText('RUT *');
     await fillBasics();
-    await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
+    await userEvent.click(screen.getByRole('radio', { name: 'Primera adulta' }));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.getByText('otra página')).toBeInTheDocument());
     expect(fetch.mock.calls.filter((c) => (c[1] as RequestInit)?.method === 'POST' && String(c[0]) === '/api/players')).toHaveLength(1);
@@ -108,7 +110,7 @@ describe('fallos al guardar un jugador nuevo', () => {
     renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
     await screen.findByLabelText('RUT *');
     await fillBasics();
-    await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
+    await userEvent.click(screen.getByRole('radio', { name: 'Primera adulta' }));
     fireEvent.change(screen.getByLabelText('N° de camiseta en Primera adulta'), { target: { value: '7.5' } });
     const big = new File([new Uint8Array(6 * 1024 * 1024)], 'foto.jpg', { type: 'image/jpeg' });
     await userEvent.upload(screen.getByLabelText('Foto'), big);

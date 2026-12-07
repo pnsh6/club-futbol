@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { formatRut } from '../../shared/rut';
 import { api, type ListFilters } from '../api';
+import { AddPlayerIcon, FilterIcon, ImportIcon, RosterIcon } from '../components/Icons';
 import { FEE_LABEL, STATUS_LABEL } from '../labels';
-import { AddPlayerIcon, ImportIcon, RosterIcon } from '../components/Icons';
 import { useAsync } from '../useAsync';
 
 export default function Plantel() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [filters, setFilters] = useState<ListFilters>({});
+  const [showFilters, setShowFilters] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q), 250);
     return () => clearTimeout(t);
@@ -18,62 +18,101 @@ export default function Plantel() {
   const list = useAsync(() => api.players.list({ ...filters, q: debounced }), [debounced, JSON.stringify(filters)]);
   const [categories, seasons, positions] = catalog.data ?? [{ items: [] }, { items: [] }, { items: [] }];
   const posName = (code: string | null) => positions.items.find((p) => p.code === code)?.name ?? '';
-  const set = (k: keyof ListFilters) => (e: React.ChangeEvent<HTMLSelectElement>) => setFilters((f) => ({ ...f, [k]: e.target.value || undefined }));
+  const set = (k: keyof ListFilters, v: string) => setFilters((f) => ({ ...f, [k]: v || undefined }));
+  const extraCount = (['seasonId', 'status', 'fee', 'docs'] as const).filter((k) => filters[k]).length;
+  const activeCats = categories.items.filter((c) => c.active);
+  const count = list.data?.items.length;
 
   return (
     <section>
       <header className="page-head">
-        <h1>Plantel</h1>
+        <div>
+          <h1>Plantel</h1>
+          {count !== undefined && <p className="subtitle">{count === 1 ? '1 jugador' : `${count} jugadores`}</p>}
+        </div>
         <div className="icon-actions">
           <Link className="btn icon" to="/importar" aria-label="Importar desde Excel" title="Importar desde Excel"><ImportIcon /></Link>
           <Link className="btn icon" to="/nomina" aria-label="Nómina" title="Nómina"><RosterIcon /></Link>
           <Link className="btn icon primary" to="/jugadores/nuevo" aria-label="Nuevo jugador" title="Nuevo jugador"><AddPlayerIcon /></Link>
         </div>
       </header>
-      <div className="filters">
+
+      <div className="search-row">
         <input type="search" aria-label="Buscar" placeholder="Buscar por nombre o RUT" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Categoría" onChange={set('categoryId')} value={filters.categoryId ?? ''}>
-          <option value="">Todas las categorías</option>
-          {categories.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <select aria-label="Temporada" onChange={set('seasonId')} value={filters.seasonId ?? ''}>
-          <option value="">Temporada actual</option>
-          {seasons.items.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-        <select aria-label="Estado" onChange={set('status')} value={filters.status ?? ''}>
-          <option value="">Vigentes (sin bajas)</option>
-          {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select aria-label="Cuotas" onChange={set('fee')} value={filters.fee ?? ''}>
-          <option value="">Cuotas: todas</option>
-          {Object.entries(FEE_LABEL).map(([k, v]) => <option key={k} value={k}>Cuotas: {v}</option>)}
-        </select>
-        <select aria-label="Documentos" onChange={set('docs')} value={filters.docs ?? ''}>
-          <option value="">Documentos: todos</option>
-          <option value="alerta">Con documentos vencidos o por vencer</option>
-        </select>
+        <button type="button" className={`btn icon${showFilters || extraCount ? ' on' : ''}`} aria-label="Filtros" aria-expanded={showFilters} title="Filtros" onClick={() => setShowFilters((v) => !v)}>
+          <FilterIcon />
+          {extraCount > 0 && <span className="badge">{extraCount}</span>}
+        </button>
       </div>
+
+      {activeCats.length > 1 && (
+        <div className="segmented" role="group" aria-label="Categoría">
+          <button type="button" className={!filters.categoryId ? 'on' : ''} onClick={() => set('categoryId', '')}>Todos</button>
+          {activeCats.map((c) => (
+            <button key={c.id} type="button" className={filters.categoryId === c.id ? 'on' : ''} onClick={() => set('categoryId', c.id)}>{c.name}</button>
+          ))}
+        </div>
+      )}
+
+      {showFilters && (
+        <div className="panel filter-panel">
+          <label>Temporada
+            <select value={filters.seasonId ?? ''} onChange={(e) => set('seasonId', e.target.value)}>
+              <option value="">Actual</option>
+              {seasons.items.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
+          <label>Estado
+            <select value={filters.status ?? ''} onChange={(e) => set('status', e.target.value)}>
+              <option value="">Vigentes (sin bajas)</option>
+              {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+          <label>Cuotas
+            <select value={filters.fee ?? ''} onChange={(e) => set('fee', e.target.value)}>
+              <option value="">Todas</option>
+              {Object.entries(FEE_LABEL).map(([k, v]) => <option key={k} value={k}>{v[0].toUpperCase() + v.slice(1)}</option>)}
+            </select>
+          </label>
+          <label>Documentos
+            <select value={filters.docs ?? ''} onChange={(e) => set('docs', e.target.value)}>
+              <option value="">Todos</option>
+              <option value="alerta">Vencidos o por vencer</option>
+            </select>
+          </label>
+          {extraCount > 0 && <button type="button" className="link" onClick={() => setFilters((f) => ({ categoryId: f.categoryId }))}>Limpiar filtros</button>}
+        </div>
+      )}
+
       {list.error && <p className="error">No se pudo cargar el plantel.</p>}
-      {list.data && list.data.items.length === 0 && <p className="muted">No hay jugadores con esos filtros.</p>}
+      {list.data && list.data.items.length === 0 && (
+        <div className="empty">
+          <p>{debounced || extraCount || filters.categoryId ? 'No hay jugadores con esos filtros.' : 'Aún no hay jugadores.'}</p>
+          {!debounced && !extraCount && !filters.categoryId && <Link className="btn primary" to="/jugadores/nuevo">Agregar el primero</Link>}
+        </div>
+      )}
       <ul className="cards">
-        {list.data?.items.map((p) => (
-          <li key={p.id}>
-            <Link to={`/jugadores/${p.id}`} className="card">
-              {p.photoUrl ? <img className="avatar" src={p.photoUrl} alt="" /> : <span className="avatar placeholder" aria-hidden="true">{p.fullName[0]}</span>}
-              <span className="card-body">
-                <strong>{p.fullName}</strong>
-                <span className="muted">{formatRut(p.rut)} · {p.age} años{p.primaryPosition ? ` · ${posName(p.primaryPosition)}` : ''}</span>
-                <span className="chips">
-                  {p.categories.map((c) => <span key={c.name} className={`chip ${c.role}`}>{c.name}</span>)}
+        {list.data?.items.map((p) => {
+          const principal = p.categories.find((c) => c.role === 'principal');
+          const extra = p.categories.length - (principal ? 1 : 0);
+          return (
+            <li key={p.id}>
+              <Link to={`/jugadores/${p.id}`} className="card">
+                {p.photoUrl ? <img className="avatar" src={p.photoUrl} alt="" /> : <span className="avatar placeholder" aria-hidden="true">{p.fullName[0]}</span>}
+                <span className="card-body">
+                  <strong>{p.fullName}</strong>
+                  <span className="muted small">{[posName(p.primaryPosition), `${p.age} años`, principal && `${principal.name}${extra ? ` +${extra}` : ''}`].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className="card-flags">
                   {p.status !== 'activo' && <span className={`chip status-${p.status}`}>{STATUS_LABEL[p.status]}</span>}
                   {p.docsAlert === 'vencido' && <span className="chip danger">Docs vencidos</span>}
                   {p.docsAlert === 'por_vencer' && <span className="chip warning">Docs por vencer</span>}
-                  {p.fee.status === 'atrasado' && <span className="chip danger">Cuotas atrasadas</span>}
+                  {p.fee.status === 'atrasado' && <span className="chip danger">Cuota atrasada</span>}
                 </span>
-              </span>
-            </Link>
-          </li>
-        ))}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

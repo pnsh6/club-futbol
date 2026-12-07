@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { isMinor, todayInChile } from '../../shared/dates';
 import { marksFrom, marksTo, type PositionMarks } from '../../shared/positions';
@@ -6,6 +6,7 @@ import { formatRut, normalizeRut } from '../../shared/rut';
 import type { Category, PlayerDetail, Position, Season } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
 import { EnrollmentsEditor, toEnrollmentItems, type EnrollmentDraft } from '../components/EnrollmentsEditor';
+import { CameraIcon } from '../components/Icons';
 import { GuardiansEditor, type GuardianDraft } from '../components/GuardiansEditor';
 import { PitchSelector } from '../components/PitchSelector';
 import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
@@ -73,6 +74,8 @@ export default function JugadorForm() {
     setForm((f) => ({ ...f, [k]: v }));
   };
   const minor = !!form.birthDate && isMinor(form.birthDate, today);
+  const has = (...keys: string[]) => keys.some((k) => !!form[k]);
+  const photoPreview = useMemo(() => { try { return photo ? URL.createObjectURL(photo) : null; } catch { return null; } }, [photo]);
   const err = (k: string) => (errors[k] ? <span className="field-error">{errors[k]}</span> : null);
 
   function validate(): Record<string, string> {
@@ -145,16 +148,21 @@ export default function JugadorForm() {
       <details className="form-section" open>
         <summary><h2>Identidad</h2></summary>
         <div className="fields">
+          <div className="full avatar-row">
+            <label className="avatar-picker" title="Cambiar foto">
+              {photoPreview ? <img src={photoPreview} alt="" /> : <CameraIcon />}
+              <span className="sr-only">Foto</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+            </label>
+            <span className="muted small">{photo ? photo.name : 'Toca para agregar foto (opcional)'}</span>
+            {err('photo')}
+          </div>
           <label>RUT *<input value={form.rut} onChange={set('rut')} onBlur={() => setErrors((e) => ({ ...e, rut: form.rut && !normalizeRut(form.rut) ? 'RUT inválido' : '' }))} placeholder="12.345.678-5" />{err('rut')}</label>
           <label>Nombres *<input value={form.firstNames} onChange={set('firstNames')} />{err('firstNames')}</label>
           <label>Apellidos *<input value={form.lastNames} onChange={set('lastNames')} />{err('lastNames')}</label>
           <label>Fecha de nacimiento *<input type="date" value={form.birthDate} onChange={set('birthDate')} max={today} />{err('birthDate')}</label>
           {!editing && <label>Fecha de ingreso al club *<input type="date" value={form.joinedOn} onChange={set('joinedOn')} />{err('joinedOn')}</label>}
-          <label>Nacionalidad<input value={form.nationality} onChange={set('nationality')} /></label>
           <label>Teléfono<input type="tel" value={form.phone} onChange={set('phone')} /></label>
-          <label>Correo<input type="email" value={form.email} onChange={set('email')} /></label>
-          <label className="full">Dirección<input value={form.address} onChange={set('address')} /></label>
-          <label>Foto<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />{err('photo')}</label>
         </div>
       </details>
 
@@ -180,8 +188,17 @@ export default function JugadorForm() {
         </div>
       </details>
 
-      <details className="form-section" open>
-        <summary><h2>Físico y salud</h2></summary>
+      <details className="form-section" open={has('nationality', 'email', 'address')}>
+        <summary><h2>Más datos de contacto</h2><span className="muted small">opcional</span></summary>
+        <div className="fields">
+          <label>Correo<input type="email" value={form.email} onChange={set('email')} /></label>
+          <label>Nacionalidad<input value={form.nationality} onChange={set('nationality')} /></label>
+          <label className="full">Dirección<input value={form.address} onChange={set('address')} /></label>
+        </div>
+      </details>
+
+      <details className="form-section" open={has('heightCm', 'weightKg', 'healthProvider', 'bloodType', 'hasInsurance', 'allergies', 'emergencyName')}>
+        <summary><h2>Físico y salud</h2><span className="muted small">seguro, previsión, emergencia</span></summary>
         <div className="fields">
           <label>Estatura (cm)<input type="number" inputMode="numeric" value={form.heightCm} onChange={set('heightCm')} /></label>
           <label>Peso (kg)<input type="number" inputMode="decimal" step="0.1" value={form.weightKg} onChange={set('weightKg')} /></label>
@@ -217,8 +234,8 @@ export default function JugadorForm() {
         </div>
       </details>
 
-      <details className="form-section" open>
-        <summary><h2>Consentimiento</h2></summary>
+      <details className="form-section" open={has('consentHealth', 'consentImage', 'consentSignedBy')}>
+        <summary><h2>Consentimiento</h2><span className="muted small">{form.consentHealth || form.consentImage ? 'registrado' : 'pendiente'}</span></summary>
         <div className="fields">
           <label className="check"><input type="checkbox" checked={!!form.consentHealth} onChange={set('consentHealth')} /> Autoriza guardar sus datos de salud</label>
           <label className="check"><input type="checkbox" checked={!!form.consentImage} onChange={set('consentImage')} /> Autoriza el uso de su imagen</label>

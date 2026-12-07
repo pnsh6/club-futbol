@@ -9,3 +9,15 @@ export const RosterIcon = () => (
 export const AddPlayerIcon = () => (
   <svg {...base}><circle cx="10" cy="8" r="4" /><path d="M3 21c0-3.9 3.1-7 7-7 1.4 0 2.7.4 3.8 1.1" /><path d="M19 15v6M16 18h6" /></svg>
 );
+export const FilterIcon = () => (
+  <svg {...base}><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+);
+export const EditIcon = () => (
+  <svg {...base}><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
+);
+export const StatusIcon = () => (
+  <svg {...base}><path d="M7 7h11l-3-3M17 17H6l3 3" /></svg>
+);
+export const CameraIcon = () => (
+  <svg {...base}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+);

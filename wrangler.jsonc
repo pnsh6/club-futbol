@@ -16,6 +16,8 @@
   // "r2_buckets": [{ "binding": "FILES", "bucket_name": "club-futbol-files" }],
   "vars": {
     "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_AUD": "",
+    // Modo prueba sin login: poner "0" (o borrar) cuando Access esté configurado.
+    "OPEN_ACCESS": "1"
   }
 }

@@ -15,6 +15,8 @@ export type Env = {
   ASSETS: Fetcher;
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;
+  /** '1' = modo prueba sin login (temporal). */
+  OPEN_ACCESS?: string;
   DEV_AUTH_BYPASS?: string;
 };
 export type AppEnv = { Bindings: Env; Variables: { userEmail: string; today: string } };

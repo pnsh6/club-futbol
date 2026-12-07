@@ -1,0 +1,16 @@
+export const STATUS_LABEL: Record<string, string> = { activo: 'Activo', lesionado: 'Lesionado', prestamo: 'A préstamo', baja: 'De baja' };
+export const FEE_LABEL: Record<string, string> = { al_dia: 'al día', atrasado: 'atrasado', sin_informacion: 'sin información' };
+export const LEAVE_LABEL: Record<string, string> = { fin_contrato: 'Fin de contrato', traspaso: 'Traspaso', retiro: 'Retiro', otro: 'Otro' };
+export const DOC_LABEL: Record<string, string> = {
+  cedula: 'Cédula de identidad', certificado_medico: 'Certificado médico', autorizacion_apoderado: 'Autorización del apoderado', consentimiento: 'Consentimiento firmado', otro: 'Otro',
+};
+export const EXPIRY_LABEL: Record<string, string> = { vencido: 'Vencido', por_vencer: 'Por vencer', vigente: 'Vigente', sin_vencimiento: 'Sin vencimiento' };
+export const FOOT_LABEL: Record<string, string> = { derecho: 'Derecho', izquierdo: 'Izquierdo', ambos: 'Ambos' };
+export const HEALTH_LABEL: Record<string, string> = { fonasa: 'Fonasa', isapre: 'Isapre', otra: 'Otra' };
+export const KIND_LABEL: Record<string, string> = { adulta: 'Adulta', serie: 'Serie', escuela: 'Escuela' };
+
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}-${m}-${y}`;
+}

@@ -1,0 +1,38 @@
+import { Hono } from 'hono';
+import { accessAuth } from './auth';
+import { ApiError } from './http';
+import { catalog } from './routes/catalog';
+import { players } from './routes/players';
+import { enrollments } from './routes/enrollments';
+import { files } from './routes/files';
+import { importer } from './routes/import';
+import { rosters } from './routes/rosters';
+
+export type Env = {
+  DB: D1Database;
+  FILES: R2Bucket;
+  ASSETS: Fetcher;
+  ACCESS_TEAM_DOMAIN: string;
+  ACCESS_AUD: string;
+  DEV_AUTH_BYPASS?: string;
+};
+export type AppEnv = { Bindings: Env; Variables: { userEmail: string; today: string } };
+
+const app = new Hono<AppEnv>();
+
+app.onError((err, c) => {
+  if (err instanceof ApiError) return c.json({ error: err.code, field: err.field }, err.status as 400);
+  console.error(err);
+  return c.json({ error: 'error_interno' }, 500);
+});
+
+app.use('/api/*', accessAuth());
+app.route('/api', catalog);
+app.route('/api', players);
+app.route('/api', enrollments);
+app.route('/api', files);
+app.route('/api', rosters);
+app.route('/api', importer);
+app.all('/api/*', (c) => c.json({ error: 'no_encontrado' }, 404));
+
+export default app;

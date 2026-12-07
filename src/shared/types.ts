@@ -1,0 +1,110 @@
+import type { ExpiryState } from './dates';
+
+export type PlayerStatus = 'activo' | 'lesionado' | 'prestamo' | 'baja';
+export type LeaveReason = 'fin_contrato' | 'traspaso' | 'retiro' | 'otro';
+export type CategoryKind = 'adulta' | 'serie' | 'escuela';
+export type EnrollmentRole = 'principal' | 'adicional';
+export type DocType = 'cedula' | 'certificado_medico' | 'autorizacion_apoderado' | 'consentimiento' | 'otro';
+
+export type Position = { code: string; name: string; x: number; y: number; sort: number; active: boolean };
+export type Category = { id: string; name: string; kind: CategoryKind; birthYearFrom: number | null; birthYearTo: number | null; active: boolean };
+export type Season = { id: string; name: string; isCurrent: boolean };
+
+export type FeeStatus = { status: 'al_dia' | 'atrasado' | 'sin_informacion'; amountDue?: number; lastPaymentOn?: string };
+
+export type Guardian = { id?: string; name: string; rut: string | null; phone: string; email: string | null; relation: string; isPrimary: boolean };
+
+export type PlayerFields = {
+  rut: string;
+  firstNames: string;
+  lastNames: string;
+  birthDate: string;
+  nationality: string | null;
+  phone: string | null;
+  email: string | null;
+  instagram: string | null;
+  address: string | null;
+  leagueRegistrationNo: string | null;
+  primaryPosition: string | null;
+  secondaryPositions: string[];
+  dominantFoot: 'derecho' | 'izquierdo' | 'ambos' | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  healthProvider: 'fonasa' | 'isapre' | 'otra' | null;
+  healthProviderName: string | null;
+  bloodType: string | null;
+  hasInsurance: boolean;
+  insuranceCompany: string | null;
+  insurancePolicy: string | null;
+  insuranceCoverage: string | null;
+  insuranceValidUntil: string | null;
+  allergies: string | null;
+  emergencyName: string | null;
+  emergencyPhone: string | null;
+  emergencyRelation: string | null;
+  consentHealth: boolean;
+  consentImage: boolean;
+  consentDate: string | null;
+  consentSignedBy: string | null;
+};
+
+export type Player = PlayerFields & {
+  id: string;
+  photoUrl: string | null;
+  status: PlayerStatus;
+  statusChangedAt: string | null;
+  statusNote: string | null;
+  age: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ClubPeriod = { id: string; joinedOn: string; leftOn: string | null; leaveReason: LeaveReason | null };
+
+export type EnrollmentView = { categoryId: string; categoryName: string; seasonId: string; seasonName: string; role: EnrollmentRole; shirtNumber: number | null };
+
+export type DocumentView = { id: string; docType: DocType; fileName: string; expiresOn: string | null; expiry: ExpiryState; url: string };
+
+export type PlayerDetail = {
+  player: Player;
+  guardians: Guardian[];
+  periods: ClubPeriod[];
+  seniority: { months: number; text: string };
+  enrollments: { current: EnrollmentView[]; history: { seasonId: string; seasonName: string; items: EnrollmentView[] }[] };
+  documents: DocumentView[];
+  fee: FeeStatus;
+};
+
+export type PlayerListItem = {
+  id: string;
+  fullName: string;
+  rut: string;
+  age: number;
+  primaryPosition: string | null;
+  status: PlayerStatus;
+  categories: { name: string; role: EnrollmentRole }[];
+  fee: FeeStatus;
+  docsAlert: 'vencido' | 'por_vencer' | null;
+  photoUrl: string | null;
+};
+
+export type RosterRow = { fullName: string; rut: string; birthDate: string; leagueRegistrationNo: string | null; shirtNumber: number | null; role: EnrollmentRole };
+export type RosterResponse = { category: { id: string; name: string }; season: { id: string; name: string }; rows: RosterRow[] };
+
+export type ImportRow = {
+  rut: string;
+  firstNames: string;
+  lastNames: string;
+  birthDate: string;
+  joinedOn: string;
+  phone?: string;
+  email?: string;
+  instagram?: string;
+  primaryPosition?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  guardianRelation?: string;
+  /** Número de fila en el Excel de origen (para informar errores). */
+  sourceRow?: number;
+};
+export type ImportResult = { ok: boolean; errors: { row: number; field: string; error: string }[]; created: number };

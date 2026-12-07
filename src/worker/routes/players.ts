@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import { playerCreateSchema, playerFieldsSchema, statusChangeSchema } from '../../shared/schemas';
 import { validatePlayerInput } from '../../shared/validation';
-import { getPlayerDetail, guardianInserts, insertPlayerStatements, playerColumns, validPositionCodes } from '../db/players';
+import { getPlayerDetail, guardianInserts, insertPlayerStatements, listPlayers, playerColumns, validPositionCodes, withFees } from '../db/players';
+import { getFeeProvider } from '../fees';
 import { ApiError, isUniqueViolation, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
 
@@ -25,9 +26,18 @@ players.post('/players', async (c) => {
   return c.json({ id }, 201);
 });
 
+players.get('/players', async (c) => {
+  const q = c.req.query();
+  const base = await listPlayers(c.env.DB, q, c.var.today);
+  let items = withFees(base, await getFeeProvider(c.env).getMany(base.map((i) => i.id)));
+  if (q.fee) items = items.filter((i) => i.fee.status === q.fee);
+  return c.json({ items });
+});
+
 players.get('/players/:id', async (c) => {
   const detail = await getPlayerDetail(c.env.DB, c.req.param('id'), c.var.today);
   if (!detail) throw new ApiError(404, 'no_encontrado');
+  detail.fee = (await getFeeProvider(c.env).getMany([detail.player.id])).get(detail.player.id) ?? { status: 'sin_informacion' };
   return c.json(detail);
 });
 

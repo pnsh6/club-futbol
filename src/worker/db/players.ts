@@ -1,6 +1,7 @@
-import { ageOn, formatSeniority, seniorityMonths } from '../../shared/dates';
+import { addDays, ageOn, formatSeniority, seniorityMonths } from '../../shared/dates';
+import { playerSearchText, searchKey } from '../../shared/search';
 import type { GuardianInput, PlayerInput } from '../../shared/schemas';
-import type { Guardian, Player, PlayerDetail } from '../../shared/types';
+import type { FeeStatus, Guardian, Player, PlayerDetail, PlayerListItem } from '../../shared/types';
 import { nowIso, uuid } from '../http';
 import { playerEnrollments } from '../routes/enrollments';
 
@@ -83,6 +84,7 @@ export function playerColumns(input: PlayerInput, rut: string): [string[], unkno
     consent_image: input.consentImage ? 1 : 0,
     consent_date: input.consentDate,
     consent_signed_by: input.consentSignedBy,
+    search_text: playerSearchText({ ...input, rut }),
   };
   return [Object.keys(cols), Object.values(cols)];
 }
@@ -139,4 +141,59 @@ export async function getPlayerDetail(db: D1Database, id: string, today: string)
     documents: [],
     fee: { status: 'sin_informacion' },
   };
+}
+
+export type ListFilters = { q?: string; categoryId?: string; seasonId?: string; status?: string; docs?: string };
+
+export async function listPlayers(db: D1Database, f: ListFilters, today: string): Promise<Omit<PlayerListItem, 'fee'>[]> {
+  const season = f.seasonId
+    ? f.seasonId
+    : (await db.prepare('SELECT id FROM seasons WHERE is_current=1').first<{ id: string }>())?.id ?? '';
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (f.status) { where.push('p.status = ?'); args.push(f.status); } else where.push("p.status <> 'baja'");
+  if (f.q?.trim()) {
+    for (const word of searchKey(f.q).split(' ')) { where.push('p.search_text LIKE ?'); args.push(`%${word}%`); }
+  }
+  if (f.categoryId) {
+    where.push('EXISTS (SELECT 1 FROM enrollments e WHERE e.player_id = p.id AND e.category_id = ? AND e.season_id = ?)');
+    args.push(f.categoryId, season);
+  }
+  const soon = addDays(today, 30);
+  const { results } = await db
+    .prepare(
+      `SELECT p.*,
+        (SELECT json_group_array(json_object('name', c.name, 'role', e.role)) FROM
+           (SELECT * FROM enrollments WHERE player_id = p.id AND season_id = ? ORDER BY role DESC) e
+           JOIN categories c ON c.id = e.category_id) AS cats,
+        (SELECT MIN(expires_on) FROM documents d WHERE d.player_id = p.id AND d.expires_on IS NOT NULL) AS next_expiry
+       FROM players p WHERE ${where.join(' AND ')}
+       ORDER BY p.last_names COLLATE NOCASE, p.first_names COLLATE NOCASE`,
+    )
+    .bind(season, ...args)
+    .all<any>();
+  const items = results.map((r) => {
+    const sortKey = searchKey(`${r.last_names} ${r.first_names}`);
+    const docsAlert: PlayerListItem['docsAlert'] = !r.next_expiry ? null : r.next_expiry < today ? 'vencido' : r.next_expiry <= soon ? 'por_vencer' : null;
+    return {
+      id: r.id,
+      fullName: `${r.first_names} ${r.last_names}`,
+      rut: r.rut,
+      age: ageOn(r.birth_date, today),
+      primaryPosition: r.primary_position,
+      status: r.status,
+      categories: JSON.parse(r.cats || '[]').filter((c: any) => c.name),
+      docsAlert,
+      photoUrl: fileUrl(r.photo_key),
+      sortKey,
+    };
+  });
+  // Orden por apellido sin tildes (SQLite NOCASE no ignora tildes).
+  items.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  const clean = items.map(({ sortKey: _s, ...rest }) => rest);
+  return f.docs === 'alerta' ? clean.filter((i) => i.docsAlert) : clean;
+}
+
+export function withFees<T extends { id: string }>(items: T[], fees: Map<string, FeeStatus>): (T & { fee: FeeStatus })[] {
+  return items.map((i) => ({ ...i, fee: fees.get(i.id) ?? { status: 'sin_informacion' } }));
 }

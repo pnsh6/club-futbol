@@ -17,7 +17,7 @@ import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
 type Form = Record<string, string> & { hasInsurance: string; consentHealth: string; consentImage: string };
 
 const TEXT_FIELDS = [
-  'rut', 'firstNames', 'lastNames', 'birthDate', 'joinedOn', 'nationality', 'phone', 'email', 'instagram', 'address', 'leagueRegistrationNo',
+  'rut', 'firstNames', 'lastNames', 'birthDate', 'joinedOn', 'nationality', 'phone', 'email', 'instagram', 'profession', 'address', 'leagueRegistrationNo',
   'dominantFoot', 'heightCm', 'weightKg', 'healthProvider', 'healthProviderName', 'bloodType', 'insuranceCompany', 'insurancePolicy',
   'insuranceCoverage', 'insuranceValidUntil', 'allergies', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'consentDate', 'consentSignedBy',
 ] as const;
@@ -127,7 +127,7 @@ export default function JugadorForm() {
       lastNames: form.lastNames.trim(),
       birthDate: form.birthDate,
       ...(editing ? {} : { joinedOn: form.joinedOn }),
-      nationality: orNull(form.nationality), phone: normalizePhone(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), address: orNull(form.address),
+      nationality: orNull(form.nationality), phone: normalizePhone(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), profession: orNull(form.profession), address: orNull(form.address),
       leagueRegistrationNo: orNull(form.leagueRegistrationNo), primaryPosition, secondaryPositions,
       dominantFoot: orNull(form.dominantFoot), heightCm: numOrNull(form.heightCm), weightKg: numOrNull(form.weightKg),
       healthProvider: orNull(form.healthProvider), healthProviderName: orNull(form.healthProviderName), bloodType: orNull(form.bloodType),
@@ -190,6 +190,7 @@ export default function JugadorForm() {
             <span className="input-icon"><InstagramIcon /><input value={form.instagram} onChange={set('instagram')} placeholder="usuario" autoCapitalize="none" autoCorrect="off" /></span>
             {err('instagram')}
           </label>
+          <label>Profesión u oficio<input value={form.profession} onChange={set('profession')} placeholder="Ej: profesor, electricista" autoCapitalize="sentences" /></label>
         </div>
       </details>
 

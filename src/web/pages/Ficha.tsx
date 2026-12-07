@@ -148,6 +148,7 @@ export default function Ficha() {
               <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
               <Row label="Dirección" value={p.address} />
               <Row label="Nacimiento" value={formatDate(p.birthDate)} />
+              <Row label="Profesión u oficio" value={p.profession} />
               <Row label="Nacionalidad" value={p.nationality} />
             </dl>
           </section>

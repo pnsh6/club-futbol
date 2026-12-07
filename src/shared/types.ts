@@ -24,6 +24,7 @@ export type PlayerFields = {
   phone: string | null;
   email: string | null;
   instagram: string | null;
+  profession: string | null;
   address: string | null;
   leagueRegistrationNo: string | null;
   primaryPosition: string | null;

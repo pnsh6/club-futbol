@@ -56,6 +56,7 @@ export const playerFieldsSchema = z.object({
   phone: opt,
   email: opt,
   instagram,
+  profession: opt,
   address: opt,
   leagueRegistrationNo: opt,
   primaryPosition: opt,

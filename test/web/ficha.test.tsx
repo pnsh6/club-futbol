@@ -7,7 +7,7 @@ const detail = (over: any = {}) => ({
   player: {
     id: 'p1', rut: '12345678-5', firstNames: 'Juan', lastNames: 'Pérez', birthDate: '1998-04-10', age: 28, status: 'activo',
     primaryPosition: 'DC', secondaryPositions: ['EI'], photoUrl: null, hasInsurance: false, consentHealth: true, consentImage: false,
-    nationality: 'Chilena', phone: '+569', email: null, instagram: 'juan.perez', address: null, leagueRegistrationNo: 'A-1', dominantFoot: 'derecho',
+    nationality: 'Chilena', phone: '+569', email: null, instagram: 'juan.perez', profession: 'Profesor', address: null, leagueRegistrationNo: 'A-1', dominantFoot: 'derecho',
     heightCm: 178, weightKg: 74, healthProvider: 'fonasa', healthProviderName: null, bloodType: 'O+', allergies: null,
     emergencyName: 'María', emergencyPhone: '+5692', emergencyRelation: 'Madre', statusNote: null, statusChangedAt: null,
     insuranceCompany: null, insurancePolicy: null, insuranceCoverage: null, insuranceValidUntil: null, consentDate: '2026-01-01', consentSignedBy: 'Juan Pérez',
@@ -30,6 +30,7 @@ it('muestra antigüedad, cuotas, posiciones y oculta apoderados si no hay', asyn
   expect(screen.getByRole('img', { name: 'Delantero centro: 1, principal' })).toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Extremo izquierdo: 2' })).toBeInTheDocument();
   expect(screen.getByText(/12\.345\.678-5/)).toBeInTheDocument();
+  expect(screen.getByText('Profesor')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /@juan\.perez/ })).toHaveAttribute('href', 'https://www.instagram.com/juan.perez/');
 });
 

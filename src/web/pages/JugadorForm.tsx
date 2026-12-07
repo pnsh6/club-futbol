@@ -17,7 +17,7 @@ import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
 type Form = Record<string, string> & { hasInsurance: string; consentHealth: string; consentImage: string };
 
 const TEXT_FIELDS = [
-  'rut', 'firstNames', 'lastNames', 'birthDate', 'joinedOn', 'nationality', 'phone', 'email', 'instagram', 'address', 'leagueRegistrationNo',
+  'rut', 'firstNames', 'lastNames', 'birthDate', 'joinedOn', 'nationality', 'phone', 'email', 'instagram', 'profession', 'address', 'leagueRegistrationNo',
   'dominantFoot', 'heightCm', 'weightKg', 'healthProvider', 'healthProviderName', 'bloodType', 'insuranceCompany', 'insurancePolicy',
   'insuranceCoverage', 'insuranceValidUntil', 'allergies', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'consentDate', 'consentSignedBy',
 ] as const;
@@ -87,6 +87,13 @@ export default function JugadorForm() {
   const yearsInClub = Math.floor((clubMonths ?? (form.joinedOn ? seniorityMonths([{ joinedOn: form.joinedOn, leftOn: null }], today) : 0)) / 12);
   const season = seasonYear(catalog?.seasons.find((s) => s.isCurrent)?.name);
   const minor = !!form.birthDate && isMinor(form.birthDate, today);
+  // Consentimiento: firmante y fecha se prellenan con lo ingresado (jugador o apoderado principal) y el día en curso.
+  const [touched, setTouched] = useState<{ signedBy?: boolean; consentDate?: boolean }>({});
+  const autoSigner = minor
+    ? (guardians.find((g) => g.isPrimary) ?? guardians[0])?.name.trim() ?? ''
+    : `${form.firstNames.trim()} ${form.lastNames.trim()}`.trim();
+  const signedBy = touched.signedBy || form.consentSignedBy ? form.consentSignedBy : autoSigner;
+  const consentDate = touched.consentDate || form.consentDate ? form.consentDate : today;
   const has = (...keys: string[]) => keys.some((k) => !!form[k]);
   const photoPreview = useMemo(() => { try { return photo ? URL.createObjectURL(photo) : null; } catch { return null; } }, [photo]);
   const err = (k: string) => (errors[k] ? <span className="field-error">{errors[k]}</span> : null);
@@ -103,8 +110,8 @@ export default function JugadorForm() {
     const badPhone = (v: string) => !!v.trim() && !normalizePhone(v);
     if (badPhone(form.phone)) e.phone = 'Ingresa +56 9 y 8 dígitos';
     if (badPhone(form.emergencyPhone)) e.emergencyPhone = 'Ingresa +56 9 y 8 dígitos';
-    if (guardians.some((g) => badPhone(g.phone))) e.guardians = 'El teléfono del apoderado debe ser +56 9 y 8 dígitos';
-    if (guardians.some((g) => !g.name.trim() || !g.phone.trim() || !g.relation.trim())) e.guardians = 'Completa nombre, parentesco y teléfono de cada apoderado';
+    if (minor && guardians.some((g) => badPhone(g.phone))) e.guardians = 'El teléfono del apoderado debe ser +56 9 y 8 dígitos';
+    if (minor && guardians.some((g) => !g.name.trim() || !g.phone.trim() || !g.relation.trim())) e.guardians = 'Completa nombre, parentesco y teléfono de cada apoderado';
     const chosen = [enrollment.principal, ...enrollment.additional].filter(Boolean);
     const blocked = chosen
       .map((cid) => catalog?.categories.find((c) => c.id === cid))
@@ -127,15 +134,14 @@ export default function JugadorForm() {
       lastNames: form.lastNames.trim(),
       birthDate: form.birthDate,
       ...(editing ? {} : { joinedOn: form.joinedOn }),
-      nationality: orNull(form.nationality), phone: normalizePhone(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), address: orNull(form.address),
+      nationality: orNull(form.nationality), phone: normalizePhone(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), profession: orNull(form.profession), address: orNull(form.address),
       leagueRegistrationNo: orNull(form.leagueRegistrationNo), primaryPosition, secondaryPositions,
       dominantFoot: orNull(form.dominantFoot), heightCm: numOrNull(form.heightCm), weightKg: numOrNull(form.weightKg),
-      healthProvider: orNull(form.healthProvider), healthProviderName: orNull(form.healthProviderName), bloodType: orNull(form.bloodType),
-      hasInsurance: !!form.hasInsurance, insuranceCompany: orNull(form.insuranceCompany), insurancePolicy: orNull(form.insurancePolicy),
-      insuranceCoverage: orNull(form.insuranceCoverage), insuranceValidUntil: orNull(form.insuranceValidUntil),
+      healthProvider: orNull(form.healthProvider), healthProviderName: orNull(form.healthProviderName), bloodType: null,
+      hasInsurance: !!form.hasInsurance, insuranceCompany: null, insurancePolicy: null, insuranceCoverage: null, insuranceValidUntil: null,
       allergies: orNull(form.allergies), emergencyName: orNull(form.emergencyName), emergencyPhone: normalizePhone(form.emergencyPhone),
-      emergencyRelation: orNull(form.emergencyRelation), consentHealth: !!form.consentHealth, consentImage: !!form.consentImage,
-      consentDate: orNull(form.consentDate), consentSignedBy: orNull(form.consentSignedBy),
+      emergencyRelation: orNull(form.emergencyRelation), consentHealth: false, consentImage: !!form.consentImage,
+      consentDate: form.consentImage ? orNull(consentDate) : null, consentSignedBy: form.consentImage ? orNull(signedBy) : null,
       guardians: guardians.map((g) => ({ name: g.name, rut: orNull(g.rut), phone: normalizePhone(g.phone) ?? g.phone, email: orNull(g.email), relation: g.relation, isPrimary: g.isPrimary })),
     };
     setSaving(true);
@@ -190,6 +196,7 @@ export default function JugadorForm() {
             <span className="input-icon"><InstagramIcon /><input value={form.instagram} onChange={set('instagram')} placeholder="usuario" autoCapitalize="none" autoCorrect="off" /></span>
             {err('instagram')}
           </label>
+          <label>Profesión u oficio<input value={form.profession} onChange={set('profession')} placeholder="Ej: profesor, electricista" autoCapitalize="sentences" /></label>
         </div>
       </details>
 
@@ -224,7 +231,7 @@ export default function JugadorForm() {
         </div>
       </details>
 
-      <details className="form-section" open={has('heightCm', 'weightKg', 'healthProvider', 'bloodType', 'hasInsurance', 'allergies', 'emergencyName')}>
+      <details className="form-section" open={has('heightCm', 'weightKg', 'healthProvider', 'hasInsurance', 'allergies', 'emergencyName')}>
         <summary><h2>Físico y salud</h2><span className="muted small">seguro, previsión, emergencia</span></summary>
         <div className="fields">
           <label>Estatura (cm)<input type="number" inputMode="numeric" value={form.heightCm} onChange={set('heightCm')} /></label>
@@ -236,16 +243,7 @@ export default function JugadorForm() {
             </select>
           </label>
           {form.healthProvider && form.healthProvider !== 'fonasa' && <label>Nombre de Isapre u otra<input value={form.healthProviderName} onChange={set('healthProviderName')} /></label>}
-          <label>Grupo sanguíneo<input value={form.bloodType} onChange={set('bloodType')} /></label>
           <label className="check full"><input type="checkbox" checked={!!form.hasInsurance} onChange={set('hasInsurance')} aria-label="Tiene seguro" /> Tiene seguro</label>
-          {form.hasInsurance && (
-            <>
-              <label>Compañía de seguro<input value={form.insuranceCompany} onChange={set('insuranceCompany')} /></label>
-              <label>N° de póliza<input value={form.insurancePolicy} onChange={set('insurancePolicy')} /></label>
-              <label>Cobertura<input value={form.insuranceCoverage} onChange={set('insuranceCoverage')} /></label>
-              <label>Vigente hasta<input type="date" value={form.insuranceValidUntil} onChange={set('insuranceValidUntil')} /></label>
-            </>
-          )}
           <label className="full">Alergias y condiciones<textarea value={form.allergies} onChange={set('allergies')} /></label>
           <label>Contacto de emergencia<input value={form.emergencyName} onChange={set('emergencyName')} /></label>
           <label>Teléfono de emergencia<input type="tel" inputMode="tel" value={form.emergencyPhone} onChange={setPhone('emergencyPhone')} placeholder="+56 9 12345678" />{err('emergencyPhone')}</label>
@@ -253,21 +251,22 @@ export default function JugadorForm() {
         </div>
       </details>
 
-      <details className="form-section" open={minor || guardians.length > 0}>
-        <summary><h2>{minor ? 'Apoderados (obligatorio)' : 'Apoderados'}</h2></summary>
-        <div className="fields">
-          <GuardiansEditor value={guardians} onChange={setGuardians} />
-          {err('guardians')}
-        </div>
-      </details>
+      {minor && (
+        <details className="form-section" open>
+          <summary><h2>Apoderados (obligatorio)</h2></summary>
+          <div className="fields">
+            <GuardiansEditor value={guardians} onChange={setGuardians} />
+            {err('guardians')}
+          </div>
+        </details>
+      )}
 
-      <details className="form-section" open={has('consentHealth', 'consentImage', 'consentSignedBy')}>
-        <summary><h2>Consentimiento</h2><span className="muted small">{form.consentHealth || form.consentImage ? 'registrado' : 'pendiente'}</span></summary>
+      <details className="form-section" open={has('consentImage', 'consentSignedBy')}>
+        <summary><h2>Consentimiento</h2><span className="muted small">{form.consentImage ? 'registrado' : 'pendiente'}</span></summary>
         <div className="fields">
-          <label className="check"><input type="checkbox" checked={!!form.consentHealth} onChange={set('consentHealth')} /> Autoriza guardar sus datos de salud</label>
-          <label className="check"><input type="checkbox" checked={!!form.consentImage} onChange={set('consentImage')} /> Autoriza el uso de su imagen</label>
-          <label>Firmado por<input value={form.consentSignedBy} onChange={set('consentSignedBy')} placeholder={minor ? 'Nombre del apoderado' : 'Nombre del jugador'} /></label>
-          <label>Fecha<input type="date" value={form.consentDate} onChange={set('consentDate')} /></label>
+          <label className="check full"><input type="checkbox" checked={!!form.consentImage} onChange={set('consentImage')} /> Autoriza el uso de su imagen</label>
+          <label>Firmado por<input value={signedBy} onChange={(e) => { setTouched((t) => ({ ...t, signedBy: true })); setForm((f) => ({ ...f, consentSignedBy: e.target.value })); }} placeholder={minor ? 'Nombre del apoderado' : 'Nombre del jugador'} /></label>
+          <label>Fecha<input type="date" value={consentDate} max={today} onChange={(e) => { setTouched((t) => ({ ...t, consentDate: true })); setForm((f) => ({ ...f, consentDate: e.target.value })); }} /></label>
         </div>
       </details>
 

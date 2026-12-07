@@ -148,6 +148,7 @@ export default function Ficha() {
               <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
               <Row label="Dirección" value={p.address} />
               <Row label="Nacimiento" value={formatDate(p.birthDate)} />
+              <Row label="Profesión u oficio" value={p.profession} />
               <Row label="Nacionalidad" value={p.nationality} />
             </dl>
           </section>
@@ -172,16 +173,14 @@ export default function Ficha() {
               <Row label="Estatura" value={p.heightCm && `${p.heightCm} cm`} />
               <Row label="Peso" value={p.weightKg && `${p.weightKg} kg`} />
               <Row label="Previsión" value={p.healthProvider && `${HEALTH_LABEL[p.healthProvider]}${p.healthProviderName && p.healthProvider !== 'fonasa' ? ` (${p.healthProviderName})` : ''}`} />
-              <Row label="Grupo sanguíneo" value={p.bloodType} />
               <Row label="Alergias y condiciones" value={p.allergies} />
-              <Row label="Seguro" value={p.hasInsurance ? [p.insuranceCompany, p.insurancePolicy && `póliza ${p.insurancePolicy}`, p.insuranceCoverage, p.insuranceValidUntil && `hasta ${formatDate(p.insuranceValidUntil)}`].filter(Boolean).join(' · ') || 'Sí' : 'No tiene'} />
+              <Row label="Seguro" value={p.hasInsurance ? 'Sí' : 'No tiene'} />
               <Row label="Emergencia" value={p.emergencyName && <>{p.emergencyName}{p.emergencyRelation ? ` (${p.emergencyRelation})` : ''}{p.emergencyPhone && <> · <a href={`tel:${p.emergencyPhone}`}>{formatPhone(p.emergencyPhone)}</a></>}</>} />
             </dl>
           </section>
           <section className="panel">
             <h2>Consentimiento</h2>
             <dl>
-              <Row label="Datos de salud" value={p.consentHealth ? 'Autorizado' : 'No autorizado'} />
               <Row label="Uso de imagen" value={p.consentImage ? 'Autorizado' : 'No autorizado'} />
               <Row label="Firmado por" value={p.consentSignedBy && `${p.consentSignedBy}${p.consentDate ? `, ${formatDate(p.consentDate)}` : ''}`} />
             </dl>

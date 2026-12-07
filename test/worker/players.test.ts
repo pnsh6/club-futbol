@@ -31,6 +31,13 @@ describe('ficha del jugador', () => {
     expect(bad.status).toBe(400);
   });
 
+  it('guarda la profesión u oficio', async () => {
+    const r = await api('/api/players', { method: 'POST', json: playerPayload({ profession: '  Electricista ' }) });
+    expect(r.status).toBe(201);
+    const g = await api(`/api/players/${r.data.id}`);
+    expect(g.data.player.profession).toBe('Electricista');
+  });
+
   it('rechaza RUT inválido', async () => {
     const r = await api('/api/players', { method: 'POST', json: playerPayload({ rut: '12.345.678-4' }) });
     expect(r.status).toBe(400);

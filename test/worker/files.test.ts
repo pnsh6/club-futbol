@@ -23,7 +23,7 @@ describe('foto y documentos', () => {
     expect(f.res.headers.get('content-type')).toBe('image/png');
 
     await api(`/api/players/${id}/photo`, { method: 'PUT', body: form(new Blob([png], { type: 'image/png' }), 'otra.png') });
-    expect(await env.FILES.get(url.replace('/api/files/', ''))).toBeNull();
+    expect(await env.FILES!.get(url.replace('/api/files/', ''))).toBeNull();
   });
 
   it('rechaza tipos no permitidos y archivos grandes', async () => {
@@ -50,7 +50,7 @@ describe('foto y documentos', () => {
     const d = await api(`/api/documents/${r.data.id}`, { method: 'DELETE' });
     expect(d.status).toBe(200);
     expect((await api(`/api/players/${id}`)).data.documents).toEqual([]);
-    expect(await env.FILES.get(key)).toBeNull();
+    expect(await env.FILES!.get(key)).toBeNull();
   });
 
   it('tipo de documento inválido → 400', async () => {
@@ -68,4 +68,17 @@ it('un documento renovado del mismo tipo apaga la alerta', async () => {
   const item = (await api('/api/players?q=renovado')).data.items[0];
   expect(item.docsAlert).toBeNull();
   expect((await api('/api/players?docs=alerta')).data.items.map((i: any) => i.id)).not.toContain(id);
+});
+
+describe('sin R2 configurado', () => {
+  it('fotos y documentos responden 503 pero el resto de la API funciona', async () => {
+    const worker = (await import('../../src/worker/index')).default as any;
+    const noR2 = { ...env, FILES: undefined };
+    const id = await createPlayer();
+    const put = await worker.fetch(new Request(`http://x/api/players/${id}/photo`, { method: 'PUT', body: new FormData() }), noR2);
+    expect(put.status).toBe(503);
+    expect(await put.json()).toEqual({ error: 'almacenamiento_no_configurado' });
+    const list = await worker.fetch(new Request('http://x/api/players'), noR2);
+    expect(list.status).toBe(200);
+  });
 });

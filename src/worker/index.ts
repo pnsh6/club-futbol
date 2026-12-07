@@ -10,7 +10,8 @@ import { rosters } from './routes/rosters';
 
 export type Env = {
   DB: D1Database;
-  FILES: R2Bucket;
+  /** Opcional hasta activar R2 en la cuenta. */
+  FILES?: R2Bucket;
   ASSETS: Fetcher;
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;

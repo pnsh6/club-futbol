@@ -7,6 +7,13 @@ import type { AppEnv } from '../index';
 
 export const files = new Hono<AppEnv>();
 
+// Mientras R2 no esté activado en la cuenta, fotos y documentos quedan deshabilitados sin botar el resto de la API.
+const requireStorage = async (c: any, next: () => Promise<void>) => {
+  if (!c.env.FILES) return c.json({ error: 'almacenamiento_no_configurado' }, 503);
+  return next();
+};
+for (const path of ['/players/:id/photo', '/players/:id/documents', '/documents/:id', '/files/*']) files.use(path, requireStorage);
+
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const DOC_TYPES = [...IMAGE_TYPES, 'application/pdf'];
 const DOC_KINDS: DocType[] = ['cedula', 'certificado_medico', 'autorizacion_apoderado', 'consentimiento', 'otro'];
@@ -36,9 +43,9 @@ files.put('/players/:id/photo', async (c) => {
   const player = await requirePlayer(c.env.DB, c.req.param('id'));
   const { file } = await readFile(c, IMAGE_TYPES, 5 * MB);
   const key = `photos/${player.id}/${uuid()}`;
-  await c.env.FILES.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  await c.env.FILES!.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
   await c.env.DB.prepare('UPDATE players SET photo_key=?, updated_at=? WHERE id=?').bind(key, nowIso(), player.id).run();
-  if (player.photo_key) await c.env.FILES.delete(player.photo_key);
+  if (player.photo_key) await c.env.FILES!.delete(player.photo_key);
   return c.json({ photoUrl: fileUrl(key) });
 });
 
@@ -51,7 +58,7 @@ files.post('/players/:id/documents', async (c) => {
   if (expiresOn && !/^\d{4}-\d{2}-\d{2}$/.test(expiresOn)) throw new ApiError(400, 'fecha_invalida', 'expiresOn');
   const id = uuid();
   const key = `documents/${player.id}/${id}`;
-  await c.env.FILES.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type, contentDisposition: `inline; filename="${encodeURIComponent(file.name)}"` } });
+  await c.env.FILES!.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type, contentDisposition: `inline; filename="${encodeURIComponent(file.name)}"` } });
   await c.env.DB.prepare('INSERT INTO documents (id, player_id, doc_type, file_key, file_name, expires_on, uploaded_at) VALUES (?,?,?,?,?,?,?)')
     .bind(id, player.id, docType, key, file.name.slice(0, 200), expiresOn, nowIso()).run();
   return c.json({ id }, 201);
@@ -61,14 +68,14 @@ files.delete('/documents/:id', async (c) => {
   const doc = await c.env.DB.prepare('SELECT file_key FROM documents WHERE id=?').bind(c.req.param('id')).first<{ file_key: string }>();
   if (!doc) throw new ApiError(404, 'no_encontrado');
   await c.env.DB.prepare('DELETE FROM documents WHERE id=?').bind(c.req.param('id')).run();
-  await c.env.FILES.delete(doc.file_key);
+  await c.env.FILES!.delete(doc.file_key);
   return c.json({ ok: true });
 });
 
 files.get('/files/*', async (c) => {
   const key = decodeURIComponent(c.req.path.replace(/^\/api\/files\//, ''));
   if (!/^(photos|documents)\/[\w-]+\/[\w-]+$/.test(key)) throw new ApiError(404, 'no_encontrado');
-  const obj = await c.env.FILES.get(key);
+  const obj = await c.env.FILES!.get(key);
   if (!obj) throw new ApiError(404, 'no_encontrado');
   const headers = new Headers();
   obj.writeHttpMetadata(headers);

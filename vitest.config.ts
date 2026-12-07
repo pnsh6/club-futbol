@@ -10,6 +10,7 @@ export default defineConfig({
           cloudflareTest(async () => ({
             wrangler: { configPath: './wrangler.jsonc' },
             miniflare: {
+              r2Buckets: { FILES: 'club-futbol-files' },
               bindings: {
                 TEST_MIGRATIONS: await readD1Migrations('./migrations'),
                 DEV_AUTH_BYPASS: '1',

@@ -84,6 +84,7 @@ export const ERROR_TEXT: Record<string, string> = {
   datos_invalidos: 'Revisa los datos ingresados',
   tipo_no_permitido: 'Tipo de archivo no permitido',
   archivo_muy_grande: 'El archivo es demasiado grande',
+  almacenamiento_no_configurado: 'Fotos y documentos aún no están activados',
   nombre_duplicado: 'Ese nombre ya existe',
   requerido: 'Campo obligatorio',
   dato_invalido: 'Dato inválido',

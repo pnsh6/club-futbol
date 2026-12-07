@@ -69,3 +69,10 @@ export const playerCreateSchema = playerFieldsSchema.extend({ joinedOn: date });
 
 export type PlayerInput = z.infer<typeof playerFieldsSchema>;
 export type GuardianInput = z.infer<typeof guardianSchema>;
+
+export const statusChangeSchema = z.object({
+  status: z.enum(['activo', 'lesionado', 'prestamo', 'baja']),
+  date,
+  note: opt,
+  leaveReason: z.enum(['fin_contrato', 'traspaso', 'retiro', 'otro']).nullish().transform((v) => v ?? null),
+});

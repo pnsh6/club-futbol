@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { playerCreateSchema, playerFieldsSchema } from '../../shared/schemas';
+import { playerCreateSchema, playerFieldsSchema, statusChangeSchema } from '../../shared/schemas';
 import { validatePlayerInput } from '../../shared/validation';
 import { getPlayerDetail, guardianInserts, insertPlayerStatements, playerColumns, validPositionCodes } from '../db/players';
 import { ApiError, isUniqueViolation, nowIso, parseBody, uuid } from '../http';
@@ -50,5 +50,31 @@ players.put('/players/:id', async (c) => {
     if (isUniqueViolation(e)) throw new ApiError(409, 'rut_duplicado', 'rut');
     throw e;
   }
+  return c.json({ ok: true });
+});
+
+players.post('/players/:id/status', async (c) => {
+  const id = c.req.param('id');
+  const b = await parseBody(c, statusChangeSchema);
+  const db = c.env.DB;
+  const cur = await db.prepare('SELECT status FROM players WHERE id=?').bind(id).first<{ status: string }>();
+  if (!cur) throw new ApiError(404, 'no_encontrado');
+  const open = await db.prepare('SELECT * FROM club_periods WHERE player_id=? AND left_on IS NULL').bind(id).first<any>();
+  const last = await db.prepare('SELECT MAX(COALESCE(left_on, joined_on)) AS d FROM club_periods WHERE player_id=?').bind(id).first<{ d: string | null }>();
+  const stmts: D1PreparedStatement[] = [];
+  if (b.status === 'baja') {
+    if (!b.leaveReason) throw new ApiError(400, 'motivo_requerido', 'leaveReason');
+    if (open) {
+      if (b.date < open.joined_on) throw new ApiError(400, 'fecha_invalida', 'date');
+      stmts.push(db.prepare('UPDATE club_periods SET left_on=?, leave_reason=? WHERE id=?').bind(b.date, b.leaveReason, open.id));
+    }
+  } else if (!open) {
+    if (last?.d && b.date < last.d) throw new ApiError(400, 'fecha_invalida', 'date');
+    stmts.push(db.prepare('INSERT INTO club_periods (id, player_id, joined_on) VALUES (?,?,?)').bind(uuid(), id, b.date));
+  }
+  stmts.push(
+    db.prepare('UPDATE players SET status=?, status_changed_at=?, status_note=?, updated_at=? WHERE id=?').bind(b.status, b.date, b.note, nowIso(), id),
+  );
+  await db.batch(stmts);
   return c.json({ ok: true });
 });

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { accessAuth } from './auth';
 import { ApiError } from './http';
 import { catalog } from './routes/catalog';
 
@@ -20,6 +21,7 @@ app.onError((err, c) => {
   return c.json({ error: 'error_interno' }, 500);
 });
 
+app.use('/api/*', accessAuth());
 app.route('/api', catalog);
 app.all('/api/*', (c) => c.json({ error: 'no_encontrado' }, 404));
 

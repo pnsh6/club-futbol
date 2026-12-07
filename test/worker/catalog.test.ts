@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { api } from './helpers';
+
+describe('catálogo', () => {
+  it('lista 10 posiciones ordenadas, la primera AR', async () => {
+    const { status, data } = await api('/api/positions');
+    expect(status).toBe(200);
+    expect(data.items).toHaveLength(10);
+    expect(data.items[0].code).toBe('AR');
+  });
+
+  it('crea categorías y rechaza nombres repetidos o vacíos', async () => {
+    const a = await api('/api/categories', { method: 'POST', json: { name: 'Sub-17', kind: 'serie' } });
+    expect(a.status).toBe(201);
+    const b = await api('/api/categories', { method: 'POST', json: { name: 'Sub-17', kind: 'serie' } });
+    expect(b.status).toBe(409);
+    const c = await api('/api/categories', { method: 'POST', json: { name: '', kind: 'serie' } });
+    expect(c.status).toBe(400);
+  });
+
+  it('edita una categoría', async () => {
+    const a = await api('/api/categories', { method: 'POST', json: { name: 'Escuela', kind: 'escuela' } });
+    const u = await api(`/api/categories/${a.data.id}`, { method: 'PUT', json: { name: 'Escuela de fútbol', kind: 'escuela', birthYearFrom: 2014, birthYearTo: 2018 } });
+    expect(u.status).toBe(200);
+    const list = await api('/api/categories');
+    expect(list.data.items.find((c: any) => c.id === a.data.id).name).toBe('Escuela de fútbol');
+  });
+
+  it('cambia la temporada actual', async () => {
+    const s = await api('/api/seasons', { method: 'POST', json: { name: '2028' } });
+    expect(s.status).toBe(201);
+    const r = await api(`/api/seasons/${s.data.id}/current`, { method: 'POST' });
+    expect(r.status).toBe(200);
+    const list = await api('/api/seasons');
+    const current = list.data.items.filter((x: any) => x.isCurrent);
+    expect(current.map((x: any) => x.name)).toEqual(['2028']);
+  });
+
+  it('edita una posición', async () => {
+    const r = await api('/api/positions/VM', { method: 'PUT', json: { name: 'Volante mixto (interior)', active: true } });
+    expect(r.status).toBe(200);
+    const list = await api('/api/positions');
+    expect(list.data.items.find((p: any) => p.code === 'VM').name).toBe('Volante mixto (interior)');
+  });
+});

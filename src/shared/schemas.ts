@@ -1,0 +1,71 @@
+import { z } from 'zod';
+
+const opt = z.string().trim().max(500).nullish().transform((v) => (v ? v : null));
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'fecha_invalida');
+
+export const categorySchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  kind: z.enum(['adulta', 'serie', 'escuela']),
+  birthYearFrom: z.number().int().nullish().transform((v) => v ?? null),
+  birthYearTo: z.number().int().nullish().transform((v) => v ?? null),
+  active: z.boolean().optional().default(true),
+});
+
+export const seasonSchema = z.object({ name: z.string().trim().min(1).max(40) });
+
+export const positionSchema = z.object({
+  code: z.string().trim().min(1).max(8).optional(),
+  name: z.string().trim().min(1).max(60),
+  x: z.number().min(0).max(100).optional(),
+  y: z.number().min(0).max(100).optional(),
+  sort: z.number().int().optional(),
+  active: z.boolean().optional().default(true),
+});
+
+export const guardianSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  rut: opt,
+  phone: z.string().trim().min(1).max(40),
+  email: opt,
+  relation: z.string().trim().min(1).max(40),
+  isPrimary: z.boolean().optional().default(false),
+});
+
+export const playerFieldsSchema = z.object({
+  rut: z.string(),
+  firstNames: z.string().trim().min(1).max(120),
+  lastNames: z.string().trim().min(1).max(120),
+  birthDate: date,
+  nationality: opt,
+  phone: opt,
+  email: opt,
+  address: opt,
+  leagueRegistrationNo: opt,
+  primaryPosition: opt,
+  secondaryPositions: z.array(z.string()).optional().default([]),
+  dominantFoot: z.enum(['derecho', 'izquierdo', 'ambos']).nullish().transform((v) => v ?? null),
+  heightCm: z.number().int().min(50).max(250).nullish().transform((v) => v ?? null),
+  weightKg: z.number().min(10).max(250).nullish().transform((v) => v ?? null),
+  healthProvider: z.enum(['fonasa', 'isapre', 'otra']).nullish().transform((v) => v ?? null),
+  healthProviderName: opt,
+  bloodType: opt,
+  hasInsurance: z.boolean().optional().default(false),
+  insuranceCompany: opt,
+  insurancePolicy: opt,
+  insuranceCoverage: opt,
+  insuranceValidUntil: date.nullish().transform((v) => v ?? null),
+  allergies: opt,
+  emergencyName: opt,
+  emergencyPhone: opt,
+  emergencyRelation: opt,
+  consentHealth: z.boolean().optional().default(false),
+  consentImage: z.boolean().optional().default(false),
+  consentDate: date.nullish().transform((v) => v ?? null),
+  consentSignedBy: opt,
+  guardians: z.array(guardianSchema).optional().default([]),
+});
+
+export const playerCreateSchema = playerFieldsSchema.extend({ joinedOn: date });
+
+export type PlayerInput = z.infer<typeof playerFieldsSchema>;
+export type GuardianInput = z.infer<typeof guardianSchema>;

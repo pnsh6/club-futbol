@@ -1,0 +1,99 @@
+import { Hono } from 'hono';
+import { categorySchema, positionSchema, seasonSchema } from '../../shared/schemas';
+import type { AppEnv } from '../index';
+import { ApiError, isUniqueViolation, parseBody, uuid } from '../http';
+
+export const catalog = new Hono<AppEnv>();
+
+const toCategory = (r: any) => ({
+  id: r.id, name: r.name, kind: r.kind, birthYearFrom: r.birth_year_from, birthYearTo: r.birth_year_to, active: !!r.active,
+});
+
+catalog.get('/categories', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM categories ORDER BY name').all();
+  return c.json({ items: results.map(toCategory) });
+});
+
+catalog.post('/categories', async (c) => {
+  const b = await parseBody(c, categorySchema);
+  const id = uuid();
+  try {
+    await c.env.DB.prepare('INSERT INTO categories (id, name, kind, birth_year_from, birth_year_to, active) VALUES (?,?,?,?,?,?)')
+      .bind(id, b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0).run();
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
+    throw e;
+  }
+  return c.json({ id }, 201);
+});
+
+catalog.put('/categories/:id', async (c) => {
+  const b = await parseBody(c, categorySchema);
+  try {
+    const r = await c.env.DB.prepare('UPDATE categories SET name=?, kind=?, birth_year_from=?, birth_year_to=?, active=? WHERE id=?')
+      .bind(b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0, c.req.param('id')).run();
+    if (!r.meta.changes) throw new ApiError(404, 'no_encontrado');
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
+    throw e;
+  }
+  return c.json({ ok: true });
+});
+
+catalog.get('/seasons', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM seasons ORDER BY name DESC').all<any>();
+  return c.json({ items: results.map((r) => ({ id: r.id, name: r.name, isCurrent: !!r.is_current })) });
+});
+
+catalog.post('/seasons', async (c) => {
+  const b = await parseBody(c, seasonSchema);
+  const id = uuid();
+  try {
+    await c.env.DB.prepare('INSERT INTO seasons (id, name, is_current) VALUES (?,?,0)').bind(id, b.name).run();
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
+    throw e;
+  }
+  return c.json({ id }, 201);
+});
+
+catalog.post('/seasons/:id/current', async (c) => {
+  const id = c.req.param('id');
+  const exists = await c.env.DB.prepare('SELECT 1 FROM seasons WHERE id=?').bind(id).first();
+  if (!exists) throw new ApiError(404, 'no_encontrado');
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE seasons SET is_current=0 WHERE is_current=1'),
+    c.env.DB.prepare('UPDATE seasons SET is_current=1 WHERE id=?').bind(id),
+  ]);
+  return c.json({ ok: true });
+});
+
+const toPosition = (r: any) => ({ code: r.code, name: r.name, x: r.x, y: r.y, sort: r.sort, active: !!r.active });
+
+catalog.get('/positions', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM positions ORDER BY sort').all();
+  return c.json({ items: results.map(toPosition) });
+});
+
+catalog.post('/positions', async (c) => {
+  const b = await parseBody(c, positionSchema);
+  if (!b.code || b.x === undefined || b.y === undefined) throw new ApiError(400, 'datos_invalidos');
+  const max = await c.env.DB.prepare('SELECT COALESCE(MAX(sort),0) AS m FROM positions').first<{ m: number }>();
+  try {
+    await c.env.DB.prepare('INSERT INTO positions (code, name, x, y, sort, active) VALUES (?,?,?,?,?,?)')
+      .bind(b.code.toUpperCase(), b.name, b.x, b.y, b.sort ?? (max?.m ?? 0) + 1, b.active ? 1 : 0).run();
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new ApiError(409, 'codigo_duplicado', 'code');
+    throw e;
+  }
+  return c.json({ code: b.code.toUpperCase() }, 201);
+});
+
+catalog.put('/positions/:code', async (c) => {
+  const b = await parseBody(c, positionSchema);
+  const cur = await c.env.DB.prepare('SELECT * FROM positions WHERE code=?').bind(c.req.param('code')).first<any>();
+  if (!cur) throw new ApiError(404, 'no_encontrado');
+  await c.env.DB.prepare('UPDATE positions SET name=?, x=?, y=?, sort=?, active=? WHERE code=?')
+    .bind(b.name, b.x ?? cur.x, b.y ?? cur.y, b.sort ?? cur.sort, b.active ? 1 : 0, cur.code).run();
+  return c.json({ ok: true });
+});

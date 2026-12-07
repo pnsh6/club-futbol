@@ -1,0 +1,26 @@
+import { Hono } from 'hono';
+import { ApiError } from './http';
+import { catalog } from './routes/catalog';
+
+export type Env = {
+  DB: D1Database;
+  FILES: R2Bucket;
+  ASSETS: Fetcher;
+  ACCESS_TEAM_DOMAIN: string;
+  ACCESS_AUD: string;
+  DEV_AUTH_BYPASS?: string;
+};
+export type AppEnv = { Bindings: Env; Variables: { userEmail: string; today: string } };
+
+const app = new Hono<AppEnv>();
+
+app.onError((err, c) => {
+  if (err instanceof ApiError) return c.json({ error: err.code, field: err.field }, err.status as 400);
+  console.error(err);
+  return c.json({ error: 'error_interno' }, 500);
+});
+
+app.route('/api', catalog);
+app.all('/api/*', (c) => c.json({ error: 'no_encontrado' }, 404));
+
+export default app;

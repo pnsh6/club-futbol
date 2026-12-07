@@ -206,9 +206,9 @@ fieldset.panel { padding: 16px; }
 /* ---- Encabezado del club ---- */
 .club-header { justify-content: space-between; padding: 6px 6px 6px 8px; }
 .club-brand { display: flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; padding: 0 !important; background: none !important; box-shadow: none !important; }
-.club-logo { width: 40px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px rgba(10, 40, 25, 0.25)); }
+.club-logo { width: 42px; height: 42px; border-radius: 50%; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px rgba(10, 40, 25, 0.25)); }
 .club-text { display: grid; min-width: 0; line-height: 1.15; }
-.club-name { font-weight: 700; font-size: .95rem; color: var(--green-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.club-name { font-weight: 700; font-size: .95rem; color: #14284a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .club-section { margin: 0; font-size: .8rem; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .club-nav { display: flex; gap: 2px; flex: none; }
 @media (max-width: 420px) { .club-nav a { padding: 8px 10px; font-size: .9rem; } }

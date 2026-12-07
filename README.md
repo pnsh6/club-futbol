@@ -34,4 +34,4 @@ Nunca configures `DEV_AUTH_BYPASS` en producción.
 
 ## Logo y nombre del club
 
-El nombre está en `src/web/club.ts` y el escudo en `public/club/logo.svg` (se puede cambiar por un PNG y actualizar la ruta en `club.ts`).
+El nombre está en `src/web/club.ts` y el escudo en `public/club/logo.png`.

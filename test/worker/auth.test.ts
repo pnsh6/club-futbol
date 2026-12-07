@@ -52,3 +52,15 @@ describe('Cloudflare Access', () => {
     expect(r.status).toBe(401);
   });
 });
+
+describe('modo prueba sin login', () => {
+  it('con OPEN_ACCESS=1 deja pasar sin token, pero no acepta X-Test-Today', async () => {
+    const r = await app.request('/api/me', { headers: { 'X-Test-Today': '2000-01-01' } }, { OPEN_ACCESS: '1' });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ email: 'sin-login' });
+  });
+  it('sin OPEN_ACCESS ni token sigue rechazando', async () => {
+    const r = await app.request('/api/me', {}, env);
+    expect(r.status).toBe(401);
+  });
+});

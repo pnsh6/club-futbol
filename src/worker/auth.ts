@@ -33,6 +33,11 @@ export function accessAuth(): MiddlewareHandler<any> {
       return next();
     }
     c.set('today', todayInChile());
+    // Modo prueba temporal (OPEN_ACCESS=1): sin login. Quitar cuando Cloudflare Access esté configurado.
+    if (env.OPEN_ACCESS === '1') {
+      c.set('userEmail', 'sin-login');
+      return next();
+    }
     const token = c.req.header('Cf-Access-Jwt-Assertion');
     if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return c.json({ error: 'no_autorizado' }, 401);
     try {

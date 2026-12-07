@@ -9,7 +9,7 @@ const put = (id: string, json: unknown) => api(`/api/players/${id}/enrollments`,
 
 beforeAll(async () => {
   sub17 = (await api('/api/categories', { method: 'POST', json: { name: 'Sub-17', kind: 'serie' } })).data.id;
-  past = (await api('/api/seasons', { method: 'POST', json: { name: '2026' } })).data.id;
+  past = (await api('/api/seasons', { method: 'POST', json: { name: '2025' } })).data.id;
 });
 
 describe('categorías del jugador', () => {
@@ -23,7 +23,7 @@ describe('categorías del jugador', () => {
     const g = await api(`/api/players/${id}`);
     expect(g.data.enrollments.current).toHaveLength(2);
     expect(g.data.enrollments.current.filter((e: any) => e.role === 'principal')).toEqual([
-      expect.objectContaining({ categoryName: 'Sub-17', seasonName: '2027', shirtNumber: 17 }),
+      expect.objectContaining({ categoryName: 'Sub-17', seasonName: '2026', shirtNumber: 17 }),
     ]);
   });
 
@@ -63,7 +63,7 @@ describe('categorías del jugador', () => {
     const g = await api(`/api/players/${id}`);
     expect(g.data.enrollments.current.map((e: any) => e.categoryName)).toEqual(['Primera adulta']);
     expect(g.data.enrollments.history).toEqual([
-      expect.objectContaining({ seasonName: '2026', items: [expect.objectContaining({ categoryName: 'Sub-17' })] }),
+      expect.objectContaining({ seasonName: '2025', items: [expect.objectContaining({ categoryName: 'Sub-17' })] }),
     ]);
   });
 });

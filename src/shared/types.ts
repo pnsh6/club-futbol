@@ -7,7 +7,8 @@ export type EnrollmentRole = 'principal' | 'adicional';
 export type DocType = 'cedula' | 'certificado_medico' | 'autorizacion_apoderado' | 'consentimiento' | 'otro';
 
 export type Position = { code: string; name: string; x: number; y: number; sort: number; active: boolean };
-export type Category = { id: string; name: string; kind: CategoryKind; birthYearFrom: number | null; birthYearTo: number | null; active: boolean };
+export type Category = { id: string; name: string; kind: CategoryKind; birthYearFrom: number | null; birthYearTo: number | null; active: boolean;
+  minAge: number | null; maxAge: number | null; exceptionSlots: number; senioritySlots: number; seniorityYears: number; maxPlayers: number | null };
 export type Season = { id: string; name: string; isCurrent: boolean };
 
 export type FeeStatus = { status: 'al_dia' | 'atrasado' | 'sin_informacion'; amountDue?: number; lastPaymentOn?: string };

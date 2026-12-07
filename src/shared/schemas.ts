@@ -19,6 +19,12 @@ export const categorySchema = z.object({
   birthYearFrom: z.number().int().nullish().transform((v) => v ?? null),
   birthYearTo: z.number().int().nullish().transform((v) => v ?? null),
   active: z.boolean().optional().default(true),
+  minAge: z.number().int().min(0).max(99).nullish().transform((v) => v ?? null),
+  maxAge: z.number().int().min(0).max(99).nullish().transform((v) => v ?? null),
+  exceptionSlots: z.number().int().min(0).max(30).optional().default(0),
+  senioritySlots: z.number().int().min(0).max(30).optional().default(0),
+  seniorityYears: z.number().int().min(0).max(50).optional().default(3),
+  maxPlayers: z.number().int().min(1).max(999).nullish().transform((v) => v ?? null),
 });
 
 export const seasonSchema = z.object({ name: z.string().trim().min(1).max(40) });

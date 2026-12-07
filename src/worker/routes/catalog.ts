@@ -7,7 +7,11 @@ export const catalog = new Hono<AppEnv>();
 
 const toCategory = (r: any) => ({
   id: r.id, name: r.name, kind: r.kind, birthYearFrom: r.birth_year_from, birthYearTo: r.birth_year_to, active: !!r.active,
+  minAge: r.min_age ?? null, maxAge: r.max_age ?? null, exceptionSlots: r.exception_slots ?? 0, senioritySlots: r.seniority_slots ?? 0,
+  seniorityYears: r.seniority_years ?? 3, maxPlayers: r.max_players ?? null,
 });
+
+const ruleValues = (b: any) => [b.minAge, b.maxAge, b.exceptionSlots, b.senioritySlots, b.seniorityYears, b.maxPlayers];
 
 catalog.get('/categories', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT * FROM categories ORDER BY sort, name').all();
@@ -18,8 +22,8 @@ catalog.post('/categories', async (c) => {
   const b = await parseBody(c, categorySchema);
   const id = uuid();
   try {
-    await c.env.DB.prepare('INSERT INTO categories (id, name, kind, birth_year_from, birth_year_to, active) VALUES (?,?,?,?,?,?)')
-      .bind(id, b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0).run();
+    await c.env.DB.prepare('INSERT INTO categories (id, name, kind, birth_year_from, birth_year_to, active, min_age, max_age, exception_slots, seniority_slots, seniority_years, max_players) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0, ...ruleValues(b)).run();
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
     throw e;
@@ -30,8 +34,8 @@ catalog.post('/categories', async (c) => {
 catalog.put('/categories/:id', async (c) => {
   const b = await parseBody(c, categorySchema);
   try {
-    const r = await c.env.DB.prepare('UPDATE categories SET name=?, kind=?, birth_year_from=?, birth_year_to=?, active=? WHERE id=?')
-      .bind(b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0, c.req.param('id')).run();
+    const r = await c.env.DB.prepare('UPDATE categories SET name=?, kind=?, birth_year_from=?, birth_year_to=?, active=?, min_age=?, max_age=?, exception_slots=?, seniority_slots=?, seniority_years=?, max_players=? WHERE id=?')
+      .bind(b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0, ...ruleValues(b), c.req.param('id')).run();
     if (!r.meta.changes) throw new ApiError(404, 'no_encontrado');
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');

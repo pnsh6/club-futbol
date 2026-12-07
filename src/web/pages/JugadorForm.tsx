@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import { isMinor, todayInChile } from '../../shared/dates';
+import { isMinor, seniorityMonths, todayInChile } from '../../shared/dates';
 import { marksFrom, marksTo, type PositionMarks } from '../../shared/positions';
 import { formatPhone, formatPhoneInput, normalizePhone } from '../../shared/phone';
 import { formatRut, formatRutInput, normalizeRut } from '../../shared/rut';
 import type { Category, PlayerDetail, Position, Season } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
-import { EnrollmentsEditor, toEnrollmentItems, type EnrollmentDraft } from '../components/EnrollmentsEditor';
+import { EnrollmentsEditor, categoryState, toEnrollmentItems, type CategoryUsage, type EnrollmentDraft } from '../components/EnrollmentsEditor';
+import { seasonYear } from '../../shared/eligibility';
 import { CameraIcon, InstagramIcon } from '../components/Icons';
 import { normalizeInstagram } from '../../shared/instagram';
 import { GuardiansEditor, type GuardianDraft } from '../components/GuardiansEditor';
@@ -53,13 +54,18 @@ export default function JugadorForm() {
   const [catalog, setCatalog] = useState<{ positions: Position[]; categories: Category[]; seasons: Season[] } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [usage, setUsage] = useState<CategoryUsage>({});
+  const [clubMonths, setClubMonths] = useState<number | null>(null);
 
   useEffect(() => {
     Promise.all([api.positions.list(), api.categories.list(), api.seasons.list(), editing ? api.players.get(id!) : Promise.resolve(null)]).then(
       ([p, c, s, d]) => {
         setCatalog({ positions: p.items, categories: c.items, seasons: s.items });
+        const cur = s.items.find((x) => x.isCurrent);
+        if (cur) api.categories.usage(cur.id, editing ? id! : undefined).then((u) => setUsage(u.items)).catch(() => setUsage({}));
         if (d) {
           setForm(fromDetail(d));
+          setClubMonths(d.seniority.months);
           setMarks(marksFrom(d.player.primaryPosition, d.player.secondaryPositions));
           setGuardians(d.guardians.map((g) => ({ name: g.name, rut: g.rut ?? '', phone: formatPhone(g.phone), email: g.email ?? '', relation: g.relation, isPrimary: g.isPrimary })));
           const cur = d.enrollments.current;
@@ -78,6 +84,8 @@ export default function JugadorForm() {
     setForm((f) => ({ ...f, [k]: v }));
   };
   const setPhone = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: formatPhoneInput(e.target.value) }));
+  const yearsInClub = Math.floor((clubMonths ?? (form.joinedOn ? seniorityMonths([{ joinedOn: form.joinedOn, leftOn: null }], today) : 0)) / 12);
+  const season = seasonYear(catalog?.seasons.find((s) => s.isCurrent)?.name);
   const minor = !!form.birthDate && isMinor(form.birthDate, today);
   const has = (...keys: string[]) => keys.some((k) => !!form[k]);
   const photoPreview = useMemo(() => { try { return photo ? URL.createObjectURL(photo) : null; } catch { return null; } }, [photo]);
@@ -97,6 +105,11 @@ export default function JugadorForm() {
     if (badPhone(form.emergencyPhone)) e.emergencyPhone = 'Ingresa +56 9 y 8 dígitos';
     if (guardians.some((g) => badPhone(g.phone))) e.guardians = 'El teléfono del apoderado debe ser +56 9 y 8 dígitos';
     if (guardians.some((g) => !g.name.trim() || !g.phone.trim() || !g.relation.trim())) e.guardians = 'Completa nombre, parentesco y teléfono de cada apoderado';
+    const chosen = [enrollment.principal, ...enrollment.additional].filter(Boolean);
+    const blocked = chosen
+      .map((cid) => catalog?.categories.find((c) => c.id === cid))
+      .filter((c): c is Category => !!c && !categoryState(c, form.birthDate, season, yearsInClub, usage).enabled);
+    if (blocked.length) e.categories = `${blocked.map((c) => c.name).join(', ')}: no cumple las reglas de la categoría`;
     if (Object.values(enrollment.shirts).some((v) => v !== '' && !/^\d{1,3}$/.test(v))) e.shirts = 'El N° de camiseta debe ser un número entero entre 0 y 999';
     if (photo && photo.size > 5 * 1024 * 1024) e.photo = 'La foto no puede superar 5 MB';
     return e;
@@ -196,7 +209,8 @@ export default function JugadorForm() {
       <details className="form-section" open>
         <summary><h2>Categorías {current ? `temporada ${current.name}` : ''}</h2></summary>
         <div className="fields">
-          {current ? <EnrollmentsEditor categories={catalog.categories} value={enrollment} onChange={setEnrollment} /> : <p className="muted full">No hay temporada actual. Créala en Categorías.</p>}
+          {current ? <EnrollmentsEditor categories={catalog.categories} value={enrollment} onChange={setEnrollment} birthDate={form.birthDate} season={season} yearsInClub={yearsInClub} usage={usage} /> : <p className="muted full">No hay temporada actual. Créala en Categorías.</p>}
+          {err('categories')}
           {err('shirts')}
         </div>
       </details>

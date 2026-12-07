@@ -4,6 +4,7 @@ import type { GuardianInput, PlayerInput } from '../../shared/schemas';
 import type { FeeStatus, Guardian, Player, PlayerDetail, PlayerListItem } from '../../shared/types';
 import { nowIso, uuid } from '../http';
 import { playerEnrollments } from '../routes/enrollments';
+import { playerDocuments } from '../routes/files';
 
 export const fileUrl = (key: string | null) => (key ? `/api/files/${key}` : null);
 
@@ -138,7 +139,7 @@ export async function getPlayerDetail(db: D1Database, id: string, today: string)
     periods,
     seniority: { months, text: formatSeniority(months, periods.length) },
     enrollments: await playerEnrollments(db, id),
-    documents: [],
+    documents: await playerDocuments(db, id, today),
     fee: { status: 'sin_informacion' },
   };
 }

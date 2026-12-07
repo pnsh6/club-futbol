@@ -4,6 +4,7 @@ import { ApiError } from './http';
 import { catalog } from './routes/catalog';
 import { players } from './routes/players';
 import { enrollments } from './routes/enrollments';
+import { files } from './routes/files';
 
 export type Env = {
   DB: D1Database;
@@ -27,6 +28,7 @@ app.use('/api/*', accessAuth());
 app.route('/api', catalog);
 app.route('/api', players);
 app.route('/api', enrollments);
+app.route('/api', files);
 app.all('/api/*', (c) => c.json({ error: 'no_encontrado' }, 404));
 
 export default app;

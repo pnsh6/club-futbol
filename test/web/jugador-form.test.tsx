@@ -1,0 +1,88 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import JugadorForm from '../../src/web/pages/JugadorForm';
+import { POSITIONS, mockApi, renderAt } from './mock-api';
+
+const catalog = {
+  'GET /api/positions': { items: POSITIONS },
+  'GET /api/categories': { items: [
+    { id: 'cat-primera', name: 'Primera adulta', kind: 'adulta', active: true },
+    { id: 'sub17', name: 'Sub-17', kind: 'serie', active: true },
+  ] },
+  'GET /api/seasons': { items: [{ id: 'season-2027', name: '2027', isCurrent: true }] },
+};
+
+async function fillBasics(birth = '1998-04-10') {
+  await userEvent.type(screen.getByLabelText('RUT *'), '12.345.678-5');
+  await userEvent.type(screen.getByLabelText('Nombres *'), 'Juan');
+  await userEvent.type(screen.getByLabelText('Apellidos *'), 'Pérez');
+  fireEvent.change(screen.getByLabelText('Fecha de nacimiento *'), { target: { value: birth } });
+  fireEvent.change(screen.getByLabelText('Fecha de ingreso al club *'), { target: { value: '2024-03-01' } });
+}
+
+describe('formulario de jugador', () => {
+  it('menor de edad exige apoderado', async () => {
+    mockApi(catalog);
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    await screen.findByLabelText('RUT *');
+    await fillBasics('2012-05-05');
+    expect(screen.getByRole('heading', { name: /Apoderados \(obligatorio\)/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Agrega al menos un apoderado')).toBeInTheDocument();
+  });
+
+  it('RUT inválido al salir del campo', async () => {
+    mockApi(catalog);
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    const rut = await screen.findByLabelText('RUT *');
+    await userEvent.type(rut, '12.345.678-4');
+    fireEvent.blur(rut);
+    expect(await screen.findByText('RUT inválido')).toBeInTheDocument();
+  });
+
+  it('sin seguro oculta los datos del seguro', async () => {
+    mockApi(catalog);
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    await screen.findByLabelText('RUT *');
+    expect(screen.queryByLabelText('Compañía de seguro')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Tiene seguro'));
+    expect(screen.getByLabelText('Compañía de seguro')).toBeInTheDocument();
+    expect(screen.getByLabelText('N° de póliza')).toBeInTheDocument();
+    expect(screen.getByLabelText('Cobertura')).toBeInTheDocument();
+    expect(screen.getByLabelText('Vigente hasta')).toBeInTheDocument();
+  });
+
+  it('una categoría no puede ser principal y adicional a la vez', async () => {
+    mockApi(catalog);
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    await screen.findByLabelText('RUT *');
+    await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'sub17');
+    expect(screen.getByLabelText('Adicional: Sub-17')).toBeDisabled();
+    expect(screen.getByLabelText('Adicional: Primera adulta')).not.toBeDisabled();
+  });
+
+  it('guarda: crea el jugador y luego sus categorías', async () => {
+    const fetch = mockApi({ ...catalog, 'POST /api/players': { id: 'new1' }, 'PUT /api/players/:id/enrollments': { ok: true } });
+    renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
+    await screen.findByLabelText('RUT *');
+    await fillBasics();
+    await userEvent.click(screen.getByRole('button', { name: 'Delantero centro: sin marcar' }));
+    await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
+    await userEvent.click(screen.getByLabelText('Adicional: Sub-17'));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.getByText('otra página')).toBeInTheDocument());
+    const calls = fetch.mock.calls.map((c) => `${(c[1] as RequestInit)?.method ?? 'GET'} ${String(c[0])}`);
+    const post = calls.indexOf('POST /api/players');
+    const put = calls.indexOf('PUT /api/players/new1/enrollments');
+    expect(post).toBeGreaterThan(-1);
+    expect(put).toBeGreaterThan(post);
+    const body = JSON.parse((fetch.mock.calls[post][1] as RequestInit).body as string);
+    expect(body).toMatchObject({ rut: '12.345.678-5', primaryPosition: 'DC', joinedOn: '2024-03-01' });
+    const enr = JSON.parse((fetch.mock.calls[put][1] as RequestInit).body as string);
+    expect(enr).toEqual({ seasonId: 'season-2027', items: [
+      { categoryId: 'cat-primera', role: 'principal', shirtNumber: null },
+      { categoryId: 'sub17', role: 'adicional', shirtNumber: null },
+    ] });
+  });
+});

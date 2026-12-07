@@ -1,6 +1,16 @@
 import { z } from 'zod';
+import { normalizeInstagram } from './instagram';
 
 const opt = z.string().trim().max(500).nullish().transform((v) => (v ? v : null));
+const instagram = z
+  .string()
+  .nullish()
+  .transform((v, ctx) => {
+    if (!v || !v.trim()) return null;
+    const h = normalizeInstagram(v);
+    if (!h) ctx.addIssue({ code: 'custom', message: 'instagram_invalido' });
+    return h;
+  });
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'fecha_invalida');
 
 export const categorySchema = z.object({
@@ -39,6 +49,7 @@ export const playerFieldsSchema = z.object({
   nationality: opt,
   phone: opt,
   email: opt,
+  instagram,
   address: opt,
   leagueRegistrationNo: opt,
   primaryPosition: opt,

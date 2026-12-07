@@ -6,7 +6,8 @@ import { formatRut } from '../../shared/rut';
 import type { PlayerDetail, PlayerStatus } from '../../shared/types';
 import { api, errorText, ApiFailure } from '../api';
 import { DocumentsPanel } from '../components/DocumentsPanel';
-import { EditIcon, StatusIcon } from '../components/Icons';
+import { EditIcon, InstagramIcon, StatusIcon } from '../components/Icons';
+import { instagramUrl } from '../../shared/instagram';
 import { PitchView } from '../components/PitchView';
 import { FEE_LABEL, FOOT_LABEL, HEALTH_LABEL, LEAVE_LABEL, STATUS_LABEL, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
@@ -143,6 +144,7 @@ export default function Ficha() {
             <h2>Contacto</h2>
             <dl>
               <Row label="Teléfono" value={p.phone && <a href={`tel:${p.phone}`}>{p.phone}</a>} />
+              <Row label="Instagram" value={p.instagram && <a className="ig-link" href={instagramUrl(p.instagram)} target="_blank" rel="noopener noreferrer"><InstagramIcon />@{p.instagram}</a>} />
               <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
               <Row label="Dirección" value={p.address} />
               <Row label="Nacimiento" value={formatDate(p.birthDate)} />

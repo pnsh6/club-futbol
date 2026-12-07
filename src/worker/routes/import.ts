@@ -38,7 +38,7 @@ importer.post('/import', async (c) => {
     const guardians = r.guardianName ? [{ name: r.guardianName, phone: r.guardianPhone || '', relation: r.guardianRelation || 'Apoderado' }] : [];
     const parsed = playerFieldsSchema.safeParse({
       rut: r.rut, firstNames: r.firstNames, lastNames: r.lastNames, birthDate: r.birthDate,
-      phone: r.phone || null, email: r.email || null, primaryPosition: r.primaryPosition || null, guardians,
+      phone: r.phone || null, email: r.email || null, instagram: r.instagram || null, primaryPosition: r.primaryPosition || null, guardians,
     });
     if (!parsed.success) {
       const issue = parsed.error.issues[0];

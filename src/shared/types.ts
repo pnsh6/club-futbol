@@ -22,6 +22,7 @@ export type PlayerFields = {
   nationality: string | null;
   phone: string | null;
   email: string | null;
+  instagram: string | null;
   address: string | null;
   leagueRegistrationNo: string | null;
   primaryPosition: string | null;
@@ -98,6 +99,7 @@ export type ImportRow = {
   joinedOn: string;
   phone?: string;
   email?: string;
+  instagram?: string;
   primaryPosition?: string;
   guardianName?: string;
   guardianPhone?: string;

@@ -6,7 +6,8 @@ import { formatRut, normalizeRut } from '../../shared/rut';
 import type { Category, PlayerDetail, Position, Season } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
 import { EnrollmentsEditor, toEnrollmentItems, type EnrollmentDraft } from '../components/EnrollmentsEditor';
-import { CameraIcon } from '../components/Icons';
+import { CameraIcon, InstagramIcon } from '../components/Icons';
+import { normalizeInstagram } from '../../shared/instagram';
 import { GuardiansEditor, type GuardianDraft } from '../components/GuardiansEditor';
 import { PitchSelector } from '../components/PitchSelector';
 import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
@@ -14,7 +15,7 @@ import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
 type Form = Record<string, string> & { hasInsurance: string; consentHealth: string; consentImage: string };
 
 const TEXT_FIELDS = [
-  'rut', 'firstNames', 'lastNames', 'birthDate', 'joinedOn', 'nationality', 'phone', 'email', 'address', 'leagueRegistrationNo',
+  'rut', 'firstNames', 'lastNames', 'birthDate', 'joinedOn', 'nationality', 'phone', 'email', 'instagram', 'address', 'leagueRegistrationNo',
   'dominantFoot', 'heightCm', 'weightKg', 'healthProvider', 'healthProviderName', 'bloodType', 'insuranceCompany', 'insurancePolicy',
   'insuranceCoverage', 'insuranceValidUntil', 'allergies', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'consentDate', 'consentSignedBy',
 ] as const;
@@ -83,6 +84,7 @@ export default function JugadorForm() {
     if (!normalizeRut(form.rut)) e.rut = form.rut ? 'RUT inválido' : 'Campo obligatorio';
     if (!form.firstNames.trim()) e.firstNames = 'Campo obligatorio';
     if (!form.lastNames.trim()) e.lastNames = 'Campo obligatorio';
+    if (form.instagram.trim() && !normalizeInstagram(form.instagram)) e.instagram = 'Usuario de Instagram no válido';
     if (!form.birthDate) e.birthDate = 'Campo obligatorio';
     if (!editing && !form.joinedOn) e.joinedOn = 'Campo obligatorio';
     if (minor && guardians.length === 0) e.guardians = 'Agrega al menos un apoderado';
@@ -104,7 +106,7 @@ export default function JugadorForm() {
       lastNames: form.lastNames.trim(),
       birthDate: form.birthDate,
       ...(editing ? {} : { joinedOn: form.joinedOn }),
-      nationality: orNull(form.nationality), phone: orNull(form.phone), email: orNull(form.email), address: orNull(form.address),
+      nationality: orNull(form.nationality), phone: orNull(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), address: orNull(form.address),
       leagueRegistrationNo: orNull(form.leagueRegistrationNo), primaryPosition, secondaryPositions,
       dominantFoot: orNull(form.dominantFoot), heightCm: numOrNull(form.heightCm), weightKg: numOrNull(form.weightKg),
       healthProvider: orNull(form.healthProvider), healthProviderName: orNull(form.healthProviderName), bloodType: orNull(form.bloodType),
@@ -163,6 +165,10 @@ export default function JugadorForm() {
           <label>Fecha de nacimiento *<input type="date" value={form.birthDate} onChange={set('birthDate')} max={today} />{err('birthDate')}</label>
           {!editing && <label>Fecha de ingreso al club *<input type="date" value={form.joinedOn} onChange={set('joinedOn')} />{err('joinedOn')}</label>}
           <label>Teléfono<input type="tel" value={form.phone} onChange={set('phone')} /></label>
+          <label>Instagram
+            <span className="input-icon"><InstagramIcon /><input value={form.instagram} onChange={set('instagram')} placeholder="usuario" autoCapitalize="none" autoCorrect="off" /></span>
+            {err('instagram')}
+          </label>
         </div>
       </details>
 

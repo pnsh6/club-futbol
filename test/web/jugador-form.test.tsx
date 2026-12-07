@@ -70,6 +70,7 @@ describe('formulario de jugador', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delantero centro: sin marcar' }));
     await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
     await userEvent.click(screen.getByLabelText('Adicional: Sub-17'));
+    await userEvent.type(screen.getByLabelText('Instagram'), '@juan.perez');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.getByText('otra página')).toBeInTheDocument());
     const calls = fetch.mock.calls.map((c) => `${(c[1] as RequestInit)?.method ?? 'GET'} ${String(c[0])}`);
@@ -78,7 +79,7 @@ describe('formulario de jugador', () => {
     expect(post).toBeGreaterThan(-1);
     expect(put).toBeGreaterThan(post);
     const body = JSON.parse((fetch.mock.calls[post][1] as RequestInit).body as string);
-    expect(body).toMatchObject({ rut: '12.345.678-5', primaryPosition: 'DC', joinedOn: '2024-03-01' });
+    expect(body).toMatchObject({ rut: '12.345.678-5', primaryPosition: 'DC', joinedOn: '2024-03-01', instagram: '@juan.perez' });
     const enr = JSON.parse((fetch.mock.calls[put][1] as RequestInit).body as string);
     expect(enr).toEqual({ seasonId: 'season-2027', items: [
       { categoryId: 'cat-primera', role: 'principal', shirtNumber: null },
@@ -108,9 +109,11 @@ describe('fallos al guardar un jugador nuevo', () => {
     fireEvent.change(screen.getByLabelText('Dorsal en Primera adulta'), { target: { value: '7.5' } });
     const big = new File([new Uint8Array(6 * 1024 * 1024)], 'foto.jpg', { type: 'image/jpeg' });
     await userEvent.upload(screen.getByLabelText('Foto'), big);
+    await userEvent.type(screen.getByLabelText('Instagram'), 'juan perez');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('El dorsal debe ser un número entero entre 0 y 999')).toBeInTheDocument();
     expect(screen.getByText('La foto no puede superar 5 MB')).toBeInTheDocument();
+    expect(screen.getByText('Usuario de Instagram no válido')).toBeInTheDocument();
     expect(fetch.mock.calls.some((c) => (c[1] as RequestInit)?.method === 'POST')).toBe(false);
   });
 });

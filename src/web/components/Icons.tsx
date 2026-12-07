@@ -9,6 +9,9 @@ export const RosterIcon = () => (
 export const AddPlayerIcon = () => (
   <svg {...base}><circle cx="10" cy="8" r="4" /><path d="M3 21c0-3.9 3.1-7 7-7 1.4 0 2.7.4 3.8 1.1" /><path d="M19 15v6M16 18h6" /></svg>
 );
+export const InstagramIcon = () => (
+  <svg {...base} width={18} height={18}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" /></svg>
+);
 export const FilterIcon = () => (
   <svg {...base}><path d="M4 6h16M7 12h10M10 18h4" /></svg>
 );

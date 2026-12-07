@@ -4,12 +4,12 @@ import type { ImportRow, Position, RosterResponse } from '../../shared/types';
 import { formatDate } from '../labels';
 
 export const TEMPLATE_HEADERS = [
-  'RUT', 'Nombres', 'Apellidos', 'Fecha de nacimiento', 'Fecha de ingreso', 'Teléfono', 'Correo', 'Posición principal', 'Apoderado', 'Teléfono apoderado', 'Parentesco apoderado',
+  'RUT', 'Nombres', 'Apellidos', 'Fecha de nacimiento', 'Fecha de ingreso', 'Teléfono', 'Correo', 'Posición principal', 'Apoderado', 'Teléfono apoderado', 'Parentesco apoderado', 'Instagram',
 ];
 const FIELD_BY_HEADER: Record<string, keyof ImportRow> = {
   rut: 'rut', nombres: 'firstNames', apellidos: 'lastNames', 'fecha de nacimiento': 'birthDate', 'fecha de ingreso': 'joinedOn',
   telefono: 'phone', correo: 'email', 'posicion principal': 'primaryPosition', apoderado: 'guardianName',
-  'telefono apoderado': 'guardianPhone', 'parentesco apoderado': 'guardianRelation',
+  'telefono apoderado': 'guardianPhone', 'parentesco apoderado': 'guardianRelation', instagram: 'instagram',
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -76,4 +76,4 @@ async function save(data: unknown[][], fileName: string) {
 
 export const downloadRoster = (r: RosterResponse) => save(rosterToSheet(r), `nomina-${searchKey(r.category.name).replace(/ /g, '-')}-${r.season.name}.xlsx`);
 export const downloadTemplate = () =>
-  save([TEMPLATE_HEADERS, ['12.345.678-5', 'Juan', 'Pérez Soto', '10-04-1998', '01-03-2024', '+56911111111', 'juan@correo.cl', 'Delantero centro', '', '', '']], 'plantilla-jugadores.xlsx');
+  save([TEMPLATE_HEADERS, ['12.345.678-5', 'Juan', 'Pérez Soto', '10-04-1998', '01-03-2024', '+56911111111', 'juan@correo.cl', 'Delantero centro', '', '', '', '@juanperez']], 'plantilla-jugadores.xlsx');

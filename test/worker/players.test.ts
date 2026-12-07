@@ -22,6 +22,15 @@ describe('ficha del jugador', () => {
     expect(dup.data.error).toBe('rut_duplicado');
   });
 
+  it('guarda instagram normalizado y rechaza uno inválido', async () => {
+    const r = await api('/api/players', { method: 'POST', json: playerPayload({ instagram: 'https://instagram.com/juan.perez/' }) });
+    expect(r.status).toBe(201);
+    const g = await api(`/api/players/${r.data.id}`);
+    expect(g.data.player.instagram).toBe('juan.perez');
+    const bad = await api('/api/players', { method: 'POST', json: playerPayload({ instagram: 'juan perez' }) });
+    expect(bad.status).toBe(400);
+  });
+
   it('rechaza RUT inválido', async () => {
     const r = await api('/api/players', { method: 'POST', json: playerPayload({ rut: '12.345.678-4' }) });
     expect(r.status).toBe(400);

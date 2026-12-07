@@ -212,3 +212,7 @@ fieldset.panel { padding: 16px; }
 .club-section { margin: 0; font-size: .8rem; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .club-nav { display: flex; gap: 2px; flex: none; }
 @media (max-width: 420px) { .club-nav a { padding: 8px 10px; font-size: .9rem; } }
+/* Números de preferencia en la cancha */
+.dot { display: grid; place-items: center; width: 26px; height: 26px; font-size: .8rem; font-weight: 800; line-height: 1; color: #0a4f30; }
+.dot.principal { background: #f5c518; border-color: #fff; box-shadow: 0 0 0 3px rgba(245, 197, 24, .45); color: #14284a; }
+.dot.secundaria { background: #fff; border: 2px solid #f5c518; color: #14284a; }

@@ -35,7 +35,7 @@ export function EnrollmentsEditor({ categories, value, onChange }: { categories:
         ))}
       </fieldset>
       {selected.map((id) => (
-        <label key={id}>Dorsal en {categories.find((c) => c.id === id)?.name}
+        <label key={id}>N° de camiseta en {categories.find((c) => c.id === id)?.name}
           <input type="number" inputMode="numeric" min={0} max={999} value={value.shirts[id] ?? ''} onChange={(e) => onChange({ ...value, shirts: { ...value.shirts, [id]: e.target.value } })} />
         </label>
       ))}

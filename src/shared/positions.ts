@@ -1,29 +1,15 @@
-export type PositionMark = 'principal' | 'secundaria';
-export type PositionMarks = Record<string, PositionMark>;
+/** Posiciones marcadas en orden de preferencia: la primera es la principal, el resto secundarias. */
+export type PositionMarks = string[];
 
-/** Un toque: principal → secundaria → sin marcar. Una nueva principal degrada la anterior. */
-export function cyclePosition(marks: PositionMarks, code: string): PositionMarks {
-  const next: PositionMarks = { ...marks };
-  const current = marks[code];
-  if (!current) {
-    for (const k of Object.keys(next)) if (next[k] === 'principal') next[k] = 'secundaria';
-    next[code] = 'principal';
-  } else if (current === 'principal') {
-    next[code] = 'secundaria';
-  } else {
-    delete next[code];
-  }
-  return next;
+/** Tocar una posición libre la agrega al final; tocar una marcada la quita (las demás se renumeran). */
+export function togglePosition(order: PositionMarks, code: string): PositionMarks {
+  return order.includes(code) ? order.filter((c) => c !== code) : [...order, code];
 }
 
 export function marksFrom(primary: string | null, secondary: string[]): PositionMarks {
-  const marks: PositionMarks = {};
-  for (const s of secondary) marks[s] = 'secundaria';
-  if (primary) marks[primary] = 'principal';
-  return marks;
+  return primary ? [primary, ...secondary.filter((s) => s !== primary)] : [...secondary];
 }
 
-export function marksTo(marks: PositionMarks): { primaryPosition: string | null; secondaryPositions: string[] } {
-  const primary = Object.keys(marks).find((k) => marks[k] === 'principal') ?? null;
-  return { primaryPosition: primary, secondaryPositions: Object.keys(marks).filter((k) => marks[k] === 'secundaria') };
+export function marksTo(order: PositionMarks): { primaryPosition: string | null; secondaryPositions: string[] } {
+  return { primaryPosition: order[0] ?? null, secondaryPositions: order.slice(1) };
 }

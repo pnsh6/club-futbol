@@ -14,7 +14,7 @@ const catalog = {
 };
 
 async function fillBasics(birth = '1998-04-10') {
-  await userEvent.type(screen.getByLabelText('RUT *'), '12.345.678-5');
+  await userEvent.type(screen.getByLabelText('RUT *'), '123456785');
   await userEvent.type(screen.getByLabelText('Nombres *'), 'Juan');
   await userEvent.type(screen.getByLabelText('Apellidos *'), 'Pérez');
   fireEvent.change(screen.getByLabelText('Fecha de nacimiento *'), { target: { value: birth } });
@@ -71,6 +71,9 @@ describe('formulario de jugador', () => {
     await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
     await userEvent.click(screen.getByLabelText('Adicional: Sub-17'));
     await userEvent.type(screen.getByLabelText('Instagram'), '@juan.perez');
+    await userEvent.type(screen.getByLabelText('Teléfono'), '912345678');
+    expect(screen.getByLabelText('RUT *')).toHaveValue('12.345.678-5');
+    expect(screen.getByLabelText('Teléfono')).toHaveValue('+56 9 12345678');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.getByText('otra página')).toBeInTheDocument());
     const calls = fetch.mock.calls.map((c) => `${(c[1] as RequestInit)?.method ?? 'GET'} ${String(c[0])}`);
@@ -79,7 +82,7 @@ describe('formulario de jugador', () => {
     expect(post).toBeGreaterThan(-1);
     expect(put).toBeGreaterThan(post);
     const body = JSON.parse((fetch.mock.calls[post][1] as RequestInit).body as string);
-    expect(body).toMatchObject({ rut: '12.345.678-5', primaryPosition: 'DC', joinedOn: '2024-03-01', instagram: '@juan.perez' });
+    expect(body).toMatchObject({ rut: '12.345.678-5', primaryPosition: 'DC', joinedOn: '2024-03-01', instagram: '@juan.perez', phone: '+56912345678' });
     const enr = JSON.parse((fetch.mock.calls[put][1] as RequestInit).body as string);
     expect(enr).toEqual({ seasonId: 'season-2027', items: [
       { categoryId: 'cat-primera', role: 'principal', shirtNumber: null },
@@ -106,12 +109,12 @@ describe('fallos al guardar un jugador nuevo', () => {
     await screen.findByLabelText('RUT *');
     await fillBasics();
     await userEvent.selectOptions(screen.getByLabelText('Categoría principal'), 'cat-primera');
-    fireEvent.change(screen.getByLabelText('Dorsal en Primera adulta'), { target: { value: '7.5' } });
+    fireEvent.change(screen.getByLabelText('N° de camiseta en Primera adulta'), { target: { value: '7.5' } });
     const big = new File([new Uint8Array(6 * 1024 * 1024)], 'foto.jpg', { type: 'image/jpeg' });
     await userEvent.upload(screen.getByLabelText('Foto'), big);
     await userEvent.type(screen.getByLabelText('Instagram'), 'juan perez');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    expect(await screen.findByText('El dorsal debe ser un número entero entre 0 y 999')).toBeInTheDocument();
+    expect(await screen.findByText('El N° de camiseta debe ser un número entero entre 0 y 999')).toBeInTheDocument();
     expect(screen.getByText('La foto no puede superar 5 MB')).toBeInTheDocument();
     expect(screen.getByText('Usuario de Instagram no válido')).toBeInTheDocument();
     expect(fetch.mock.calls.some((c) => (c[1] as RequestInit)?.method === 'POST')).toBe(false);

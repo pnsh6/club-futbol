@@ -10,7 +10,7 @@ const toCategory = (r: any) => ({
 });
 
 catalog.get('/categories', async (c) => {
-  const { results } = await c.env.DB.prepare('SELECT * FROM categories ORDER BY name').all();
+  const { results } = await c.env.DB.prepare('SELECT * FROM categories ORDER BY sort, name').all();
   return c.json({ items: results.map(toCategory) });
 });
 

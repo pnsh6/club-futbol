@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { todayInChile } from '../../shared/dates';
 import { marksFrom } from '../../shared/positions';
+import { formatPhone } from '../../shared/phone';
 import { formatRut } from '../../shared/rut';
 import type { PlayerDetail, PlayerStatus } from '../../shared/types';
 import { api, errorText, ApiFailure } from '../api';
@@ -135,7 +136,6 @@ export default function Ficha() {
                 <dl>
                   <Row label="Secundarias" value={p.secondaryPositions.map(posName).join(', ')} />
                   <Row label="Pie hábil" value={p.dominantFoot && FOOT_LABEL[p.dominantFoot]} />
-                  <Row label="N° inscripción liga" value={p.leagueRegistrationNo} />
                 </dl>
               </div>
             </div>
@@ -143,7 +143,7 @@ export default function Ficha() {
           <section className="panel">
             <h2>Contacto</h2>
             <dl>
-              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{p.phone}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
+              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
               <Row label="Instagram" value={p.instagram && <a className="ig-link" href={instagramUrl(p.instagram)} target="_blank" rel="noopener noreferrer"><InstagramIcon />@{p.instagram}</a>} />
               <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
               <Row label="Dirección" value={p.address} />
@@ -156,7 +156,7 @@ export default function Ficha() {
               <h2>Apoderados</h2>
               <ul className="plain">
                 {d.guardians.map((g) => (
-                  <li key={g.id}><strong>{g.name}</strong> <span className="muted">· {g.relation}{g.isPrimary ? ' · principal' : ''}</span><br /><a href={`tel:${g.phone}`}>{g.phone}</a>{g.email ? ` · ${g.email}` : ''}</li>
+                  <li key={g.id}><strong>{g.name}</strong> <span className="muted">· {g.relation}{g.isPrimary ? ' · principal' : ''}</span><br /><a href={`tel:${g.phone}`}>{formatPhone(g.phone)}</a>{g.email ? ` · ${g.email}` : ''}</li>
                 ))}
               </ul>
             </section>
@@ -175,7 +175,7 @@ export default function Ficha() {
               <Row label="Grupo sanguíneo" value={p.bloodType} />
               <Row label="Alergias y condiciones" value={p.allergies} />
               <Row label="Seguro" value={p.hasInsurance ? [p.insuranceCompany, p.insurancePolicy && `póliza ${p.insurancePolicy}`, p.insuranceCoverage, p.insuranceValidUntil && `hasta ${formatDate(p.insuranceValidUntil)}`].filter(Boolean).join(' · ') || 'Sí' : 'No tiene'} />
-              <Row label="Emergencia" value={p.emergencyName && <>{p.emergencyName}{p.emergencyRelation ? ` (${p.emergencyRelation})` : ''}{p.emergencyPhone && <> · <a href={`tel:${p.emergencyPhone}`}>{p.emergencyPhone}</a></>}</>} />
+              <Row label="Emergencia" value={p.emergencyName && <>{p.emergencyName}{p.emergencyRelation ? ` (${p.emergencyRelation})` : ''}{p.emergencyPhone && <> · <a href={`tel:${p.emergencyPhone}`}>{formatPhone(p.emergencyPhone)}</a></>}</>} />
             </dl>
           </section>
           <section className="panel">

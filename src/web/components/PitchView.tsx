@@ -1,11 +1,9 @@
 import type { PositionMarks } from '../../shared/positions';
 import type { Position } from '../../shared/types';
 
-export const MARK_LABEL = { principal: 'principal', secundaria: 'secundaria' } as const;
-
 type Props = { positions: Position[]; marks: PositionMarks; onTap?: (code: string) => void };
 
-/** Cancha vertical (arco rival arriba). Con onTap cada posición es un botón. */
+/** Cancha vertical (arco rival arriba). Cada posición marcada muestra su número de preferencia (1 = principal). */
 export function Pitch({ positions, marks, onTap }: Props) {
   return (
     <div className="pitch">
@@ -17,17 +15,17 @@ export function Pitch({ positions, marks, onTap }: Props) {
         <rect x="25" y="119" width="50" height="20" />
       </svg>
       {positions.filter((p) => p.active).map((p) => {
-        const mark = marks[p.code];
-        const state = mark ? MARK_LABEL[mark] : 'sin marcar';
+        const n = marks.indexOf(p.code) + 1;
+        const state = n === 0 ? 'sin marcar' : n === 1 ? '1, principal' : String(n);
         const style = { left: `${p.x}%`, top: `${p.y}%` };
         const content = (
           <>
-            <span className={`dot ${mark ?? 'none'}`} />
-            <span className="dot-label">{p.name}</span>
+            <span className={`dot ${n === 1 ? 'principal' : n > 1 ? 'secundaria' : 'none'}`} aria-hidden="true">{n > 0 ? n : ''}</span>
+            <span className="dot-label" aria-hidden="true">{p.name}</span>
           </>
         );
         return onTap ? (
-          <button key={p.code} type="button" className="pos" style={style} aria-label={`${p.name}: ${state}`} aria-pressed={!!mark} onClick={() => onTap(p.code)}>
+          <button key={p.code} type="button" className="pos" style={style} aria-label={`${p.name}: ${state}`} aria-pressed={n > 0} onClick={() => onTap(p.code)}>
             {content}
           </button>
         ) : (

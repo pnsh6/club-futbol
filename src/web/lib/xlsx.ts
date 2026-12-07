@@ -64,8 +64,8 @@ export function rosterToSheet(r: RosterResponse): (string | number | null)[][] {
   return [
     [`Nómina ${r.category.name} · Temporada ${r.season.name}`],
     [],
-    ['Dorsal', 'Nombre', 'RUT', 'Fecha de nacimiento', 'N° inscripción', 'Tipo'],
-    ...r.rows.map((x) => [x.shirtNumber, x.fullName, normalizeRut(x.rut) ? formatRut(x.rut) : x.rut, formatDate(x.birthDate), x.leagueRegistrationNo, x.role === 'principal' ? 'Principal' : 'Adicional']),
+    ['N° inscripción', 'Nombre', 'RUT', 'Fecha de nacimiento', 'Tipo'],
+    ...r.rows.map((x) => [x.shirtNumber, x.fullName, normalizeRut(x.rut) ? formatRut(x.rut) : x.rut, formatDate(x.birthDate), x.role === 'principal' ? 'Principal' : 'Adicional']),
   ];
 }
 

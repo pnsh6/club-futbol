@@ -5,6 +5,8 @@ import { catalog } from './routes/catalog';
 import { players } from './routes/players';
 import { enrollments } from './routes/enrollments';
 import { files } from './routes/files';
+import { importer } from './routes/import';
+import { rosters } from './routes/rosters';
 
 export type Env = {
   DB: D1Database;
@@ -29,6 +31,8 @@ app.route('/api', catalog);
 app.route('/api', players);
 app.route('/api', enrollments);
 app.route('/api', files);
+app.route('/api', rosters);
+app.route('/api', importer);
 app.all('/api/*', (c) => c.json({ error: 'no_encontrado' }, 404));
 
 export default app;

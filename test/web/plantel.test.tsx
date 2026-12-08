@@ -5,7 +5,7 @@ import Plantel from '../../src/web/pages/Plantel';
 import { POSITIONS, mockApi, renderAt } from './mock-api';
 
 const items = [
-  { id: 'p1', fullName: 'Juan Pérez', rut: '12345678-5', age: 28, primaryPosition: 'DC', status: 'activo', categories: [{ name: 'Primera adulta', role: 'principal' }], fee: { status: 'sin_informacion' }, docsAlert: 'por_vencer', photoUrl: null },
+  { id: 'p1', fullName: 'Juan Pérez', shortName: 'Juan Pérez', rut: '12345678-5', age: 28, primaryPosition: 'DC', status: 'activo', categories: [{ name: 'Primera adulta', role: 'principal' }], fee: { status: 'sin_informacion' }, docsAlert: 'por_vencer', photoUrl: null },
 ];
 
 it('muestra jugadores y busca', async () => {

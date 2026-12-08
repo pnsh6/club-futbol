@@ -5,6 +5,7 @@ import type { FeeStatus, Guardian, Player, PlayerDetail, PlayerListItem } from '
 import { nowIso, uuid } from '../http';
 import { playerEnrollments } from '../routes/enrollments';
 import { playerDocuments } from '../routes/files';
+import { shortName } from '../../shared/names';
 
 export const fileUrl = (key: string | null) => (key ? `/api/files/${key}` : null);
 
@@ -187,6 +188,7 @@ export async function listPlayers(db: D1Database, f: ListFilters, today: string)
     return {
       id: r.id,
       fullName: `${r.first_names} ${r.last_names}`,
+      shortName: shortName(r.first_names, r.last_names),
       rut: r.rut,
       age: ageOn(r.birth_date, today),
       primaryPosition: r.primary_position,

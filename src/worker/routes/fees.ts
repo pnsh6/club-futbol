@@ -6,6 +6,7 @@ import { seasonYear } from '../../shared/eligibility';
 import { loadPlayerFees } from '../db/fees';
 import { ApiError, isUniqueViolation, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
+import { shortName } from '../../shared/names';
 
 export const fees = new Hono<AppEnv>();
 
@@ -218,7 +219,7 @@ fees.get('/fees/month', async (c) => {
   const rows: FeeMonthRow[] = [];
   for (const r of results) {
     const m = data.get(r.id)?.seasons.find((s) => s.seasonId === season.id)?.months?.find((x) => x.month === month);
-    if (m) rows.push({ playerId: r.id, fullName: `${r.first_names} ${r.last_names}`, categoryName: r.category_name, state: m.state, amount: m.amount, paid: m.paid, due: m.due });
+    if (m) rows.push({ playerId: r.id, fullName: `${r.first_names} ${r.last_names}`, shortName: shortName(r.first_names, r.last_names), categoryName: r.category_name, state: m.state, amount: m.amount, paid: m.paid, due: m.due });
   }
   const ids = results.map((r) => r.id as string);
   // Pagado por adelantado = abonos a este mes hechos antes de que empezara.

@@ -409,3 +409,13 @@ button.action { font-family: inherit; cursor: pointer; }
 }
 
 .fee-summary-note { text-align: center; margin: 10px 0 0; }
+
+/* Nombres en una sola línea (primer nombre + primer apellido); si aun así no cabe, "…" como último recurso. */
+.card-body strong, .fee-rows strong, .ficha-id h1.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fee-rows a { min-width: 0; }
+@media (max-width: 400px) { .fee-rows strong, .card-body strong { font-size: .95rem; letter-spacing: -0.005em; } }
+@media (max-width: 520px) {
+  .card { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 8px; }
+  .card-flags:not(:empty) { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; }
+  .card-flags:empty { display: none; }
+}

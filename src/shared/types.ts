@@ -80,6 +80,7 @@ export type PlayerDetail = {
 export type PlayerListItem = {
   id: string;
   fullName: string;
+  shortName: string;
   rut: string;
   age: number;
   primaryPosition: string | null;
@@ -129,7 +130,7 @@ export type PlayerSeasonFees = {
   months: import('./fees').MonthView[] | null;
 };
 export type PlayerFees = { status: FeeStatus; seasons: PlayerSeasonFees[]; payments: PaymentView[] };
-export type FeeMonthRow = { playerId: string; fullName: string; categoryName: string; state: import('./fees').MonthState; amount: number; paid: number; due: number };
+export type FeeMonthRow = { playerId: string; fullName: string; shortName: string; categoryName: string; state: import('./fees').MonthState; amount: number; paid: number; due: number };
 export type FeeMonthView = {
   seasonId: string; month: number; settings: import('./fees').FeeSettings;
   /** collected: lo abonado a las cuotas del mes (de cuando sea); inAdvance: la parte pagada antes de que empezara el mes. */

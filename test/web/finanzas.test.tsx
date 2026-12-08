@@ -5,7 +5,7 @@ import { FinanzasConfiguracion, FinanzasJugador, FinanzasJugadores } from '../..
 import { POSITIONS, mockApi, renderAt } from './mock-api';
 
 const item = (id: string, fullName: string, fee: any) => ({
-  id, fullName, rut: '1-9', age: 30, primaryPosition: null, status: 'activo', categories: [{ name: 'Senior', role: 'principal' }], fee, docsAlert: null, photoUrl: null,
+  id, fullName, shortName: fullName, rut: '1-9', age: 30, primaryPosition: null, status: 'activo', categories: [{ name: 'Senior', role: 'principal' }], fee, docsAlert: null, photoUrl: null,
 });
 
 it('lista jugadores con su condición de cuotas y filtra deudores', async () => {
@@ -71,7 +71,7 @@ it('muestra la cabecera común con datos de dinero y los botones de cobro', asyn
     'GET /api/positions': { items: POSITIONS },
   });
   renderAt('/finanzas/jugadores/p1', '/finanzas/jugadores/:id', <FinanzasJugador />);
-  expect(await screen.findByRole('heading', { level: 1, name: 'Ana María Rojas' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Ana Rojas' })).toBeInTheDocument();
   expect(screen.getByText('Senior #9 · Delantero centro · 30 años')).toBeInTheDocument();
   expect(await screen.findByText('Debe $20.000')).toBeInTheDocument();
   expect(screen.getByText('Cuota $15.000/mes')).toBeInTheDocument();

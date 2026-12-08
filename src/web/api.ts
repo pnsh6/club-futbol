@@ -1,9 +1,9 @@
 import type {
-  Category, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
+  Category, FeeConfig, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
 } from '../shared/types';
 
 export class ApiFailure extends Error {
-  constructor(public status: number, public code: string, public field?: string) {
+  constructor(public status: number, public code: string, public field?: string, public data?: any) {
     super(code);
   }
 }
@@ -17,7 +17,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   }
   const res = await fetch(path, init);
   const data: any = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'error', data.field);
+  if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'error', data.field, data);
   return data as T;
 }
 
@@ -71,6 +71,23 @@ export const api = {
     update: (code: string, body: unknown) => call<{ ok: true }>('PUT', `/api/positions/${code}`, body),
   },
   rosters: { get: (categoryId: string, seasonId?: string) => call<RosterResponse>('GET', `/api/rosters${qs({ categoryId, seasonId })}`) },
+  fees: {
+    config: (seasonId: string) => call<FeeConfig>('GET', `/api/fees/config${qs({ seasonId })}`),
+    saveConfig: (body: { seasonId: string; settings: FeeConfig['settings']; rates: { categoryId: string; monthlyAmount: number | null }[] }) =>
+      call<FeeConfig>('PUT', '/api/fees/config', body),
+    setOverride: (playerId: string, body: { seasonId: string; monthlyAmount: number; reason: string | null }) =>
+      call<void>('PUT', `/api/players/${playerId}/fee-override`, body),
+    clearOverride: (playerId: string, seasonId: string) => call<void>('DELETE', `/api/players/${playerId}/fee-override${qs({ seasonId })}`),
+    playerFees: (playerId: string) => call<PlayerFees>('GET', `/api/players/${playerId}/fees`),
+    pay: (playerId: string, body: { seasonId: string; months: number[]; paidOn: string; amount: number; method: PaymentMethod; note: string | null }) =>
+      call<{ id: string }>('POST', `/api/players/${playerId}/payments`, body),
+    deletePayment: (id: string) => call<void>('DELETE', `/api/payments/${id}`),
+    waive: (playerId: string, body: { seasonId: string; month: number; reason: string }) => call<void>('PUT', `/api/players/${playerId}/waivers`, body),
+    unwaive: (playerId: string, seasonId: string, month: number) =>
+      call<void>('DELETE', `/api/players/${playerId}/waivers${qs({ seasonId, month: String(month) })}`),
+    month: (seasonId: string, month: number, categoryId?: string) =>
+      call<FeeMonthView>('GET', `/api/fees/month${qs({ seasonId, month: String(month), categoryId })}`),
+  },
   import: { run: (rows: ImportRow[], dryRun: boolean) => call<ImportResult>('POST', `/api/import?dryRun=${dryRun ? 1 : 0}`, { rows }) },
 };
 
@@ -95,5 +112,10 @@ export const ERROR_TEXT: Record<string, string> = {
   requerido: 'Campo obligatorio',
   dato_invalido: 'Dato inválido',
   no_autorizado: 'Tu sesión expiró, vuelve a entrar',
+  mes_ya_pagado: 'Ese mes ya está pagado',
+  mes_no_cobrable: 'Ese mes no corresponde cobrarlo',
+  mes_sin_cobro: 'Ese mes está marcado sin cobro',
+  deuda_pendiente: 'Tiene cuotas impagas de temporadas anteriores',
+  temporada_invalida: 'Temporada no encontrada',
 };
 export const errorText = (code: string) => ERROR_TEXT[code] ?? 'Ocurrió un error, intenta de nuevo';

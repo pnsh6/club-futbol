@@ -146,17 +146,22 @@ export default function JugadorForm() {
     };
     setSaving(true);
     let createdId: string | null = null;
+    let stage: 'datos' | 'categorias' | 'foto' = 'datos';
     try {
       const playerId = editing ? id! : (createdId = (await api.players.create(body)).id);
       if (editing) await api.players.update(playerId, body);
       const season = catalog?.seasons.find((s) => s.isCurrent);
+      stage = 'categorias';
       if (season) await api.players.setEnrollments(playerId, { seasonId: season.id, items: toEnrollmentItems(enrollment) });
+      stage = 'foto';
       if (photo) await api.players.uploadPhoto(playerId, photo);
       navigate(`/jugadores/${playerId}`);
     } catch (x) {
       if (createdId) {
         // El jugador ya quedó creado: seguir en modo edición para no duplicarlo.
-        navigate(`/jugadores/${createdId}/editar`, { replace: true, state: { notice: 'El jugador se creó, pero no se guardó todo. Revisa categorías y foto.' } });
+        navigate(`/jugadores/${createdId}/editar`, { replace: true, state: { notice: stage === 'foto'
+          ? `El jugador se creó con sus categorías, pero no se pudo subir la foto${x instanceof ApiFailure && x.code === 'almacenamiento_no_configurado' ? ' (falta activar el almacenamiento de archivos)' : ''}.`
+          : 'El jugador se creó, pero no se guardaron sus categorías. Revísalas y guarda de nuevo.' } });
         return;
       }
       if (x instanceof ApiFailure) setErrors({ [x.field ?? 'general']: errorText(x.code), general: errorText(x.code) });

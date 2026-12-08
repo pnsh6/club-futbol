@@ -13,7 +13,11 @@ export function sectionFor(path: string): string {
   if (path === '/finanzas' || path === '/finanzas/') return 'Cuotas del mes';
   if (path === '/finanzas/jugadores') return 'Pagos por jugador';
   if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return 'Pagos del jugador';
-  if (path.startsWith('/finanzas/configuracion')) return 'Configuración de cuotas';
+  if (path === '/finanzas/caja') return 'Caja del club';
+  if (path === '/finanzas/caja/gastos/nuevo') return 'Nuevo gasto';
+  if (path === '/finanzas/caja/ingresos/nuevo') return 'Nuevo ingreso';
+  if (/^\/finanzas\/caja\/gastos\/[^/]+$/.test(path)) return 'Gasto';
+  if (path.startsWith('/finanzas/configuracion')) return 'Ajustes';
   return '';
 }
 
@@ -26,9 +30,10 @@ const SUBMENU: Record<Area, { to: string; label: string; end?: boolean }[]> = {
     { to: '/catalogo', label: 'Categorías' },
   ],
   Finanzas: [
-    { to: '/finanzas', label: 'Cuotas del mes', end: true },
+    { to: '/finanzas', label: 'Cuotas', end: true },
     { to: '/finanzas/jugadores', label: 'Jugadores' },
-    { to: '/finanzas/configuracion', label: 'Configuración' },
+    { to: '/finanzas/caja', label: 'Caja' },
+    { to: '/finanzas/configuracion', label: 'Ajustes' },
   ],
 };
 

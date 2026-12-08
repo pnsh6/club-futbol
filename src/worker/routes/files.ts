@@ -15,11 +15,11 @@ const requireStorage = async (c: any, next: () => Promise<void>) => {
 for (const path of ['/players/:id/photo', '/players/:id/documents', '/documents/:id', '/files/*']) files.use(path, requireStorage);
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const DOC_TYPES = [...IMAGE_TYPES, 'application/pdf'];
+export const DOC_TYPES = [...IMAGE_TYPES, 'application/pdf'];
 const DOC_KINDS: DocType[] = ['cedula', 'certificado_medico', 'autorizacion_apoderado', 'consentimiento', 'otro'];
-const MB = 1024 * 1024;
+export const MB = 1024 * 1024;
 
-async function readFile(c: any, allowed: string[], maxBytes: number): Promise<{ file: File; form: FormData }> {
+export async function readFile(c: any, allowed: string[], maxBytes: number): Promise<{ file: File; form: FormData }> {
   let form: FormData;
   try {
     form = await c.req.formData();
@@ -74,7 +74,7 @@ files.delete('/documents/:id', async (c) => {
 
 files.get('/files/*', async (c) => {
   const key = decodeURIComponent(c.req.path.replace(/^\/api\/files\//, ''));
-  if (!/^(photos|documents)\/[\w-]+\/[\w-]+$/.test(key)) throw new ApiError(404, 'no_encontrado');
+  if (!/^(photos|documents|caja)\/[\w-]+\/[\w-]+$/.test(key)) throw new ApiError(404, 'no_encontrado');
   const obj = await c.env.FILES!.get(key);
   if (!obj) throw new ApiError(404, 'no_encontrado');
   const headers = new Headers();

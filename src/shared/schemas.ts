@@ -138,3 +138,27 @@ export const waiverSchema = z.object({
   month,
   reason: z.string().trim().min(1).max(200),
 });
+
+// Caja del club.
+const money = z.number().int().min(1).max(100_000_000);
+export const expenseSchema = z.object({
+  description: z.string().trim().min(1).max(120),
+  categoryId: z.string().min(1),
+  kind: z.enum(['una_vez', 'mensual', 'cuotas']),
+  amount: money,
+  installments: z.number().int().min(1).max(60).optional().default(1),
+  firstDue: date,
+  /** Solo una_vez: si ya está pagado, la fecha de pago. */
+  paidOn: date.nullish().transform((v) => v ?? null),
+  note: opt,
+}).refine((e) => e.kind !== 'cuotas' || e.installments >= 2, { message: 'cuotas_minimo_2', path: ['installments'] });
+export const expensePaySchema = z.object({ paidOn: date });
+export const expenseEndSchema = z.object({ endedOn: date.nullable() });
+export const incomeSchema = z.object({
+  receivedOn: date,
+  amount: money,
+  kind: z.enum(['auspicio', 'rifa', 'aporte', 'otro']),
+  description: z.string().trim().min(1).max(120),
+});
+export const openingSchema = z.object({ amount: z.number().int().min(-100_000_000).max(100_000_000), asOf: date });
+export const expenseCategorySchema = z.object({ name: z.string().trim().min(1).max(40) });

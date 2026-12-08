@@ -4,6 +4,7 @@ import { todayInChile } from '../../shared/dates';
 import { api } from '../api';
 import FeeConfigPanel from '../components/FeeConfigPanel';
 import { FeesPanel } from '../components/FeesCard';
+import { ExpenseCategoriesPanel, OpeningPanel } from './Caja';
 import { IdCardIcon, MoneyIcon, BellIcon, WhatsAppIcon } from '../components/Icons';
 import PlayerHeader from '../components/PlayerHeader';
 import { CLUB } from '../club';
@@ -111,5 +112,11 @@ export function FinanzasConfiguracion() {
   if (!seasons.data) return <p className="muted">Cargando…</p>;
   const current = seasons.data.items.find((s) => s.isCurrent);
   if (!current) return <p className="muted">No hay una temporada actual. Márcala en Administración &gt; Categorías.</p>;
-  return <FeeConfigPanel seasonId={current.id} seasonName={current.name} />;
+  return (
+    <>
+      <OpeningPanel />
+      <FeeConfigPanel seasonId={current.id} seasonName={current.name} />
+      <ExpenseCategoriesPanel />
+    </>
+  );
 }

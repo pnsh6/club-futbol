@@ -11,6 +11,7 @@ Hoy el club cobra la cuota por transferencia y no hay un registro común de qui�
 - Cada categoría tiene su propio monto mensual.
 - Cada jugador puede tener un monto diferenciado (descuento, beca, etc.).
 - Se cobra de marzo a diciembre (10 cuotas por temporada). Plazo hasta el día 5 de cada mes.
+- Las cuotas deben ser configurables (Fran): mes de inicio, mes de término y día de plazo se configuran por temporada, con marzo, diciembre y 5 como valores iniciales.
 - Un jugador que llega a mitad de año paga desde el mes en que llegó hasta diciembre.
 - Un jugador que se retira deja de pagar.
 - En algunos meses no se cobra a un jugador (por ejemplo, lesionado que no quiere pagar). Fran lo decide mes a mes.
@@ -19,7 +20,7 @@ Hoy el club cobra la cuota por transferencia y no hay un registro común de qui�
 
 ## Objetivos
 
-1. Configurar el monto mensual de cada categoría para la temporada vigente.
+1. Configurar por temporada el calendario de cuotas (mes de inicio, mes de término, día de plazo) y el monto mensual de cada categoría.
 2. Fijar un monto diferenciado por jugador (opcional, con motivo).
 3. Registrar un pago: jugador, fecha, medio, monto y qué meses cubre.
 4. Marcar un mes de un jugador como "sin cobro", con motivo.
@@ -50,22 +51,26 @@ Fran eligió el 1: igual hay que registrar las transferencias actuales y permite
 
 ## Modelo
 
-**Meses cobrables de un jugador en una temporada**: los meses de marzo a diciembre del año de la temporada en que el jugador tuvo un período en el club (`club_periods`) que cubre al menos un día del mes, y tiene inscripción (`enrollments`) en esa temporada. Incluye el mes de llegada y el mes de salida. *(Llamada mía: el mes de salida se cobra; si Fran prefiere que no, es cambiar una comparación.)*
+**Meses cobrables de un jugador en una temporada**: los meses entre el mes de inicio y el de término configurados (por defecto marzo a diciembre) del año de la temporada en que el jugador tuvo un período en el club (`club_periods`) que cubre al menos un día del mes, y tiene inscripción (`enrollments`) en esa temporada. Incluye el mes de llegada y el mes de salida. *(Llamada mía: el mes de salida se cobra; si Fran prefiere que no, es cambiar una comparación.)*
 
 **Monto del mes**: monto diferenciado del jugador si existe; si no, el monto de su categoría **principal** en esa temporada. *(Llamada mía, Fran no lo contradijo: con varias categorías se paga la principal, no la suma.)* Si la categoría no tiene monto configurado, el jugador queda "sin información".
 
-**Estado de cada mes**: `pagado` (cubierto por un pago), `sin_cobro` (marcado), `pendiente` (aún dentro de plazo o mes futuro) o `vencido` (pasó el día 5 de ese mes sin pago ni marca).
+**Estado de cada mes**: `pagado` (cubierto por un pago), `sin_cobro` (marcado), `pendiente` (aún dentro de plazo o mes futuro) o `vencido` (pasó el día de plazo de ese mes, por defecto el 5, sin pago ni marca).
 
 **Estado del jugador** (`FeeStatus`):
 - `atrasado` si tiene al menos un mes vencido; `amountDue` = suma de los montos de los meses vencidos.
 - `al_dia` si no tiene meses vencidos.
 - `sin_informacion` si no tiene meses cobrables configurables (sin inscripción en la temporada vigente o categoría sin monto).
 - `lastPaymentOn` = fecha del último pago.
-- El estado mira solo la temporada vigente. *(Llamada mía: deudas de temporadas anteriores no arrastran.)*
+- El estado suma todas las temporadas: las deudas de años anteriores se siguen cobrando (Fran). `amountDue` incluye meses vencidos de temporadas pasadas.
+
+**Deuda bloquea la temporada siguiente** (Fran): un jugador con meses vencidos de temporadas anteriores no puede inscribirse en una temporada nueva. Al intentar inscribirlo se muestra la deuda y se bloquea hasta que pague o se marquen esos meses sin cobro.
 
 Un pago cubre meses completos. *(Llamada mía: no hay pagos parciales de un mes; Fran dijo "un mes, varios o el año".)* El monto del pago se guarda tal cual lo ingresa Fran (se prellena con la suma de los meses elegidos) para respetar lo que realmente transfirieron.
 
 ### Tablas nuevas (migración 0008)
+
+- `fee_settings(season_id, start_month, end_month, due_day)` — calendario de cuotas por temporada (3, 12, 5 por defecto).
 
 - `fee_rates(category_id, season_id, monthly_amount)` — monto por categoría y temporada. PK (category_id, season_id).
 - `player_fee_overrides(player_id, season_id, monthly_amount, reason)` — monto diferenciado. PK (player_id, season_id).
@@ -77,7 +82,7 @@ Montos en pesos chilenos enteros. Meses como entero 3–12.
 
 ## Pantallas
 
-**Ficha del jugador** — la tarjeta de cuotas existente pasa a mostrar una fila de 10 meses (Mar–Dic) con color por estado, y botones "Registrar pago" y, al tocar un mes, "Marcar sin cobro / Quitar". Si tiene monto diferenciado se muestra.
+**Ficha del jugador** — la tarjeta de cuotas existente pasa a mostrar una fila con los meses cobrables de la temporada (Mar–Dic por defecto), y debajo la deuda de temporadas anteriores si existe, con color por estado, y botones "Registrar pago" y, al tocar un mes, "Marcar sin cobro / Quitar". Si tiene monto diferenciado se muestra.
 
 ```
 Cuotas 2026 · $15.000/mes            Atrasado · debe $30.000
@@ -89,7 +94,7 @@ Cuotas 2026 · $15.000/mes            Atrasado · debe $30.000
 
 **Cuotas** (nueva página en el menú): selector de mes (por defecto el actual dentro de Mar–Dic), resumen (recaudado / por cobrar / sin cobro) y lista de jugadores con su estado ese mes, filtrable por categoría y por "solo deudores". Tocar un jugador abre su ficha.
 
-**Catálogo > Cuotas**: monto mensual por categoría para la temporada vigente.
+**Catálogo > Cuotas**: calendario de la temporada (mes de inicio, término, día de plazo) y monto mensual por categoría.
 
 **Editar jugador**: campo opcional "Monto diferenciado" + motivo.
 

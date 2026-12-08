@@ -240,3 +240,25 @@ input[type='date'] { width: 100%; box-sizing: border-box; overflow: hidden; }
 .pick:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .enroll-hint { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .45); border: 1px dashed var(--glass-border); }
 .enroll-blocked { margin: 0; }
+
+/* Ficha v2 */
+.ficha-sub { margin: 2px 0 0; font-weight: 600; color: var(--green-strong); font-size: .95rem; }
+.ficha-actions { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 6px; }
+.action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: .9rem;
+  color: var(--green-strong); background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+.action:active { transform: scale(.97); }
+.jerseys { gap: 10px; }
+.jersey-row { display: flex; align-items: center; gap: 12px; }
+.jersey { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 14px; font-weight: 800; font-size: 1.15rem;
+  background: rgba(255, 255, 255, .75); color: var(--green-strong); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+.jersey.principal { background: linear-gradient(180deg, rgba(160, 40, 58, .95), rgba(105, 18, 32, .95)); color: #fff; }
+.chip.principal { background: var(--green); color: #fff; }
+dl.facts { gap: 0; }
+dl.facts .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+dl.facts .row:first-child { border-top: 0; }
+dl.facts .row dt { flex: none; }
+dl.facts .row dd { margin: 0; text-align: right; font-weight: 550; min-width: 0; overflow-wrap: anywhere; }
+.emergency { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 16px;
+  background: rgba(255, 255, 255, .55); border: 1px solid var(--glass-border); }
+.consent { margin: 0 4px 14px; font-size: .85rem; color: var(--muted); text-align: center; }
+.consent.ok::before { content: '✓ '; color: var(--green); font-weight: 700; }

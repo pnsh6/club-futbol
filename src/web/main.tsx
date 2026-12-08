@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { ClubHeader } from './components/ClubHeader';
 import Catalogo from './pages/Catalogo';
+import Cuotas from './pages/Cuotas';
 import Ficha from './pages/Ficha';
 import Importar from './pages/Importar';
 import JugadorForm from './pages/JugadorForm';
@@ -21,6 +22,7 @@ function App() {
           <Route path="/jugadores/:id" element={<Ficha />} />
           <Route path="/jugadores/:id/editar" element={<JugadorForm />} />
           <Route path="/catalogo" element={<Catalogo />} />
+          <Route path="/cuotas" element={<Cuotas />} />
           <Route path="/importar" element={<Importar />} />
           <Route path="/nomina" element={<Nomina />} />
         </Routes>

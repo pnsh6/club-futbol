@@ -9,6 +9,10 @@ export const FOOT_LABEL: Record<string, string> = { derecho: 'Derecho', izquierd
 export const HEALTH_LABEL: Record<string, string> = { fonasa: 'Fonasa', isapre: 'Isapre', otra: 'Otra' };
 export const KIND_LABEL: Record<string, string> = { adulta: 'Adulta', serie: 'Serie', escuela: 'Escuela' };
 
+export const clp = (n: number) => `$${n.toLocaleString('es-CL')}`;
+export const MONTH_STATE_LABEL: Record<string, string> = { pagado: 'Pagado', sin_cobro: 'Sin cobro', pendiente: 'Pendiente', vencido: 'Vencido' };
+export const METHOD_LABEL: Record<string, string> = { transferencia: 'Transferencia', efectivo: 'Efectivo', otro: 'Otro' };
+
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const [y, m, d] = iso.slice(0, 10).split('-');

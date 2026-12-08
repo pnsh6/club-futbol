@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import type { ZodType } from 'zod';
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, public field?: string) {
+  constructor(public status: number, public code: string, public field?: string, public extra?: Record<string, unknown>) {
     super(code);
   }
 }

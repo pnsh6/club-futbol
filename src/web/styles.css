@@ -211,7 +211,7 @@ fieldset.panel { padding: 16px; }
 .club-name { font-weight: 700; font-size: .95rem; color: #14284a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .club-section { margin: 0; font-size: .8rem; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .club-nav { display: flex; gap: 2px; flex: none; }
-@media (max-width: 420px) { .club-nav a { padding: 8px 10px; font-size: .9rem; } }
+@media (max-width: 420px) { .club-nav a { padding: 7px 7px; font-size: .86rem; } .club-brand { gap: 7px; } .club-name { font-size: .9rem; } }
 /* Números de preferencia en la cancha */
 .dot { display: grid; place-items: center; width: 26px; height: 26px; font-size: .8rem; font-weight: 800; line-height: 1; color: #0a4f30; }
 .dot.principal { background: #f5c518; border-color: #fff; box-shadow: 0 0 0 3px rgba(245, 197, 24, .45); color: #14284a; }
@@ -286,3 +286,42 @@ dl.facts .row dd { margin: 0; text-align: right; font-weight: 550; min-width: 0;
 .action svg { width: 16px; height: 16px; }
 .action span { overflow: visible; text-overflow: clip; }
 @media (max-width: 350px) { .action span { display: none !important; } .action svg { width: 20px; height: 20px; } }
+
+/* Cuotas */
+.fee-calendar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fee-calendar label, .pay-sheet label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+.fee-rates li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.fee-rates li:last-child { border-bottom: 0; }
+.money-input { display: inline-flex; align-items: center; gap: 4px; }
+.money-input input { width: 8.5em; text-align: right; }
+.fee-config .actions, .fees-card .actions, .pay-sheet .actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fees-card .fee-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.fee-months { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.fee-month { border: 1px solid var(--glass-border); border-radius: 12px; padding: 6px 2px; font-size: .78rem; font-weight: 600; text-align: center; background: rgba(255, 255, 255, 0.55); color: var(--ink); cursor: pointer; display: grid; gap: 1px; }
+.fee-month small { font-weight: 500; font-size: .66rem; }
+.fee-month.pagado { background: rgba(52, 199, 120, 0.22); color: #0a5c37; }
+.fee-month.vencido { background: rgba(255, 90, 80, 0.2); color: var(--danger); }
+.fee-month.sin_cobro { background: rgba(120, 120, 120, 0.16); color: #555; }
+.fee-month.selected { outline: 2px solid var(--green); outline-offset: 1px; }
+.fee-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: .74rem; color: var(--muted); }
+.fee-prev { color: var(--danger); font-weight: 600; font-size: .9rem; }
+.payments-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.pay-sheet { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.pay-sheet .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fee-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.fee-summary strong { display: block; font-size: 1.05rem; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fee-rows li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fee-rows a { color: inherit; text-decoration: none; display: grid; }
+@media (max-width: 480px) {
+  .fee-months { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .fee-calendar { grid-template-columns: 1fr 1fr; }
+  .fee-calendar label:last-child { grid-column: span 2; }
+}
+
+.chip.month-pagado { background: rgba(52, 199, 120, 0.22); color: #0a5c37; }
+.chip.month-vencido { background: rgba(255, 90, 80, 0.2); color: var(--danger); }
+.chip.month-sin_cobro { background: rgba(120, 120, 120, 0.16); color: #555; }
+.cuotas .month-nav h1 { margin: 0; font-size: 1.25rem; }
+.cuotas label.check { display: flex; align-items: center; gap: 6px; align-self: end; padding-bottom: 8px; }
+.fee-prev-season { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }

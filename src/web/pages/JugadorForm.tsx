@@ -5,7 +5,7 @@ import { marksFrom, marksTo, type PositionMarks } from '../../shared/positions';
 import { formatPhone, formatPhoneInput, normalizePhone } from '../../shared/phone';
 import { formatRut, formatRutInput, normalizeRut } from '../../shared/rut';
 import type { Category, PlayerDetail, Position, Season } from '../../shared/types';
-import { ApiFailure, api, errorText } from '../api';
+import { ApiFailure, api, errorText, failureText } from '../api';
 import { EnrollmentsEditor, categoryState, toEnrollmentItems, type CategoryUsage, type EnrollmentDraft } from '../components/EnrollmentsEditor';
 import { seasonYear } from '../../shared/eligibility';
 import { CameraIcon, InstagramIcon } from '../components/Icons';
@@ -164,7 +164,7 @@ export default function JugadorForm() {
           : 'El jugador se creó, pero no se guardaron sus categorías. Revísalas y guarda de nuevo.' } });
         return;
       }
-      if (x instanceof ApiFailure) setErrors({ [x.field ?? 'general']: errorText(x.code), general: errorText(x.code) });
+      if (x instanceof ApiFailure) setErrors({ [x.field ?? 'general']: failureText(x), general: failureText(x) });
       else setErrors({ general: 'Ocurrió un error, intenta de nuevo' });
     } finally {
       setSaving(false);

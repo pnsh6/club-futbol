@@ -8,6 +8,7 @@ export function sectionFor(path: string): string {
   if (/^\/jugadores\/[^/]+\/editar$/.test(path)) return 'Editar jugador';
   if (/^\/jugadores\/[^/]+$/.test(path)) return 'Ficha del jugador';
   if (path.startsWith('/catalogo')) return 'Categorías';
+  if (path.startsWith('/cuotas')) return 'Cuotas';
   if (path.startsWith('/importar')) return 'Importar jugadores';
   if (path.startsWith('/nomina')) return 'Nómina';
   return '';
@@ -29,6 +30,7 @@ export function ClubHeader() {
       </Link>
       <nav className="club-nav" aria-label="Secciones">
         <NavLink to="/" end>Plantel</NavLink>
+        <NavLink to="/cuotas">Cuotas</NavLink>
         <NavLink to="/catalogo">Categorías</NavLink>
       </nav>
     </header>

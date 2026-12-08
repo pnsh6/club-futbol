@@ -20,6 +20,9 @@ describe('lista del plantel', () => {
     const items = await list();
     expect(items.map((i) => i.fullName)).toEqual(['Pedro Álvarez', 'Juan Pérez']);
   });
+  it("status=todos incluye a los dados de baja", async () => {
+    expect((await list('?status=todos')).map((i) => i.fullName)).toEqual(['Pedro Álvarez', 'Juan Pérez', 'Luis Zúñiga']);
+  });
   it('busca sin tildes ni mayúsculas, y por RUT', async () => {
     expect((await list('?q=perez')).map((i) => i.id)).toEqual([juan]);
     expect((await list('?q=ALVAREZ')).map((i) => i.id)).toEqual([pedro]);

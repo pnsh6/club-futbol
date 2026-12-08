@@ -93,7 +93,7 @@ export const api = {
   },
   caja: {
     summary: (month?: string) => call<CashSummary>('GET', `/api/caja/summary${qs({ month })}`),
-    createExpense: (body: { description: string; categoryId: string; kind: ExpenseKind; amount: number; installments?: number; firstDue: string; paidOn?: string | null; note?: string | null }) =>
+    createExpense: (body: { description: string; categoryId: string; kind: ExpenseKind; amount: number; installments?: number; firstDue: string; paidOn?: string | null; paidCount?: number; note?: string | null }) =>
       call<{ id: string }>('POST', '/api/caja/expenses', body),
     expense: (id: string) => call<ExpenseView>('GET', `/api/caja/expenses/${id}`),
     deleteExpense: (id: string) => call<{ ok: true }>('DELETE', `/api/caja/expenses/${id}`),

@@ -21,8 +21,9 @@ export function FinanzasJugadores() {
     const t = setTimeout(() => setDebounced(q), 250);
     return () => clearTimeout(t);
   }, [q]);
-  const list = useAsync(() => api.players.list({ q: debounced, fee: onlyDebtors ? 'atrasado' : undefined }), [debounced, onlyDebtors]);
-  const items = list.data?.items ?? [];
+  const list = useAsync(() => api.players.list({ q: debounced, status: 'todos', fee: onlyDebtors ? 'atrasado' : undefined }), [debounced, onlyDebtors]);
+  // Los dados de baja solo aparecen si quedaron debiendo: esa deuda no se puede perder de vista.
+  const items = (list.data?.items ?? []).filter((p) => p.status !== 'baja' || p.fee.status === 'atrasado');
 
   return (
     <section>
@@ -41,7 +42,7 @@ export function FinanzasJugadores() {
                 <li key={p.id}>
                   <Link to={`/finanzas/jugadores/${p.id}`}>
                     <strong>{p.fullName}</strong>
-                    <span className="muted small">{principal?.name ?? 'Sin categoría'}</span>
+                    <span className="muted small">{principal?.name ?? 'Sin categoría'}{p.status === 'baja' ? ' · Dado de baja' : ''}</span>
                   </Link>
                   {p.fee.status === 'atrasado' ? <span className="chip danger">Debe {clp(p.fee.amountDue ?? 0)}</span>
                     : p.fee.status === 'al_dia' ? <span className="chip fee-al_dia">Al día</span>

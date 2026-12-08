@@ -156,7 +156,10 @@ export async function listPlayers(db: D1Database, f: ListFilters, today: string)
     : (await db.prepare('SELECT id FROM seasons WHERE is_current=1').first<{ id: string }>())?.id ?? '';
   const where: string[] = [];
   const args: unknown[] = [];
-  if (f.status) { where.push('p.status = ?'); args.push(f.status); } else where.push("p.status <> 'baja'");
+  // 'todos' incluye a los dados de baja (Finanzas los necesita si quedaron debiendo).
+  if (f.status === 'todos') where.push('1=1');
+  else if (f.status) { where.push('p.status = ?'); args.push(f.status); }
+  else where.push("p.status <> 'baja'");
   if (f.q?.trim()) {
     for (const word of searchKey(f.q).split(' ')) { where.push('p.search_text LIKE ?'); args.push(`%${word}%`); }
   }

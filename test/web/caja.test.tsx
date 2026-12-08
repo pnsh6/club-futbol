@@ -68,8 +68,42 @@ it('crea un gasto en cuotas con vista previa de fechas', async () => {
   expect(screen.getByText(/6 cuotas de \$120\.000: 30-07, 30-08, 30-09, 30-10, 30-11, 30-12/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Guardar gasto' }));
   await waitFor(() => expect(sent).not.toBeNull());
-  expect(sent).toEqual({ description: 'Inscripción liga 2026', categoryId: 'liga', kind: 'cuotas', amount: 720000, installments: 6, firstDue: '2026-07-30', paidOn: null, note: null });
+  expect(sent).toEqual({ description: 'Inscripción liga 2026', categoryId: 'liga', kind: 'cuotas', amount: 720000, installments: 6, firstDue: '2026-07-30', paidOn: null, paidCount: 0, note: null });
   expect(await screen.findByText('otra página')).toBeInTheDocument();
+});
+
+it('junta los meses atrasados de un mismo gasto en una fila', async () => {
+  const m = (seq: number, dueOn: string, overdue: boolean) => ({ expenseId: 'arb', description: 'Arbitrajes', categoryName: 'Liga', kind: 'mensual', seq, of: null, dueOn, amount: 40000, overdue });
+  mockApi({ 'GET /api/caja/summary': summary({ upcoming: [m(1, '2026-09-30', true), m(2, '2026-10-30', true), m(3, '2026-11-30', true), m(4, '2026-12-30', false)] }) });
+  renderAt('/finanzas/caja', '/finanzas/caja', <CajaResumen />);
+  const list = await screen.findByRole('list', { name: 'Por pagar' });
+  expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  expect(within(list).getByText(/Arbitrajes · 3 meses atrasados/)).toBeInTheDocument();
+  expect(within(list).getByText('$120.000')).toBeInTheDocument();
+  expect(within(list).getByText(/Septiembre a noviembre/)).toBeInTheDocument();
+});
+
+it('gasto mensual que empezó antes: elige hasta qué mes ya se pagó', async () => {
+  let sent: any = null;
+  mockApi({
+    'GET /api/caja/categories': { items: [{ id: 'liga', name: 'Liga', sort: 1, active: true }] },
+    'POST /api/caja/expenses': (_u: URL, init: RequestInit) => { sent = JSON.parse(String(init.body)); return { __status: 201, id: 'g1' }; },
+  });
+  renderAt('/finanzas/caja/gastos/nuevo', '/finanzas/caja/gastos/nuevo', <NuevoGasto />);
+  await userEvent.type(screen.getByLabelText('Descripción'), 'Arbitrajes');
+  await screen.findByRole('option', { name: 'Liga' });
+  await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'liga');
+  await userEvent.click(screen.getByRole('radio', { name: 'Mensual' }));
+  await userEvent.type(screen.getByLabelText('Monto mensual'), '40000');
+  const date = screen.getByLabelText('Primer mes vence');
+  await userEvent.clear(date);
+  await userEvent.type(date, '2026-03-30');
+  await userEvent.click(screen.getByLabelText('Ya pagué meses anteriores'));
+  await userEvent.selectOptions(screen.getByLabelText('Pagado hasta'), 'Mayo 2026');
+  expect(screen.getByText(/Se marcan como pagados Marzo 2026 a Mayo 2026 \(3 meses, \$120\.000\)/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Guardar gasto' }));
+  await waitFor(() => expect(sent).not.toBeNull());
+  expect(sent).toMatchObject({ kind: 'mensual', amount: 40000, firstDue: '2026-03-30', paidCount: 3 });
 });
 
 const expense = (over: any = {}) => ({

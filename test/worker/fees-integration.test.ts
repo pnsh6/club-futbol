@@ -59,7 +59,8 @@ describe('vista por mes', () => {
     const { status, data } = await api(`/api/fees/month?seasonId=${S}&month=4`);
     expect(status).toBe(200);
     expect(data.month).toBe(4);
-    expect(data.summary).toEqual({ collected: 15000, pending: 0, waived: 1 });
+    // Carlos pagó abril el 03-03: cuenta como pagado por adelantado.
+    expect(data.summary).toEqual({ collected: 15000, inAdvance: 15000, pending: 0, waived: 1 });
     expect(data.rows.map((r: any) => [r.fullName, r.state])).toEqual([['Carlos Aldía', 'pagado'], ['Beto Atrasado', 'sin_cobro']]);
   });
   it('incluye al que llegó en noviembre y filtra por categoría', async () => {

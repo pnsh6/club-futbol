@@ -382,7 +382,7 @@ button.action { font-family: inherit; cursor: pointer; }
 .caja-form label.check { display: flex; font-weight: 400; }
 .caja-form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .caja-field { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 4px; color: var(--muted); }
-.caja-file input { font-size: .8rem; }
+
 .caja-inline { display: flex; gap: 8px; flex: 1; }
 .caja-inline input { flex: 1; min-width: 0; }
 .caja-foot { justify-content: space-between; align-items: center; margin-top: 4px; }
@@ -393,8 +393,13 @@ button.action { font-family: inherit; cursor: pointer; }
 .btn.primary, .action.primary { color: #fff; background: linear-gradient(180deg, rgba(160, 40, 58, 0.94), rgba(105, 18, 32, 0.94)); border-color: rgba(255, 255, 255, .45);
   box-shadow: 0 4px 14px rgba(107, 18, 32, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 @media (max-width: 480px) { .actions > .btn:not(.icon) { flex: 1 1 0; } }
-input[type="file"]::file-selector-button { min-height: 36px; margin-right: 10px; padding: 0 14px; border: 1px solid var(--glass-border); border-radius: 999px;
-  background: rgba(255, 255, 255, .85); color: var(--green-strong); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+/* Selector de archivo: botón único + nombre del archivo, en español. */
+.file-pick { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 6px; min-width: 0; cursor: pointer; }
+.file-pick input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; padding: 0; border: 0; }
+.file-pick .btn { flex: none; pointer-events: none; }
+.file-pick .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-pick:focus-within .btn { outline: 2px solid rgba(138, 28, 44, .45); outline-offset: 2px; }
+.file-pick.disabled { opacity: .5; cursor: not-allowed; }
 .caja-form .row2 > label.check { align-self: end; min-height: 44px; margin-bottom: 10px; }
 .btn.danger { color: var(--danger); }
 
@@ -402,3 +407,5 @@ input[type="file"]::file-selector-button { min-height: 36px; margin-right: 10px;
 .btn, .btn.primary, .btn.danger, .action, .action.primary {
   color: var(--green-strong); background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
 }
+
+.fee-summary-note { text-align: center; margin: 10px 0 0; }

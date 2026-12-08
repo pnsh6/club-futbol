@@ -103,7 +103,7 @@ caja.get('/caja/summary', async (c) => {
   const movements: Movement[] = [
     ...(monthFees.length ? [{
       kind: 'cuotas' as const, date: monthFees.reduce((a, f) => (f.paid_on > a ? f.paid_on : a), ''), id: null,
-      description: 'Cuotas de jugadores', detail: `${MONTH_NAMES[mm][0].toUpperCase()}${MONTH_NAMES[mm].slice(1)} · ${monthFees.length === 1 ? '1 pago' : `${monthFees.length} pagos`}`,
+      description: 'Cuotas recibidas', detail: `${monthFees.length === 1 ? '1 pago hecho' : `${monthFees.length} pagos hechos`} en ${MONTH_NAMES[mm]} (de cualquier mes)`,
       amount: monthFees.reduce((a, f) => a + f.amount, 0),
     }] : []),
     ...incomes.results.filter((i) => inMonth(i.received_on)).map((i) => ({
@@ -129,6 +129,12 @@ caja.post('/caja/expenses', async (c) => {
   const db = c.env.DB;
   await requireCategory(db, b.categoryId);
   if (b.paidOn && b.kind !== 'una_vez') throw new ApiError(400, 'datos_invalidos', 'paidOn');
+  // Meses o cuotas que ya se pagaron antes de registrar el gasto: solo los que ya vencieron.
+  const already = b.paidCount && b.kind !== 'una_vez'
+    ? expenseSchedule({ kind: b.kind, amount: b.amount, installments: b.kind === 'cuotas' ? b.installments : 1, firstDue: b.firstDue, endedOn: null }, c.var.today)
+        .filter((i) => i.dueOn <= c.var.today)
+    : [];
+  if (b.paidCount > already.length) throw new ApiError(400, 'datos_invalidos', 'paidCount');
   const id = uuid();
   const now = nowIso();
   const stmts = [
@@ -136,6 +142,9 @@ caja.post('/caja/expenses', async (c) => {
       .bind(id, b.description, b.categoryId, b.kind, b.amount, b.kind === 'cuotas' ? b.installments : 1, b.firstDue, b.note, now, c.var.userEmail ?? null),
   ];
   if (b.paidOn) stmts.push(db.prepare('INSERT INTO expense_payments (expense_id, seq, paid_on, amount, created_at) VALUES (?,?,?,?,?)').bind(id, 1, b.paidOn, b.amount, now));
+  for (const i of already.slice(0, b.paidCount)) {
+    stmts.push(db.prepare('INSERT INTO expense_payments (expense_id, seq, paid_on, amount, created_at) VALUES (?,?,?,?,?)').bind(id, i.seq, i.dueOn, i.amount, now));
+  }
   await db.batch(stmts);
   return c.json({ id }, 201);
 });

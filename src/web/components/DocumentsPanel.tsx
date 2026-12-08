@@ -1,3 +1,4 @@
+import FileInput from './FileInput';
 import { useState } from 'react';
 import type { DocumentView } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
@@ -55,7 +56,7 @@ export function DocumentsPanel({ playerId, documents, onChange }: { playerId: st
           </select>
         </label>
         <label>Vence (opcional)<input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} /></label>
-        <label>Archivo<input type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        <FileInput label="Archivo" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         <button className="btn" disabled={!file || busy}>Subir documento</button>
       </form>
       {error && <p className="error">{error}</p>}

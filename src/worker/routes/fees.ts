@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
-import { DEFAULT_FEE_SETTINGS, type FeeSettings } from '../../shared/fees';
-import { feeConfigSchema, feeOverrideSchema } from '../../shared/schemas';
-import type { FeeConfig } from '../../shared/types';
-import { ApiError, parseBody } from '../http';
+import { DEFAULT_FEE_SETTINGS, chargeableMonths, type FeeSettings } from '../../shared/fees';
+import { feeConfigSchema, feeOverrideSchema, paymentSchema, waiverSchema } from '../../shared/schemas';
+import type { FeeConfig, PaymentView, PlayerFees } from '../../shared/types';
+import { loadPlayerFees } from '../db/fees';
+import { ApiError, isUniqueViolation, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
 
 export const fees = new Hono<AppEnv>();
@@ -80,5 +81,98 @@ fees.put('/players/:id/fee-override', async (c) => {
 fees.delete('/players/:id/fee-override', async (c) => {
   await c.env.DB.prepare('DELETE FROM player_fee_overrides WHERE player_id=? AND season_id=?')
     .bind(c.req.param('id'), c.req.query('seasonId') ?? '').run();
+  return c.body(null, 204);
+});
+
+fees.get('/players/:id/fees', async (c) => {
+  const id = c.req.param('id');
+  const db = c.env.DB;
+  await requirePlayer(db, id);
+  const data = (await loadPlayerFees(db, [id], c.var.today)).get(id)!;
+  const { results } = await db
+    .prepare(
+      `SELECT p.*, s.name AS season_name, (SELECT group_concat(month) FROM (SELECT month FROM payment_months WHERE payment_id = p.id ORDER BY month)) AS months
+       FROM payments p JOIN seasons s ON s.id = p.season_id WHERE p.player_id=? ORDER BY p.paid_on DESC, p.created_at DESC`,
+    )
+    .bind(id)
+    .all<any>();
+  const payments: PaymentView[] = results.map((r) => ({
+    id: r.id, seasonId: r.season_id, seasonName: r.season_name, paidOn: r.paid_on, amount: r.amount, method: r.method,
+    note: r.note ?? null, source: r.source, months: r.months ? String(r.months).split(',').map(Number) : [],
+  }));
+  const body: PlayerFees = { status: data.status, seasons: data.seasons, payments };
+  return c.json(body);
+});
+
+/** Valida que los meses correspondan al jugador en esa temporada y no estén ya pagados o sin cobro. */
+async function checkMonths(db: D1Database, playerId: string, seasonId: string, months: number[], today: string, allowWaived = false) {
+  const season = (await loadPlayerFees(db, [playerId], today)).get(playerId)!.seasons.find((s) => s.seasonId === seasonId);
+  let allowed = new Set<number>();
+  if (season) {
+    const periods = (await db.prepare('SELECT joined_on, left_on FROM club_periods WHERE player_id=?').bind(playerId).all<any>()).results
+      .map((r) => ({ joinedOn: r.joined_on, leftOn: r.left_on }));
+    allowed = new Set(chargeableMonths(season.year, season.settings, periods));
+  }
+  const state = new Map((season?.months ?? []).map((m) => [m.month, m.state]));
+  for (const m of months) {
+    if (!allowed.has(m)) throw new ApiError(409, 'mes_no_cobrable', 'months');
+    if (state.get(m) === 'pagado') throw new ApiError(409, 'mes_ya_pagado', 'months');
+    if (!allowWaived && state.get(m) === 'sin_cobro') throw new ApiError(409, 'mes_sin_cobro', 'months');
+  }
+}
+
+fees.post('/players/:id/payments', async (c) => {
+  const id = c.req.param('id');
+  const b = await parseBody(c, paymentSchema);
+  const db = c.env.DB;
+  await requirePlayer(db, id);
+  await requireSeason(db, b.seasonId);
+  const months = [...b.months].sort((x, y) => x - y);
+  await checkMonths(db, id, b.seasonId, months, c.var.today);
+  const paymentId = uuid();
+  const base = Math.floor(b.amount / months.length);
+  const rest = b.amount - base * months.length;
+  try {
+    await db.batch([
+      db.prepare('INSERT INTO payments (id, player_id, season_id, paid_on, amount, method, note, source, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .bind(paymentId, id, b.seasonId, b.paidOn, b.amount, b.method, b.note, 'manual', nowIso(), c.var.userEmail ?? null),
+      ...months.map((m, i) =>
+        db.prepare('INSERT INTO payment_months (payment_id, player_id, season_id, month, amount) VALUES (?,?,?,?,?)')
+          .bind(paymentId, id, b.seasonId, m, base + (i === 0 ? rest : 0)),
+      ),
+    ]);
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new ApiError(409, 'mes_ya_pagado', 'months');
+    throw e;
+  }
+  return c.json({ id: paymentId }, 201);
+});
+
+fees.delete('/payments/:id', async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM payment_months WHERE payment_id=?').bind(id),
+    c.env.DB.prepare('DELETE FROM payments WHERE id=?').bind(id),
+  ]);
+  return c.body(null, 204);
+});
+
+fees.put('/players/:id/waivers', async (c) => {
+  const id = c.req.param('id');
+  const b = await parseBody(c, waiverSchema);
+  const db = c.env.DB;
+  await requirePlayer(db, id);
+  await requireSeason(db, b.seasonId);
+  await checkMonths(db, id, b.seasonId, [b.month], c.var.today, true);
+  await db.prepare(
+    `INSERT INTO fee_waivers (player_id, season_id, month, reason, created_at) VALUES (?,?,?,?,?)
+     ON CONFLICT(player_id, season_id, month) DO UPDATE SET reason=excluded.reason`,
+  ).bind(id, b.seasonId, b.month, b.reason, nowIso()).run();
+  return c.body(null, 204);
+});
+
+fees.delete('/players/:id/waivers', async (c) => {
+  await c.env.DB.prepare('DELETE FROM fee_waivers WHERE player_id=? AND season_id=? AND month=?')
+    .bind(c.req.param('id'), c.req.query('seasonId') ?? '', Number(c.req.query('month'))).run();
   return c.body(null, 204);
 });

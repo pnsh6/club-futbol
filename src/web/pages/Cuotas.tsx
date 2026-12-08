@@ -46,10 +46,15 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
         </div>
         {data && (
           <div className="fee-summary">
-            <div><strong className="collected">{clp(data.summary.collected)}</strong><span className="muted small">Recaudado</span></div>
+            <div><strong className="collected">{clp(data.summary.collected)}</strong><span className="muted small">Pagado de {MONTH_LONG[month]}</span></div>
             <div><strong className="pending">{clp(data.summary.pending)}</strong><span className="muted small">Por cobrar</span></div>
             <div><strong className="waived">{data.summary.waived}</strong><span className="muted small">Sin cobro</span></div>
           </div>
+        )}
+        {data && (
+          <p className="muted small fee-summary-note">
+            Suma lo pagado de las cuotas de {MONTH_LONG[month]}, aunque se haya pagado antes{data.summary.inAdvance > 0 ? ` (incluye ${clp(data.summary.inAdvance)} pagados por adelantado)` : ''}. Lo que entró a la cuenta cada mes está en <Link to="/finanzas/caja">Caja</Link>.
+          </p>
         )}
       </div>
 

@@ -18,6 +18,18 @@ describe('caja del club', () => {
     await env.DB.batch(['expense_payments', 'expenses', 'other_incomes', 'cash_opening', 'payment_months', 'payments'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
   });
 
+  it('gasto mensual que empezó antes: marca pagados los primeros meses con su fecha de vencimiento', async () => {
+    const body = { description: 'Arbitrajes', categoryId: 'liga', kind: 'mensual', amount: 40000, firstDue: '2026-03-30' };
+    // Hoy (07-12) ya vencieron marzo a noviembre: 9 meses.
+    expect((await api('/api/caja/expenses', { method: 'POST', json: { ...body, paidCount: 10 } })).data.error).toBe('datos_invalidos');
+    const r = await api('/api/caja/expenses', { method: 'POST', json: { ...body, paidCount: 8 } });
+    expect(r.status).toBe(201);
+    const g = (await api(`/api/caja/expenses/${r.data.id}`)).data;
+    expect(g.items.slice(0, 8).every((i: any) => i.paidOn === i.dueOn)).toBe(true);
+    expect(g.items[8]).toMatchObject({ dueOn: '2026-11-30', paidOn: null, overdue: true });
+    expect(g.paid).toBe(320000);
+  });
+
   it('gasto en cuotas: calendario, pagar, no pagar dos veces y anular', async () => {
     const r = await api('/api/caja/expenses', { method: 'POST', json: liga });
     expect(r.status).toBe(201);
@@ -76,10 +88,10 @@ describe('caja del club', () => {
     expect(s.data.movements.map((m: any) => [m.kind, m.description, m.amount])).toEqual([
       ['ingreso', 'Ferretería El Sol', 150000],
       ['gasto', 'Arbitraje fecha 12', -40000],
-      ['cuotas', 'Cuotas de jugadores', 15000],
+      ['cuotas', 'Cuotas recibidas', 15000],
     ]);
     const oct = await api('/api/caja/summary?month=2026-10');
-    expect(oct.data.movements.map((m: any) => m.description)).toEqual(['Inscripción liga 2026 · cuota 4 de 6', 'Cuotas de jugadores']);
+    expect(oct.data.movements.map((m: any) => m.description)).toEqual(['Inscripción liga 2026 · cuota 4 de 6', 'Cuotas recibidas']);
     expect(s.data.expenses.find((e: any) => e.id === ligaId)).toMatchObject({ paidCount: 4, itemCount: 6, paid: 480000, remaining: 240000, nextDue: '2026-11-30' });
   });
 

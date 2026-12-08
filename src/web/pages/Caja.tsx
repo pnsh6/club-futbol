@@ -55,7 +55,15 @@ export function CajaResumen() {
         <div className="caja-head"><h2>Por pagar</h2></div>
         {s.upcoming.length === 0 ? <p className="muted">No hay pagos pendientes.</p> : (
           <ul className="plain caja-rows" aria-label="Por pagar">
-            {s.upcoming.map((u) => (
+            {groupOverdue(s.upcoming).map((g) => g.length > 1 ? (
+              <li key={`atrasados-${g[0].expenseId}`}>
+                <Link to={`/finanzas/caja/gastos/${g[0].expenseId}`} className="caja-t">
+                  {g[0].description} · {g.length} {g[0].kind === 'cuotas' ? 'cuotas atrasadas' : 'meses atrasados'}
+                  <small>{g[0].kind === 'cuotas' ? `Cuotas ${g[0].seq} a ${g.at(-1)!.seq}` : `${cap(monthName(g[0].dueOn))} a ${monthName(g.at(-1)!.dueOn)}`} · la primera venció {formatDate(g[0].dueOn)}</small>
+                </Link>
+                <span className="chip danger">{clp(g.reduce((a, u) => a + u.amount, 0))}</span>
+              </li>
+            ) : g.map((u) => (
               <li key={`${u.expenseId}-${u.seq}`}>
                 <Link to={`/finanzas/caja/gastos/${u.expenseId}`} className="caja-t">
                   {itemLabel(u)}
@@ -63,13 +71,14 @@ export function CajaResumen() {
                 </Link>
                 {u.overdue ? <span className="chip danger">{clp(u.amount)}</span> : <span className="caja-amt">{clp(u.amount)}</span>}
               </li>
-            ))}
+            )))}
           </ul>
         )}
       </section>
 
       <section className="panel">
-        <div className="caja-head"><h2>Movimientos</h2></div>
+        <div className="caja-head"><h2>Movimientos de la cuenta</h2></div>
+        <p className="muted small">Lo que entró y salió de la cuenta, según la fecha del pago.</p>
         <div className="month-nav">
           <button type="button" className="btn icon" aria-label="Mes anterior" onClick={() => shift(-1)}>‹</button>
           <strong>{cap(monthName(`${month}-01`))} {month.slice(0, 4)}</strong>
@@ -124,7 +133,7 @@ export function NuevoGasto() {
   const today = todayInChile();
   const nav = useNavigate();
   const cats = useAsync(() => api.caja.categories(), []);
-  const [f, setF] = useState({ description: '', categoryId: '', kind: 'una_vez' as ExpenseKind, amount: '', installments: '6', firstDue: today, alreadyPaid: true, paidOn: today, note: '' });
+  const [f, setF] = useState({ description: '', categoryId: '', kind: 'una_vez' as ExpenseKind, amount: '', installments: '6', firstDue: today, alreadyPaid: true, paidOn: today, prevPaid: false, paidCount: '', note: '' });
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -134,6 +143,13 @@ export function NuevoGasto() {
   const preview = f.kind === 'cuotas' && f.amount && n >= 2 && f.firstDue
     ? expenseSchedule({ kind: 'cuotas', amount: Number(f.amount), installments: n, firstDue: f.firstDue, endedOn: null }, today)
     : [];
+  // Mensual/cuotas que empezaron antes de hoy: se puede indicar hasta dónde ya se pagó.
+  const past = f.kind !== 'una_vez' && Number(f.amount) > 0 && f.firstDue && (f.kind === 'mensual' || n >= 2)
+    ? expenseSchedule({ kind: f.kind, amount: Number(f.amount), installments: f.kind === 'cuotas' ? n : 1, firstDue: f.firstDue, endedOn: null }, today).filter((i) => i.dueOn <= today)
+    : [];
+  const paidCount = f.prevPaid ? Math.min(Number(f.paidCount) || past.length, past.length) : 0;
+  const paidItems = past.slice(0, paidCount);
+  const itemName = (i: { seq: number; dueOn: string }) => f.kind === 'cuotas' ? `Cuota ${i.seq} (${shortDate(i.dueOn)})` : `${cap(monthName(i.dueOn))} ${i.dueOn.slice(0, 4)}`;
   const valid = f.description.trim() && f.categoryId && Number(f.amount) > 0 && f.firstDue && (f.kind !== 'cuotas' || n >= 2);
 
   const submit = async (e: React.FormEvent) => {
@@ -145,7 +161,7 @@ export function NuevoGasto() {
       const { id } = await api.caja.createExpense({
         description: f.description.trim(), categoryId: f.categoryId, kind: f.kind, amount: Number(f.amount),
         installments: f.kind === 'cuotas' ? n : 1, firstDue: f.firstDue,
-        paidOn: f.kind === 'una_vez' && f.alreadyPaid ? f.paidOn : null, note: f.note.trim() || null,
+        paidOn: f.kind === 'una_vez' && f.alreadyPaid ? f.paidOn : null, paidCount, note: f.note.trim() || null,
       });
       if (file) await api.caja.uploadDocument(id, file).catch(() => undefined);
       nav(`/finanzas/caja/gastos/${id}`);
@@ -184,6 +200,23 @@ export function NuevoGasto() {
       {preview.length > 0 && (
         <p className="muted small">
           {preview.length} cuotas de {clp(preview[0].amount)}{preview.at(-1)!.amount !== preview[0].amount ? ` (la última de ${clp(preview.at(-1)!.amount)})` : ''}: {preview.map((p) => shortDate(p.dueOn)).join(', ')}.
+        </p>
+      )}
+      {past.length > 0 && (
+        <div className="row2">
+          <label className="check"><input type="checkbox" checked={f.prevPaid} onChange={(e) => set({ prevPaid: e.target.checked })} /> Ya pagué {f.kind === 'cuotas' ? 'cuotas' : 'meses'} anteriores</label>
+          {f.prevPaid && (
+            <label>Pagado hasta
+              <select value={String(paidCount)} onChange={(e) => set({ paidCount: e.target.value })}>
+                {past.map((i) => <option key={i.seq} value={String(i.seq)}>{itemName(i)}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      {paidItems.length > 0 && (
+        <p className="muted small">
+          Se {paidItems.length === 1 ? 'marca como pagado' : 'marcan como pagados'} {paidItems.length === 1 ? itemName(paidItems[0]) : `${itemName(paidItems[0])} a ${itemName(paidItems.at(-1)!)}`} ({paidItems.length} {f.kind === 'cuotas' ? (paidItems.length === 1 ? 'cuota' : 'cuotas') : (paidItems.length === 1 ? 'mes' : 'meses')}, {clp(paidItems.reduce((a, i) => a + i.amount, 0))}), con su fecha de vencimiento.
         </p>
       )}
       {f.kind === 'una_vez' && (
@@ -408,4 +441,18 @@ export function ExpenseCategoriesPanel() {
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   );
+}
+
+/** Junta en un grupo los vencimientos atrasados de un mismo gasto (en el lugar del primero); el resto va de a uno. */
+export function groupOverdue<T extends { expenseId: string; overdue: boolean }>(items: T[]): T[][] {
+  const out: T[][] = [];
+  const byExpense = new Map<string, T[]>();
+  for (const u of items) {
+    const g = u.overdue ? byExpense.get(u.expenseId) : undefined;
+    if (g) { g.push(u); continue; }
+    const ng = [u];
+    if (u.overdue) byExpense.set(u.expenseId, ng);
+    out.push(ng);
+  }
+  return out;
 }

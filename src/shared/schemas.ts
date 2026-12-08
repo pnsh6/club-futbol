@@ -150,6 +150,8 @@ export const expenseSchema = z.object({
   firstDue: date,
   /** Solo una_vez: si ya está pagado, la fecha de pago. */
   paidOn: date.nullish().transform((v) => v ?? null),
+  /** Mensual/cuotas: cuántos de los primeros vencimientos ya se pagaron (se marcan pagados en su fecha de vencimiento). */
+  paidCount: z.number().int().min(0).max(600).optional().default(0),
   note: opt,
 }).refine((e) => e.kind !== 'cuotas' || e.installments >= 2, { message: 'cuotas_minimo_2', path: ['installments'] });
 export const expensePaySchema = z.object({ paidOn: date });

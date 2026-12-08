@@ -407,3 +407,5 @@ button.action { font-family: inherit; cursor: pointer; }
 .btn, .btn.primary, .btn.danger, .action, .action.primary {
   color: var(--green-strong); background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
 }
+
+.fee-summary-note { text-align: center; margin: 10px 0 0; }

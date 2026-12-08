@@ -132,6 +132,7 @@ export type PlayerFees = { status: FeeStatus; seasons: PlayerSeasonFees[]; payme
 export type FeeMonthRow = { playerId: string; fullName: string; categoryName: string; state: import('./fees').MonthState; amount: number; paid: number; due: number };
 export type FeeMonthView = {
   seasonId: string; month: number; settings: import('./fees').FeeSettings;
-  summary: { collected: number; pending: number; waived: number };
+  /** collected: lo abonado a las cuotas del mes (de cuando sea); inAdvance: la parte pagada antes de que empezara el mes. */
+  summary: { collected: number; inAdvance: number; pending: number; waived: number };
   rows: FeeMonthRow[];
 };

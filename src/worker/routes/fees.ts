@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { DEFAULT_FEE_SETTINGS, allocate, chargeableMonths, openMonths, type FeeSettings, type OpenMonth } from '../../shared/fees';
 import { feeConfigSchema, feeOverrideSchema, paymentSchema, waiverSchema } from '../../shared/schemas';
 import type { FeeConfig, FeeMonthRow, FeeMonthView, PaymentView, PlayerFees } from '../../shared/types';
+import { seasonYear } from '../../shared/eligibility';
 import { loadPlayerFees } from '../db/fees';
 import { ApiError, isUniqueViolation, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
@@ -220,14 +221,23 @@ fees.get('/fees/month', async (c) => {
     if (m) rows.push({ playerId: r.id, fullName: `${r.first_names} ${r.last_names}`, categoryName: r.category_name, state: m.state, amount: m.amount, paid: m.paid, due: m.due });
   }
   const ids = results.map((r) => r.id as string);
+  // Pagado por adelantado = abonos a este mes hechos antes de que empezara.
+  const year = seasonYear(season.name);
+  const monthStart = year ? `${year}-${String(month).padStart(2, '0')}-01` : '';
   let collected = 0;
+  let inAdvance = 0;
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
     const s = await db
-      .prepare(`SELECT COALESCE(SUM(amount), 0) AS t FROM payment_months WHERE season_id=? AND month=? AND player_id IN (${chunk.map(() => '?').join(',')})`)
-      .bind(season.id, month, ...chunk)
-      .first<{ t: number }>();
+      .prepare(
+        `SELECT COALESCE(SUM(pm.amount), 0) AS t, COALESCE(SUM(CASE WHEN p.paid_on < ? THEN pm.amount ELSE 0 END), 0) AS adv
+         FROM payment_months pm JOIN payments p ON p.id = pm.payment_id
+         WHERE pm.season_id=? AND pm.month=? AND pm.player_id IN (${chunk.map(() => '?').join(',')})`,
+      )
+      .bind(monthStart, season.id, month, ...chunk)
+      .first<{ t: number; adv: number }>();
     collected += s?.t ?? 0;
+    inAdvance += s?.adv ?? 0;
   }
   const body: FeeMonthView = {
     seasonId: season.id,
@@ -235,6 +245,7 @@ fees.get('/fees/month', async (c) => {
     settings: await seasonSettings(db, season.id),
     summary: {
       collected,
+      inAdvance,
       pending: rows.reduce((a, r) => a + r.due, 0),
       waived: rows.filter((r) => r.state === 'sin_cobro').length,
     },

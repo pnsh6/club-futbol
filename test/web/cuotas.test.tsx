@@ -18,13 +18,14 @@ it('muestra el mes actual, el resumen, filtra y cambia de mes', async () => {
     'GET /api/categories': { items: [{ id: 'jun', name: 'Junior', active: true }, { id: 'sen', name: 'Senior', active: true }] },
     'GET /api/fees/month': (u: URL) => {
       calls.push(u.search);
-      return { seasonId: 's', month: Number(u.searchParams.get('month')), settings, summary: { collected: 15000, pending: 15000, waived: 1 }, rows };
+      return { seasonId: 's', month: Number(u.searchParams.get('month')), settings, summary: { collected: 15000, inAdvance: 5000, pending: 15000, waived: 1 }, rows };
     },
   });
   renderAt('/cuotas', '/cuotas', <Cuotas today="2026-06-10" />);
   expect(await screen.findByRole('heading', { name: 'Junio 2026' })).toBeInTheDocument();
   await waitFor(() => expect(calls[0]).toBe('?seasonId=s&month=6'));
   expect(await screen.findByText('$15.000', { selector: '.collected' })).toBeInTheDocument();
+  expect(screen.getByText(/incluye \$5\.000 pagados por adelantado/)).toBeInTheDocument();
   expect(screen.getByText('1', { selector: '.waived' })).toBeInTheDocument();
   const list = screen.getByRole('list', { name: 'Jugadores' });
   expect(within(list).getAllByRole('link')).toHaveLength(3);
@@ -41,7 +42,7 @@ it('fuera del calendario abre el último mes y no pasa del primero', async () =>
   mockApi({
     'GET /api/seasons': { items: [{ id: 's', name: '2026', isCurrent: true }] },
     'GET /api/categories': { items: [] },
-    'GET /api/fees/month': (u: URL) => ({ seasonId: 's', month: Number(u.searchParams.get('month')), settings: { startMonth: 3, endMonth: 4, dueDay: 5 }, summary: { collected: 0, pending: 0, waived: 0 }, rows: [] }),
+    'GET /api/fees/month': (u: URL) => ({ seasonId: 's', month: Number(u.searchParams.get('month')), settings: { startMonth: 3, endMonth: 4, dueDay: 5 }, summary: { collected: 0, inAdvance: 0, pending: 0, waived: 0 }, rows: [] }),
   });
   renderAt('/cuotas', '/cuotas', <Cuotas today="2026-12-07" />);
   expect(await screen.findByRole('heading', { name: 'Diciembre 2026' })).toBeInTheDocument();

@@ -73,7 +73,7 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
                   <strong>{r.fullName}</strong>
                   <span className="muted small">{r.categoryName} · {clp(r.amount)}</span>
                 </Link>
-                <span className={`chip month-${r.state}`}>{MONTH_STATE_LABEL[r.state]}</span>
+                <span className={`chip month-${r.state}`}>{MONTH_STATE_LABEL[r.state]}{r.paid > 0 && r.state !== 'pagado' ? ` · abono ${clp(r.paid)}` : ''}</span>
               </li>
             ))}
           </ul>

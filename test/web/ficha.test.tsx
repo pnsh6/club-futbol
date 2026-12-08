@@ -76,14 +76,24 @@ it('en la ficha solo resume lo pagado y lo adeudado, sin acciones', async () => 
     'GET /api/positions': { items: POSITIONS },
     'GET /api/players/:id/fees': {
       status: { status: 'atrasado', amountDue: 30000 },
-      seasons: [{ seasonId: 's', seasonName: '2026', year: 2026, settings: { startMonth: 3, endMonth: 12, dueDay: 5 }, monthlyAmount: 15000, override: null, months: [] }],
-      payments: [{ id: 'x', seasonId: 's', seasonName: '2026', paidOn: '2026-03-03', amount: 45000, method: 'transferencia', note: null, months: [3, 4, 5], source: 'manual' }],
+      seasons: [{ seasonId: 's', seasonName: '2026', year: 2026, settings: { startMonth: 3, endMonth: 12, dueDay: 5 }, monthlyAmount: 15000, override: null, months: [
+        { month: 3, amount: 15000, paid: 15000, due: 0, state: 'pagado' },
+        { month: 4, amount: 15000, paid: 15000, due: 0, state: 'pagado' },
+        { month: 5, amount: 15000, paid: 5000, due: 10000, state: 'vencido' },
+        { month: 6, amount: 15000, paid: 0, due: 15000, state: 'vencido' },
+        { month: 7, amount: 15000, paid: 0, due: 0, state: 'sin_cobro' },
+      ] }],
+      payments: [{ id: 'x', seasonId: 's', seasonName: '2026', paidOn: '2026-03-03', amount: 35000, method: 'transferencia', note: null, months: [3, 4, 5], source: 'manual',
+        allocations: [{ seasonId: 's', seasonName: '2026', month: 3, amount: 15000, full: true }, { seasonId: 's', seasonName: '2026', month: 4, amount: 15000, full: true }, { seasonId: 's', seasonName: '2026', month: 5, amount: 5000, full: false }] }],
     },
   });
   renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
   expect(await screen.findByText('Pagado 2026')).toBeInTheDocument();
-  expect(await screen.findByText('$45.000')).toBeInTheDocument();
+  expect(await screen.findByText('$35.000')).toBeInTheDocument();
   expect(screen.getByText('$30.000')).toBeInTheDocument();
+  expect(screen.getByText('2 de 5')).toBeInTheDocument();
+  expect(screen.getByText('Con abono: $5.000 de $15.000 (May)')).toBeInTheDocument();
+  expect(screen.getByText('1 sin pagar · 1 sin cobro')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Registrar pago' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument();
 });

@@ -125,6 +125,8 @@ export const ERROR_TEXT: Record<string, string> = {
 export const errorText = (code: string) => ERROR_TEXT[code] ?? 'Ocurrió un error, intenta de nuevo';
 /** Como errorText, pero agrega el detalle que trae la respuesta (p. ej. el monto adeudado). */
 export const failureText = (e: ApiFailure) =>
-  e.code === 'deuda_pendiente' && typeof e.data?.amount === 'number'
+  e.code === 'monto_excede' && typeof e.data?.max === 'number'
+    ? `El monto es mayor a lo que se debe (máximo $${e.data.max.toLocaleString('es-CL')}).`
+    : e.code === 'deuda_pendiente' && typeof e.data?.amount === 'number'
     ? `Tiene cuotas impagas de temporadas anteriores ($${e.data.amount.toLocaleString('es-CL')}). Regístralas o márcalas sin cobro antes de inscribirlo.`
     : errorText(e.code);

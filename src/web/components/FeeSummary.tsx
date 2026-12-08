@@ -1,23 +1,44 @@
+import { MONTH_SHORT } from '../../shared/fees';
 import type { FeeStatus } from '../../shared/types';
 import { api } from '../api';
 import { FEE_LABEL, clp } from '../labels';
 import { useAsync } from '../useAsync';
 
-/** Resumen de cuotas para la ficha (Administración): condición, cuánto pagó en la temporada y cuánto debe. Sin acciones. */
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Resumen de cuotas para la ficha (Administración): condición, cuotas pagadas / con abono / sin pagar, pagado y deuda. Sin acciones. */
 export default function FeeSummary({ playerId, fee }: { playerId: string; fee: FeeStatus }) {
   const res = useAsync(() => api.fees.playerFees(playerId), [playerId]);
   const f = res.data;
   const current = f?.seasons[f.seasons.length - 1];
-  const paid = current ? f!.payments.filter((p) => p.seasonId === current.seasonId).reduce((a, p) => a + p.amount, 0) : 0;
+  const months = current?.months ?? [];
+  const paidCount = months.filter((m) => m.state === 'pagado').length;
+  const partial = months.filter((m) => m.state !== 'pagado' && m.paid > 0);
+  const unpaid = months.filter((m) => (m.state === 'vencido' || m.state === 'pendiente') && m.paid === 0).length;
+  const waived = months.filter((m) => m.state === 'sin_cobro').length;
+  const paidSeason = current
+    ? f!.payments.flatMap((p) => p.allocations).filter((a) => a.seasonId === current.seasonId).reduce((a, x) => a + x.amount, 0)
+    : 0;
+  const label = FEE_LABEL[fee.status];
+
   return (
     <section className="panel fee-summary-card">
-      <h2>Cuotas</h2>
-      <p><span className={`chip fee-${fee.status}`}>{FEE_LABEL[fee.status][0].toUpperCase() + FEE_LABEL[fee.status].slice(1)}</span></p>
-      {current && fee.status !== 'sin_informacion' && (
-        <dl className="facts">
-          <div className="row"><dt>Pagado {current.seasonName}</dt><dd>{clp(paid)}</dd></div>
-          <div className="row"><dt>Debe</dt><dd className={fee.amountDue ? 'fee-atrasado' : undefined}>{clp(fee.amountDue ?? 0)}</dd></div>
-        </dl>
+      <div className="fee-head">
+        <h2>Cuotas{current ? ` ${current.seasonName}` : ''}</h2>
+        <span className={`chip fee-${fee.status}`}>{label[0].toUpperCase() + label.slice(1)}</span>
+      </div>
+      {current && current.months && (
+        <>
+          <ul className="plain fee-counts">
+            <li><strong>{paidCount} de {months.length}</strong> cuotas pagadas</li>
+            {partial.map((m) => <li key={m.month}>Con abono: {clp(m.paid)} de {clp(m.amount)} ({MONTH_SHORT[m.month]})</li>)}
+            <li>{plural(unpaid, 'sin pagar', 'sin pagar')}{waived ? ` · ${waived} sin cobro` : ''}</li>
+          </ul>
+          <dl className="facts">
+            <div className="row"><dt>Pagado {current.seasonName}</dt><dd>{clp(paidSeason)}</dd></div>
+            <div className="row"><dt>Debe</dt><dd className={fee.amountDue ? 'fee-atrasado' : undefined}>{clp(fee.amountDue ?? 0)}</dd></div>
+          </dl>
+        </>
       )}
     </section>
   );

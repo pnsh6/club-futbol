@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FEE_SETTINGS as D, chargeableMonths, seasonMonths, summarizeFees, type MonthView } from '../../src/shared/fees';
+import { DEFAULT_FEE_SETTINGS as D, allocate, chargeableMonths, openMonths, seasonMonths, summarizeFees, type MonthView } from '../../src/shared/fees';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
@@ -28,14 +28,14 @@ describe('chargeableMonths', () => {
 });
 
 describe('seasonMonths', () => {
-  const base = { year: 2026, settings: D, monthlyAmount: 15000, periods: [{ joinedOn: '2024-03-01', leftOn: null }], paidMonths: [3, 4], waivedMonths: [5] };
+  const base = { year: 2026, settings: D, monthlyAmount: 15000, periods: [{ joinedOn: '2024-03-01', leftOn: null }], payments: [{ month: 3, amount: 15000, full: true }, { month: 4, amount: 15000, full: true }], waivedMonths: [5] };
   it('marca pagado, sin cobro, pendiente; el día de plazo aún no vence', () => {
     const m = seasonMonths(base, '2026-06-05')!;
     expect(m.slice(0, 4)).toEqual([
-      { month: 3, amount: 15000, state: 'pagado' },
-      { month: 4, amount: 15000, state: 'pagado' },
-      { month: 5, amount: 15000, state: 'sin_cobro' },
-      { month: 6, amount: 15000, state: 'pendiente' },
+      { month: 3, amount: 15000, paid: 15000, due: 0, state: 'pagado' },
+      { month: 4, amount: 15000, paid: 15000, due: 0, state: 'pagado' },
+      { month: 5, amount: 15000, paid: 0, due: 0, state: 'sin_cobro' },
+      { month: 6, amount: 15000, paid: 0, due: 15000, state: 'pendiente' },
     ]);
     expect(m).toHaveLength(10);
   });
@@ -48,7 +48,8 @@ describe('seasonMonths', () => {
 });
 
 describe('summarizeFees', () => {
-  const m = (month: number, state: MonthView['state'], amount = 15000): MonthView => ({ month, amount, state });
+  const m = (month: number, state: MonthView['state'], amount = 15000): MonthView =>
+    ({ month, amount, state, paid: state === 'pagado' ? amount : 0, due: state === 'pagado' || state === 'sin_cobro' ? 0 : amount });
   it('suma la deuda vencida', () => {
     expect(summarizeFees([[m(5, 'pagado'), m(6, 'vencido'), m(7, 'vencido'), m(8, 'pendiente')]], '2026-05-02'))
       .toEqual({ status: 'atrasado', amountDue: 30000, lastPaymentOn: '2026-05-02' });
@@ -63,5 +64,43 @@ describe('summarizeFees', () => {
   it('sin información si no hay temporadas calculables', () => {
     expect(summarizeFees([], null)).toEqual({ status: 'sin_informacion' });
     expect(summarizeFees([null], null)).toEqual({ status: 'sin_informacion' });
+  });
+});
+
+describe('abonos parciales', () => {
+  const base = { year: 2026, settings: D, monthlyAmount: 15000, periods: [{ joinedOn: '2024-03-01', leftOn: null }], waivedMonths: [] as number[] };
+  it('un abono dentro de plazo deja el mes abonado con lo que falta', () => {
+    const m = seasonMonths({ ...base, payments: [{ month: 6, amount: 5000, full: false }] }, '2026-06-03')!;
+    expect(m.find((x) => x.month === 6)).toEqual({ month: 6, amount: 15000, paid: 5000, due: 10000, state: 'abonado' });
+  });
+  it('vencido con abono debe solo lo que falta', () => {
+    const m = seasonMonths({ ...base, payments: [{ month: 6, amount: 5000, full: false }] }, '2026-06-06')!;
+    expect(m.find((x) => x.month === 6)).toMatchObject({ state: 'vencido', paid: 5000, due: 10000 });
+    const months = m.filter((x) => x.month <= 6);
+    expect(summarizeFees([months], null)).toMatchObject({ status: 'atrasado', amountDue: 45000 + 10000 });
+  });
+  it('un mes completado sigue pagado aunque suba la cuota', () => {
+    const m = seasonMonths({ ...base, monthlyAmount: 20000, payments: [{ month: 3, amount: 15000, full: true }] }, '2026-06-06')!;
+    expect(m[0]).toMatchObject({ state: 'pagado', due: 0 });
+  });
+  it('dos abonos que suman la cuota completan el mes', () => {
+    const m = seasonMonths({ ...base, payments: [{ month: 3, amount: 5000, full: false }, { month: 3, amount: 10000, full: true }] }, '2026-06-06')!;
+    expect(m[0].state).toBe('pagado');
+  });
+  it('reparte desde el mes más antiguo y deja el resto abonado', () => {
+    const open = openMonths([
+      { seasonId: 'a', months: [{ month: 12, amount: 12000, paid: 2000, due: 10000, state: 'vencido' }] },
+      { seasonId: 'b', months: [{ month: 3, amount: 15000, paid: 0, due: 15000, state: 'pagado' }, { month: 4, amount: 15000, paid: 0, due: 15000, state: 'vencido' }, { month: 5, amount: 15000, paid: 0, due: 15000, state: 'pendiente' }] },
+    ]);
+    expect(open.map((o) => `${o.seasonId}${o.month}`)).toEqual(['a12', 'b4', 'b5']);
+    expect(allocate(open, 30000)).toEqual({
+      allocations: [
+        { seasonId: 'a', month: 12, amount: 10000, full: true },
+        { seasonId: 'b', month: 4, amount: 15000, full: true },
+        { seasonId: 'b', month: 5, amount: 5000, full: false },
+      ],
+      leftover: 0,
+    });
+    expect(allocate(open, 50000).leftover).toBe(10000);
   });
 });

@@ -4,6 +4,7 @@ import type { PlayerSeasonFees } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
 import { METHOD_LABEL, MONTH_STATE_LABEL, clp, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
+import MoneyInput from './MoneyInput';
 import PaymentSheet from './PaymentSheet';
 
 const debtOf = (s: PlayerSeasonFees) => (s.months ?? []).filter((m) => m.state === 'vencido').reduce((a, m) => a + m.amount, 0);
@@ -58,19 +59,19 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
                 key={m.month}
                 type="button"
                 className={`fee-month ${m.state}${on ? ' selected' : ''}`}
-                aria-label={`${MONTH_SHORT[m.month]}: ${MONTH_STATE_LABEL[m.state]}`}
+                aria-label={`${MONTH_SHORT[m.month]}: ${MONTH_STATE_LABEL[m.state]}${m.due > 0 && m.state !== 'pendiente' ? `, falta ${clp(m.due)}` : ''}`}
                 aria-pressed={on}
                 onClick={() => { setPicked(on ? null : { seasonId: s.seasonId, month: m.month }); setReason(''); }}
               >
-                {MONTH_SHORT[m.month]}<small>{m.state === 'pagado' ? '✓' : m.state === 'vencido' ? '!' : m.state === 'sin_cobro' ? '—' : '·'}</small>
+                {MONTH_SHORT[m.month]}<small>{m.state === 'pagado' ? '✓' : m.state === 'abonado' ? '◐' : m.state === 'vencido' ? (m.paid > 0 ? '◐!' : '!') : m.state === 'sin_cobro' ? '—' : '·'}</small>
               </button>
             );
           })}
         </div>
         {sel && (
           <div className="pay-sheet">
-            <strong>{MONTH_SHORT[sel.month]} {s.seasonName}: {MONTH_STATE_LABEL[sel.state]}</strong>
-            {(sel.state === 'vencido' || sel.state === 'pendiente') && (
+            <strong>{MONTH_SHORT[sel.month]} {s.seasonName}: {MONTH_STATE_LABEL[sel.state]}{sel.paid > 0 && sel.state !== 'pagado' ? ` · abonado ${clp(sel.paid)}, falta ${clp(sel.due)}` : ''}</strong>
+            {(sel.state === 'vencido' || sel.state === 'pendiente') && sel.paid === 0 && (
               <form className="row2" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) act(() => api.fees.waive(playerId, { seasonId: s.seasonId, month: sel.month, reason: reason.trim() })); }}>
                 <label>Motivo<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lesión, otro…" /></label>
                 <button className="btn" disabled={!reason.trim()}>Marcar sin cobro</button>
@@ -106,7 +107,7 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
       ) : (
         <>
           {grid(current)}
-          <p className="fee-legend"><span>✓ pagado</span><span>! atrasado</span><span>— sin cobro</span><span>· por pagar</span></p>
+          <p className="fee-legend"><span>✓ pagado</span><span>◐ abonado</span><span>! atrasado</span><span>— sin cobro</span><span>· por pagar</span></p>
         </>
       )}
 
@@ -122,7 +123,7 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
       {overrideOpen && (
         <form className="pay-sheet" onSubmit={(e) => { e.preventDefault(); if (ov.amount) act(() => api.fees.setOverride(playerId, { seasonId: current.seasonId, monthlyAmount: Number(ov.amount), reason: ov.reason.trim() || null })); }}>
           <div className="row2">
-            <label>Monto mensual<span className="money-input"><span aria-hidden="true">$</span><input inputMode="numeric" aria-label="Monto mensual" value={ov.amount} onChange={(e) => setOv({ ...ov, amount: e.target.value.replace(/\D/g, '') })} /></span></label>
+            <label>Monto mensual<MoneyInput label="Monto mensual" value={ov.amount} onChange={(v) => setOv({ ...ov, amount: v })} /></label>
             <label>Motivo<input aria-label="Motivo del monto" value={ov.reason} onChange={(e) => setOv({ ...ov, reason: e.target.value })} placeholder="Hermanos, beca…" /></label>
           </div>
           <div className="actions">
@@ -138,7 +139,7 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
           <ul className="plain payments-list">
             {f.payments.map((p) => (
               <li key={p.id}>
-                <span>{formatDate(p.paidOn)} · {clp(p.amount)} · {METHOD_LABEL[p.method]} · {p.months.map((m) => MONTH_SHORT[m]).join(', ')}{f.seasons.length > 1 ? ` ${p.seasonName}` : ''}{p.note ? ` · ${p.note}` : ''}</span>
+                <span>{formatDate(p.paidOn)} · {clp(p.amount)} · {METHOD_LABEL[p.method]} · {p.allocations.map((a) => `${MONTH_SHORT[a.month]}${a.seasonId !== current.seasonId ? ` ${a.seasonName}` : ''}${a.full ? '' : ' (abono)'}`).join(', ')}{p.note ? ` · ${p.note}` : ''}</span>
                 {confirmId === p.id ? (
                   <span>
                     <button type="button" className="link danger" onClick={() => act(() => api.fees.deletePayment(p.id))}>Sí, anular</button>

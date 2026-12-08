@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { MONTH_LONG } from '../../shared/fees';
 import { ApiFailure, api, errorText } from '../api';
 import { useAsync } from '../useAsync';
+import MoneyInput from './MoneyInput';
 
 const MONTHS = MONTH_LONG.slice(1).map((name, i) => ({ value: i + 1, name: name[0].toUpperCase() + name.slice(1) }));
 
@@ -68,16 +69,8 @@ export default function FeeConfigPanel({ seasonId, seasonName }: { seasonId: str
         {config.rates.map((r) => (
           <li key={r.categoryId}>
             <span>{r.categoryName}</span>
-            <span className="money-input">
-              <span aria-hidden="true">$</span>
-              <input
-                aria-label={r.categoryName}
-                inputMode="numeric"
-                placeholder="Sin monto"
-                value={form.rates[r.categoryId] ?? ''}
-                onChange={(e) => set({ rates: { ...form.rates, [r.categoryId]: e.target.value.replace(/\D/g, '') } })}
-              />
-            </span>
+            <MoneyInput label={r.categoryName} placeholder="Sin monto" value={form.rates[r.categoryId] ?? ''}
+              onChange={(v) => set({ rates: { ...form.rates, [r.categoryId]: v } })} />
           </li>
         ))}
       </ul>

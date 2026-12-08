@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { DEFAULT_FEE_SETTINGS, chargeableMonths, type FeeSettings } from '../../shared/fees';
+import { DEFAULT_FEE_SETTINGS, allocate, chargeableMonths, openMonths, type FeeSettings, type OpenMonth } from '../../shared/fees';
 import { feeConfigSchema, feeOverrideSchema, paymentSchema, waiverSchema } from '../../shared/schemas';
 import type { FeeConfig, FeeMonthRow, FeeMonthView, PaymentView, PlayerFees } from '../../shared/types';
 import { loadPlayerFees } from '../db/fees';
@@ -89,17 +89,25 @@ fees.get('/players/:id/fees', async (c) => {
   const db = c.env.DB;
   await requirePlayer(db, id);
   const data = (await loadPlayerFees(db, [id], c.var.today)).get(id)!;
-  const { results } = await db
-    .prepare(
-      `SELECT p.*, s.name AS season_name, (SELECT group_concat(month) FROM (SELECT month FROM payment_months WHERE payment_id = p.id ORDER BY month)) AS months
-       FROM payments p JOIN seasons s ON s.id = p.season_id WHERE p.player_id=? ORDER BY p.paid_on DESC, p.created_at DESC`,
-    )
-    .bind(id)
-    .all<any>();
-  const payments: PaymentView[] = results.map((r) => ({
-    id: r.id, seasonId: r.season_id, seasonName: r.season_name, paidOn: r.paid_on, amount: r.amount, method: r.method,
-    note: r.note ?? null, source: r.source, months: r.months ? String(r.months).split(',').map(Number) : [],
-  }));
+  const [pays, parts] = await db.batch([
+    db.prepare(
+      `SELECT p.*, s.name AS season_name FROM payments p JOIN seasons s ON s.id = p.season_id
+       WHERE p.player_id=? ORDER BY p.paid_on DESC, p.created_at DESC`,
+    ).bind(id),
+    db.prepare(
+      `SELECT pm.payment_id, pm.season_id, s.name AS season_name, pm.month, pm.amount, pm.full
+       FROM payment_months pm JOIN seasons s ON s.id = pm.season_id WHERE pm.player_id=? ORDER BY s.name, pm.month`,
+    ).bind(id),
+  ]);
+  const payments: PaymentView[] = (pays.results as any[]).map((r) => {
+    const allocations = (parts.results as any[]).filter((a) => a.payment_id === r.id).map((a) => ({
+      seasonId: a.season_id, seasonName: a.season_name, month: a.month, amount: a.amount, full: !!a.full,
+    }));
+    return {
+      id: r.id, seasonId: r.season_id, seasonName: r.season_name, paidOn: r.paid_on, amount: r.amount, method: r.method,
+      note: r.note ?? null, source: r.source, months: allocations.map((a) => a.month), allocations,
+    };
+  });
   const body: PlayerFees = { status: data.status, seasons: data.seasons, payments };
   return c.json(body);
 });
@@ -119,6 +127,7 @@ async function checkMonths(db: D1Database, playerId: string, seasonId: string, m
     if (!allowed.has(m)) throw new ApiError(409, 'mes_no_cobrable', 'months');
     if (state.get(m) === 'pagado') throw new ApiError(409, 'mes_ya_pagado', 'months');
     if (!allowWaived && state.get(m) === 'sin_cobro') throw new ApiError(409, 'mes_sin_cobro', 'months');
+    if (allowWaived && (season?.months ?? []).some((x) => x.month === m && x.paid > 0)) throw new ApiError(409, 'mes_con_abono', 'months');
   }
 }
 
@@ -127,26 +136,35 @@ fees.post('/players/:id/payments', async (c) => {
   const b = await parseBody(c, paymentSchema);
   const db = c.env.DB;
   await requirePlayer(db, id);
-  await requireSeason(db, b.seasonId);
-  const months = [...b.months].sort((x, y) => x - y);
-  await checkMonths(db, id, b.seasonId, months, c.var.today);
+  let open: OpenMonth[];
+  if (b.months?.length) {
+    if (!b.seasonId) throw new ApiError(400, 'datos_invalidos', 'seasonId');
+    await requireSeason(db, b.seasonId);
+    const months = [...b.months].sort((x, y) => x - y);
+    await checkMonths(db, id, b.seasonId, months, c.var.today);
+    const season = (await loadPlayerFees(db, [id], c.var.today)).get(id)!.seasons.find((s) => s.seasonId === b.seasonId)!;
+    open = openMonths([season]).filter((m) => months.includes(m.month));
+  } else {
+    open = openMonths((await loadPlayerFees(db, [id], c.var.today)).get(id)!.seasons);
+    if (!open.length) throw new ApiError(409, 'sin_meses_pendientes', 'amount');
+  }
+  const { allocations, leftover } = allocate(open, b.amount);
+  if (leftover > 0) throw new ApiError(409, 'monto_excede', 'amount', { max: b.amount - leftover });
   const paymentId = uuid();
-  const base = Math.floor(b.amount / months.length);
-  const rest = b.amount - base * months.length;
   try {
     await db.batch([
       db.prepare('INSERT INTO payments (id, player_id, season_id, paid_on, amount, method, note, source, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        .bind(paymentId, id, b.seasonId, b.paidOn, b.amount, b.method, b.note, 'manual', nowIso(), c.var.userEmail ?? null),
-      ...months.map((m, i) =>
-        db.prepare('INSERT INTO payment_months (payment_id, player_id, season_id, month, amount) VALUES (?,?,?,?,?)')
-          .bind(paymentId, id, b.seasonId, m, base + (i === 0 ? rest : 0)),
+        .bind(paymentId, id, allocations[0].seasonId, b.paidOn, b.amount, b.method, b.note, 'manual', nowIso(), c.var.userEmail ?? null),
+      ...allocations.map((a) =>
+        db.prepare('INSERT INTO payment_months (payment_id, player_id, season_id, month, amount, full) VALUES (?,?,?,?,?,?)')
+          .bind(paymentId, id, a.seasonId, a.month, a.amount, a.full ? 1 : 0),
       ),
     ]);
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'mes_ya_pagado', 'months');
     throw e;
   }
-  return c.json({ id: paymentId }, 201);
+  return c.json({ id: paymentId, allocations }, 201);
 });
 
 fees.delete('/payments/:id', async (c) => {
@@ -199,7 +217,7 @@ fees.get('/fees/month', async (c) => {
   const rows: FeeMonthRow[] = [];
   for (const r of results) {
     const m = data.get(r.id)?.seasons.find((s) => s.seasonId === season.id)?.months?.find((x) => x.month === month);
-    if (m) rows.push({ playerId: r.id, fullName: `${r.first_names} ${r.last_names}`, categoryName: r.category_name, state: m.state, amount: m.amount });
+    if (m) rows.push({ playerId: r.id, fullName: `${r.first_names} ${r.last_names}`, categoryName: r.category_name, state: m.state, amount: m.amount, paid: m.paid, due: m.due });
   }
   const ids = results.map((r) => r.id as string);
   let collected = 0;
@@ -217,7 +235,7 @@ fees.get('/fees/month', async (c) => {
     settings: await seasonSettings(db, season.id),
     summary: {
       collected,
-      pending: rows.filter((r) => r.state === 'pendiente' || r.state === 'vencido').reduce((a, r) => a + r.amount, 0),
+      pending: rows.reduce((a, r) => a + r.due, 0),
       waived: rows.filter((r) => r.state === 'sin_cobro').length,
     },
     rows,

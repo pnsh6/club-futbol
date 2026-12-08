@@ -23,12 +23,12 @@ it('muestra el mes actual, el resumen, filtra y cambia de mes', async () => {
   });
   renderAt('/cuotas', '/cuotas', <Cuotas today="2026-06-10" />);
   expect(await screen.findByRole('heading', { name: 'Junio 2026' })).toBeInTheDocument();
-  expect(calls[0]).toBe('?seasonId=s&month=6');
+  await waitFor(() => expect(calls[0]).toBe('?seasonId=s&month=6'));
   expect(await screen.findByText('$15.000', { selector: '.collected' })).toBeInTheDocument();
   expect(screen.getByText('1', { selector: '.waived' })).toBeInTheDocument();
   const list = screen.getByRole('list', { name: 'Jugadores' });
   expect(within(list).getAllByRole('link')).toHaveLength(3);
-  expect(within(list).getByRole('link', { name: /Beto Atrasado/ })).toHaveAttribute('href', '/jugadores/b');
+  expect(within(list).getByRole('link', { name: /Beto Atrasado/ })).toHaveAttribute('href', '/finanzas/jugadores/b');
   await userEvent.click(screen.getByLabelText('Solo deudores'));
   expect(within(list).getAllByRole('link')).toHaveLength(1);
   await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'jun');

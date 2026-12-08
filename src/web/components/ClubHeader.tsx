@@ -8,31 +8,63 @@ export function sectionFor(path: string): string {
   if (/^\/jugadores\/[^/]+\/editar$/.test(path)) return 'Editar jugador';
   if (/^\/jugadores\/[^/]+$/.test(path)) return 'Ficha del jugador';
   if (path.startsWith('/catalogo')) return 'Categorías';
-  if (path.startsWith('/cuotas')) return 'Cuotas';
   if (path.startsWith('/importar')) return 'Importar jugadores';
   if (path.startsWith('/nomina')) return 'Nómina';
+  if (path === '/finanzas' || path === '/finanzas/') return 'Cuotas del mes';
+  if (path === '/finanzas/jugadores') return 'Pagos por jugador';
+  if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return 'Pagos del jugador';
+  if (path.startsWith('/finanzas/configuracion')) return 'Configuración de cuotas';
   return '';
 }
 
+type Area = 'Administración' | 'Finanzas';
+export const areaFor = (path: string): Area => (path.startsWith('/finanzas') ? 'Finanzas' : 'Administración');
+
+const SUBMENU: Record<Area, { to: string; label: string; end?: boolean }[]> = {
+  Administración: [
+    { to: '/', label: 'Plantel', end: true },
+    { to: '/catalogo', label: 'Categorías' },
+  ],
+  Finanzas: [
+    { to: '/finanzas', label: 'Cuotas del mes', end: true },
+    { to: '/finanzas/jugadores', label: 'Jugadores' },
+    { to: '/finanzas/configuracion', label: 'Configuración' },
+  ],
+};
+
 export function ClubHeader() {
-  const section = sectionFor(useLocation().pathname);
+  const path = useLocation().pathname;
+  const section = sectionFor(path);
+  const area = areaFor(path);
   useEffect(() => {
     document.title = section ? `${section} · ${CLUB.name}` : CLUB.name;
   }, [section]);
+  const top = (to: string, label: Area) => (
+    <Link to={to} className={area === label ? 'active' : undefined} aria-current={area === label ? 'page' : undefined}>{label}</Link>
+  );
   return (
-    <header className="topbar club-header">
-      <Link to="/" className="club-brand" aria-label={`${CLUB.name}, ir al plantel`}>
-        <img className="club-logo" src={CLUB.logo} alt={`Escudo de ${CLUB.name}`} />
-        <span className="club-text">
-          <span className="club-name">{CLUB.name}</span>
-          {section && <h2 className="club-section">{section}</h2>}
-        </span>
-      </Link>
-      <nav className="club-nav" aria-label="Secciones">
-        <NavLink to="/" end>Plantel</NavLink>
-        <NavLink to="/cuotas">Cuotas</NavLink>
-        <NavLink to="/catalogo">Categorías</NavLink>
+    <>
+      <header className="topbar club-header">
+        <Link to="/" className="club-brand" aria-label={`${CLUB.name}, ir al plantel`}>
+          <img className="club-logo" src={CLUB.logo} alt={`Escudo de ${CLUB.name}`} />
+          <span className="club-text">
+            <span className="club-name">{CLUB.name}</span>
+            {section && <h2 className="club-section">{section}</h2>}
+          </span>
+        </Link>
+        <nav className="club-nav" aria-label="Secciones">
+          {top('/', 'Administración')}
+          {top('/finanzas', 'Finanzas')}
+        </nav>
+      </header>
+      <nav className="segmented subnav" aria-label={area}>
+        {SUBMENU[area].map((s) => (
+          <NavLink key={s.to} to={s.to} end={s.end}
+            className={({ isActive }) => (isActive || (s.to === '/' && /^\/(jugadores|importar|nomina)/.test(path)) ? 'active' : undefined)}>
+            {s.label}
+          </NavLink>
+        ))}
       </nav>
-    </header>
+    </>
   );
 }

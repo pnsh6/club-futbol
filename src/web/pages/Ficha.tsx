@@ -7,7 +7,7 @@ import { formatRut } from '../../shared/rut';
 import type { PlayerDetail, PlayerStatus } from '../../shared/types';
 import { api, errorText, ApiFailure } from '../api';
 import { DocumentsPanel } from '../components/DocumentsPanel';
-import FeesCard from '../components/FeesCard';
+import FeeSummary from '../components/FeeSummary';
 import { EditIcon, InstagramIcon, PhoneIcon, StatusIcon, WhatsAppIcon } from '../components/Icons';
 import { instagramUrl } from '../../shared/instagram';
 import { PitchView } from '../components/PitchView';
@@ -24,7 +24,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-const TABS = ['Resumen', 'Cuotas', 'Documentos', 'Historial'] as const;
+const TABS = ['Resumen', 'Documentos', 'Historial'] as const;
 type Tab = (typeof TABS)[number];
 
 function StatusForm({ detail, onDone }: { detail: PlayerDetail; onDone: () => void }) {
@@ -148,6 +148,7 @@ export default function Ficha() {
               <Row label="Estatura y peso" value={[p.heightCm && `${p.heightCm} cm`, p.weightKg && `${p.weightKg} kg`].filter(Boolean).join(' · ')} />
             </dl>
           </section>
+          <FeeSummary playerId={p.id} fee={d.fee} />
           <section className="panel">
             <h2>Datos personales</h2>
             <dl className="facts">
@@ -191,7 +192,6 @@ export default function Ficha() {
         </>
       )}
 
-      {tab === 'Cuotas' && <FeesCard playerId={p.id} today={todayInChile()} onChanged={res.reload} />}
       {tab === 'Documentos' && <DocumentsPanel playerId={p.id} documents={d.documents} onChange={res.reload} />}
 
       {tab === 'Historial' && (

@@ -32,7 +32,7 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
 
   if (base.error) return <p className="error" role="alert">No se pudieron cargar las cuotas.</p>;
   if (!base.data) return <p className="muted">Cargando…</p>;
-  if (!season) return <p className="muted">No hay una temporada actual. Márcala en Categorías.</p>;
+  if (!season) return <p className="muted">No hay una temporada actual. Márcala en Administración &gt; Categorías.</p>;
   const year = seasonYear(season.name) ?? '';
   const rows = (data?.rows ?? []).filter((r) => !onlyDebtors || r.state === 'vencido');
 
@@ -69,11 +69,11 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
           <ul className="plain fee-rows" aria-label="Jugadores">
             {rows.map((r) => (
               <li key={r.playerId}>
-                <Link to={`/jugadores/${r.playerId}`}>
+                <Link to={`/finanzas/jugadores/${r.playerId}`}>
                   <strong>{r.fullName}</strong>
                   <span className="muted small">{r.categoryName} · {clp(r.amount)}</span>
                 </Link>
-                <span className={`chip month-${r.state}`}>{MONTH_STATE_LABEL[r.state]}</span>
+                <span className={`chip month-${r.state}`}>{MONTH_STATE_LABEL[r.state]}{r.paid > 0 && r.state !== 'pagado' ? ` · abono ${clp(r.paid)}` : ''}</span>
               </li>
             ))}
           </ul>

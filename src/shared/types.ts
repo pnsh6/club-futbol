@@ -120,6 +120,7 @@ export type PaymentMethod = 'transferencia' | 'efectivo' | 'otro';
 export type PaymentView = {
   id: string; seasonId: string; seasonName: string; paidOn: string; amount: number; method: PaymentMethod;
   note: string | null; months: number[]; source: 'manual' | 'en_linea';
+  allocations: { seasonId: string; seasonName: string; month: number; amount: number; full: boolean }[];
 };
 export type PlayerSeasonFees = {
   seasonId: string; seasonName: string; year: number; settings: import('./fees').FeeSettings;
@@ -128,7 +129,7 @@ export type PlayerSeasonFees = {
   months: import('./fees').MonthView[] | null;
 };
 export type PlayerFees = { status: FeeStatus; seasons: PlayerSeasonFees[]; payments: PaymentView[] };
-export type FeeMonthRow = { playerId: string; fullName: string; categoryName: string; state: import('./fees').MonthState; amount: number };
+export type FeeMonthRow = { playerId: string; fullName: string; categoryName: string; state: import('./fees').MonthState; amount: number; paid: number; due: number };
 export type FeeMonthView = {
   seasonId: string; month: number; settings: import('./fees').FeeSettings;
   summary: { collected: number; pending: number; waived: number };

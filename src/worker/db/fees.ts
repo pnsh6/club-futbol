@@ -33,7 +33,7 @@ export async function loadPlayerFees(db: D1Database, playerIds: string[], today:
        FROM enrollments e JOIN seasons s ON s.id = e.season_id WHERE e.player_id IN (${q})`),
     inChunks<any>(db, ids, (q) => `SELECT player_id, joined_on, left_on FROM club_periods WHERE player_id IN (${q})`),
     inChunks<any>(db, ids, (q) => `SELECT player_id, season_id, monthly_amount, reason FROM player_fee_overrides WHERE player_id IN (${q})`),
-    inChunks<any>(db, ids, (q) => `SELECT player_id, season_id, month FROM payment_months WHERE player_id IN (${q})`),
+    inChunks<any>(db, ids, (q) => `SELECT player_id, season_id, month, amount, full FROM payment_months WHERE player_id IN (${q})`),
     inChunks<any>(db, ids, (q) => `SELECT player_id, season_id, month FROM fee_waivers WHERE player_id IN (${q})`),
     inChunks<any>(db, ids, (q) => `SELECT player_id, MAX(paid_on) AS last FROM payments WHERE player_id IN (${q}) GROUP BY player_id`),
   ]);
@@ -73,7 +73,7 @@ export async function loadPlayerFees(db: D1Database, playerIds: string[], today:
         override: ov ? { monthlyAmount: ov.monthly_amount, reason: ov.reason ?? null } : null,
         months: seasonMonths({
           year, settings: s, monthlyAmount, periods: playerPeriods,
-          paidMonths: (paidBy.get(key) ?? []).map((r) => r.month),
+          payments: (paidBy.get(key) ?? []).map((r) => ({ month: r.month, amount: r.amount, full: !!r.full })),
           waivedMonths: (waivedBy.get(key) ?? []).map((r) => r.month),
         }, today),
       });

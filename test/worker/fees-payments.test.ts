@@ -99,3 +99,57 @@ describe('pagos y meses sin cobro', () => {
     expect((await api('/api/players/nope/fees')).status).toBe(404);
   });
 });
+
+describe('abonos parciales', () => {
+  let q = '';
+  const payQ = (body: Record<string, unknown>, today = '2026-06-10') =>
+    api(`/api/players/${q}/payments`, { method: 'POST', json: { paidOn: '2026-06-10', method: 'transferencia', ...body }, today });
+  const qFees = async (today = '2026-06-10') => (await api(`/api/players/${q}/fees`, { today })).data;
+  beforeAll(async () => {
+    q = await createPlayer({ firstNames: 'Quique', lastNames: 'Abonos' });
+    await api(`/api/players/${q}/enrollments`, { method: 'PUT', json: { seasonId: S, items: [{ categoryId: 'cat-senior', role: 'principal' }] } });
+  });
+
+  it('sin meses elegidos reparte desde el más antiguo y deja el resto abonado', async () => {
+    const r = await payQ({ amount: 40000 });
+    expect(r.status).toBe(201);
+    expect(r.data.allocations).toEqual([
+      { seasonId: S, month: 3, amount: 15000, full: true },
+      { seasonId: S, month: 4, amount: 15000, full: true },
+      { seasonId: S, month: 5, amount: 10000, full: false },
+    ]);
+    const m = (await qFees()).seasons[0].months;
+    expect(m[2]).toMatchObject({ month: 5, state: 'vencido', paid: 10000, due: 5000 });
+    expect((await qFees()).status.amountDue).toBe(5000 + 15000); // resto de mayo + junio (venció el 5)
+  });
+
+  it('el siguiente pago completa primero el mes abonado', async () => {
+    const r = await payQ({ amount: 8000 });
+    expect(r.data.allocations).toEqual([
+      { seasonId: S, month: 5, amount: 5000, full: true },
+      { seasonId: S, month: 6, amount: 3000, full: false },
+    ]);
+    const f = await qFees();
+    expect(f.seasons[0].months[2].state).toBe('pagado');
+    expect(f.payments[0].allocations.map((a: any) => a.month)).toEqual([5, 6]);
+  });
+
+  it('un abono dentro de plazo queda como abonado', async () => {
+    const m = (await qFees('2026-06-04')).seasons[0].months;
+    expect(m[3]).toMatchObject({ month: 6, state: 'abonado', paid: 3000, due: 12000 });
+  });
+
+  it('no acepta más de lo que se debe ni sin cobro sobre un mes con abono', async () => {
+    const r = await payQ({ amount: 999999 });
+    expect(r.status).toBe(409);
+    expect(r.data).toMatchObject({ error: 'monto_excede', max: 12000 + 6 * 15000 });
+    const w = await api(`/api/players/${q}/waivers`, { method: 'PUT', json: { seasonId: S, month: 6, reason: 'lesión' } });
+    expect(w.data.error).toBe('mes_con_abono');
+  });
+
+  it('con meses elegidos abona solo esos', async () => {
+    const r = await payQ({ seasonId: S, months: [9], amount: 5000 });
+    expect(r.data.allocations).toEqual([{ seasonId: S, month: 9, amount: 5000, full: false }]);
+    expect((await payQ({ seasonId: S, months: [9], amount: 20000 })).data.error).toBe('monto_excede');
+  });
+});

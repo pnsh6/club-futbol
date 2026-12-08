@@ -58,7 +58,12 @@ export function ClubHeader() {
         </nav>
       </header>
       <nav className="segmented subnav" aria-label={area}>
-        {SUBMENU[area].map((s) => <NavLink key={s.to} to={s.to} end={s.end}>{s.label}</NavLink>)}
+        {SUBMENU[area].map((s) => (
+          <NavLink key={s.to} to={s.to} end={s.end}
+            className={({ isActive }) => (isActive || (s.to === '/' && /^\/(jugadores|importar|nomina)/.test(path)) ? 'active' : undefined)}>
+            {s.label}
+          </NavLink>
+        ))}
       </nav>
     </>
   );

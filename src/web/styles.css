@@ -262,3 +262,20 @@ dl.facts .row dd { margin: 0; text-align: right; font-weight: 550; min-width: 0;
   background: rgba(255, 255, 255, .55); border: 1px solid var(--glass-border); }
 .consent { margin: 0 4px 14px; font-size: .85rem; color: var(--muted); text-align: center; }
 .consent.ok::before { content: '✓ '; color: var(--green); font-weight: 700; }
+
+/* Ficha v2.1: cabecera centrada, sin choques en pantallas angostas */
+.ficha-head { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 20px 16px 16px; }
+.ficha-head .photo, .ficha-head .photo.placeholder { width: 96px; height: 96px; flex: none; aspect-ratio: 1; object-fit: cover; object-position: center 30%; font-size: 2rem; }
+.ficha-id { width: 100%; min-width: 0; }
+.ficha-id h1 { font-size: 1.4rem; overflow-wrap: anywhere; }
+.ficha-tools { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ficha-tools .btn.icon { width: 42px; height: 42px; min-height: 42px; }
+.ficha-facts { justify-content: center; margin-top: 2px; }
+.ficha-actions { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+.action { min-width: 0; padding: 0 8px; font-size: .88rem; }
+.action span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.action svg { flex: none; }
+@media (max-width: 360px) { .action span { display: none; } }
+@media (max-width: 480px) { .ficha-head .photo, .ficha-head .photo.placeholder { width: 88px; height: 88px; } .ficha-tools { flex-direction: column; } }
+.action { flex-direction: column; gap: 2px; min-height: 56px; border-radius: 18px; font-size: .78rem; padding: 6px 4px; }
+.action span { display: block !important; }

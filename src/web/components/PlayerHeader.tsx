@@ -11,7 +11,7 @@ export function playerSubtitle(d: PlayerDetail, positions: Position[]): string {
     principal && `${principal.categoryName}${principal.shirtNumber !== null && principal.shirtNumber !== undefined ? ` #${principal.shirtNumber}` : ''}`,
     pos,
     p.age !== undefined && p.age !== null ? `${p.age} años` : null,
-  ].filter(Boolean).join(' · ');
+  ].filter((x): x is string => Boolean(x)).map((x) => x.replace(/ /g, '\u00a0')).join(' · ');
 }
 
 /**

@@ -409,3 +409,11 @@ button.action { font-family: inherit; cursor: pointer; }
 }
 
 .fee-summary-note { text-align: center; margin: 10px 0 0; }
+
+/* Nombres largos: nunca se cortan con "…"; hasta 2 líneas. En celular los avisos bajan bajo el nombre. */
+.card-body strong { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+@media (max-width: 520px) {
+  .card { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 8px; }
+  .card-flags:not(:empty) { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; }
+  .card-flags:empty { display: none; }
+}

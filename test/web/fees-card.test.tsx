@@ -113,3 +113,32 @@ it('explica la deuda al inscribir con el monto', async () => {
   expect(failureText(new ApiFailure(409, 'deuda_pendiente', 'items', { amount: 24000 }))).toMatch(/\$24\.000/);
   expect(failureText(new ApiFailure(409, 'cupo_lleno'))).toBe('La categoría ya tiene el máximo de inscritos');
 });
+
+it('sin meses por pagar no ofrece registrar pago', async () => {
+  const done = fees({ status: { status: 'al_dia', amountDue: 0 }, seasons: [{ seasonId: 's26', seasonName: '2026', year: 2026, settings, monthlyAmount: 15000, override: null, months: months({ 3: 'pagado', 4: 'pagado', 5: 'pagado', 6: 'pagado', 7: 'pagado', 8: 'pagado', 9: 'pagado', 10: 'pagado', 11: 'sin_cobro', 12: 'pagado' }) }] });
+  mockApi({ 'GET /api/players/:id/fees': done });
+  render(<FeesCard playerId="p1" today="2026-12-10" />);
+  expect(await screen.findByText('Al día')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Registrar pago' })).not.toBeInTheDocument();
+});
+
+it('no guarda un pago con monto vacío o cero', async () => {
+  mockApi({ 'GET /api/players/:id/fees': fees() });
+  render(<FeesCard playerId="p1" today="2026-06-10" />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Registrar pago' }));
+  await userEvent.clear(screen.getByLabelText('Monto'));
+  expect(screen.getByRole('button', { name: 'Guardar pago' })).toBeDisabled();
+  await userEvent.type(screen.getByLabelText('Monto'), '0');
+  expect(screen.getByRole('button', { name: 'Guardar pago' })).toBeDisabled();
+});
+
+it('permite marcar sin cobro un mes de una temporada anterior', async () => {
+  let sent = '';
+  mockApi({ 'GET /api/players/:id/fees': fees(), 'PUT /api/players/:id/waivers': (_u: URL, init: RequestInit) => { sent = String(init.body); return {}; } });
+  render(<FeesCard playerId="p1" today="2026-06-10" />);
+  const grid = await screen.findByRole('group', { name: 'Meses 2025' });
+  await userEvent.click(within(grid).getByRole('button', { name: 'Nov: Vencido' }));
+  await userEvent.type(screen.getByLabelText('Motivo'), 'acuerdo');
+  await userEvent.click(screen.getByRole('button', { name: 'Marcar sin cobro' }));
+  await waitFor(() => expect(sent).toBe('{"seasonId":"s25","month":11,"reason":"acuerdo"}'));
+});

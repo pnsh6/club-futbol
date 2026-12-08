@@ -18,7 +18,7 @@ async function assertNoPriorDebt(db: D1Database, playerId: string, seasonId: str
   const amount = (data?.seasons ?? [])
     .filter((s) => s.year < year)
     .flatMap((s) => s.months ?? [])
-    .filter((m) => m.state === 'vencido')
+    .filter((m) => m.state === 'vencido' || m.state === 'pendiente')
     .reduce((a, m) => a + m.amount, 0);
   if (amount > 0) throw new ApiError(409, 'deuda_pendiente', 'items', { amount });
 }

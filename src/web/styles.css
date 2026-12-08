@@ -324,3 +324,4 @@ dl.facts .row dd { margin: 0; text-align: right; font-weight: 550; min-width: 0;
 .chip.month-sin_cobro { background: rgba(120, 120, 120, 0.16); color: #555; }
 .cuotas .month-nav h1 { margin: 0; font-size: 1.25rem; }
 .cuotas label.check { display: flex; align-items: center; gap: 6px; align-self: end; padding-bottom: 8px; }
+.fee-prev-season { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }

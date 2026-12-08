@@ -29,7 +29,7 @@ export default function PaymentSheet({ playerId, seasons, today, onDone, onCance
   );
   const amount = amountEdit ?? String(suggested);
 
-  if (!season) return <p className="muted">No hay meses pendientes de pago.</p>;
+  if (!season) return <div className="pay-sheet"><p className="muted">No hay meses pendientes de pago.</p><div className="actions"><button type="button" className="btn" onClick={onCancel}>Cerrar</button></div></div>;
 
   const changeSeason = (id: string) => {
     const s = payable.find((x) => x.seasonId === id)!;
@@ -43,7 +43,7 @@ export default function PaymentSheet({ playerId, seasons, today, onDone, onCance
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected.length || busy) return;
+    if (!selected.length || busy || !(Number(amount) > 0)) return;
     setBusy(true);
     try {
       await api.fees.pay(playerId, { seasonId, months: selected, paidOn, amount: Number(amount || 0), method, note: note.trim() || null });
@@ -92,7 +92,7 @@ export default function PaymentSheet({ playerId, seasons, today, onDone, onCance
       <label>Nota<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" /></label>
       <div className="actions">
         <button type="button" className="btn" onClick={onCancel}>Cancelar</button>
-        <button className="btn primary" disabled={!selected.length || busy}>Guardar pago</button>
+        <button className="btn primary" disabled={!selected.length || busy || !(Number(amount) > 0)}>Guardar pago</button>
       </div>
     </form>
   );

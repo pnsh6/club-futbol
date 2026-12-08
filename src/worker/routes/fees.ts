@@ -107,6 +107,7 @@ fees.get('/players/:id/fees', async (c) => {
 /** Valida que los meses correspondan al jugador en esa temporada y no estén ya pagados o sin cobro. */
 async function checkMonths(db: D1Database, playerId: string, seasonId: string, months: number[], today: string, allowWaived = false) {
   const season = (await loadPlayerFees(db, [playerId], today)).get(playerId)!.seasons.find((s) => s.seasonId === seasonId);
+  if (season && season.months === null && !allowWaived) throw new ApiError(409, 'sin_monto', 'months');
   let allowed = new Set<number>();
   if (season) {
     const periods = (await db.prepare('SELECT joined_on, left_on FROM club_periods WHERE player_id=?').bind(playerId).all<any>()).results

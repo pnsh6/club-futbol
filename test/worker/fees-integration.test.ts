@@ -73,3 +73,24 @@ describe('vista por mes', () => {
     expect((await api(`/api/fees/month?seasonId=${S}&month=13`)).status).toBe(400);
   });
 });
+
+describe('hallazgos de revisión', () => {
+  it('un mes de la temporada anterior aún en plazo también bloquea la nueva temporada', async () => {
+    const p = await createPlayer({ firstNames: 'Eva', lastNames: 'Plazo' });
+    await api(`/api/players/${p}/enrollments`, { method: 'PUT', json: { seasonId: S, items: [{ categoryId: 'cat-senior', role: 'principal' }] }, today: '2026-12-03' });
+    await api(`/api/players/${p}/payments`, { method: 'POST', json: { seasonId: S, months: [3, 4, 5, 6, 7, 8, 9, 10, 11], paidOn: '2026-12-01', amount: 135000, method: 'transferencia' }, today: '2026-12-03' });
+    const r = await api(`/api/players/${p}/enrollments`, { method: 'PUT', json: { seasonId: next, items: [{ categoryId: 'cat-senior', role: 'principal' }] }, today: '2026-12-03' });
+    expect(r.status).toBe(409);
+    expect(r.data).toMatchObject({ error: 'deuda_pendiente', amount: 15000 });
+  });
+
+  it('no registra pagos de $0 ni sin monto configurado', async () => {
+    const zero = await api(`/api/players/${late}/payments`, { method: 'POST', json: { seasonId: S, months: [5], paidOn: '2026-05-02', amount: 0, method: 'efectivo' } });
+    expect(zero.status).toBe(400);
+    const p = await createPlayer({ firstNames: 'Sin', lastNames: 'Monto', birthDate: '1960-01-01' });
+    await api(`/api/players/${p}/enrollments`, { method: 'PUT', json: { seasonId: S, items: [{ categoryId: 'cat-diamante', role: 'principal' }] } });
+    const r = await api(`/api/players/${p}/payments`, { method: 'POST', json: { seasonId: S, months: [5], paidOn: '2026-05-02', amount: 1000, method: 'efectivo' } });
+    expect(r.status).toBe(409);
+    expect(r.data.error).toBe('sin_monto');
+  });
+});

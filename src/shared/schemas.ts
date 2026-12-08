@@ -127,7 +127,7 @@ export const paymentSchema = z.object({
   seasonId: z.string().min(1),
   months: z.array(month).min(1).max(12).refine((m) => new Set(m).size === m.length, 'meses_repetidos'),
   paidOn: date,
-  amount,
+  amount: z.number().int().min(1).max(10_000_000),
   method: z.enum(['transferencia', 'efectivo', 'otro']),
   note: opt,
 });

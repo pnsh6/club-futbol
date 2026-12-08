@@ -117,6 +117,7 @@ export const ERROR_TEXT: Record<string, string> = {
   mes_sin_cobro: 'Ese mes está marcado sin cobro',
   deuda_pendiente: 'Tiene cuotas impagas de temporadas anteriores',
   temporada_invalida: 'Temporada no encontrada',
+  sin_monto: 'La categoría no tiene monto de cuota configurado',
 };
 export const errorText = (code: string) => ERROR_TEXT[code] ?? 'Ocurrió un error, intenta de nuevo';
 /** Como errorText, pero agrega el detalle que trae la respuesta (p. ej. el monto adeudado). */

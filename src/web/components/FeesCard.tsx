@@ -12,7 +12,7 @@ const debtOf = (s: PlayerSeasonFees) => (s.months ?? []).filter((m) => m.state =
 export default function FeesCard({ playerId, today, onChanged }: { playerId: string; today: string; onChanged?: () => void }) {
   const res = useAsync(() => api.fees.playerFees(playerId), [playerId]);
   const [paying, setPaying] = useState(false);
-  const [month, setMonth] = useState<number | null>(null);
+  const [picked, setPicked] = useState<{ seasonId: string; month: number } | null>(null);
   const [reason, setReason] = useState('');
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -28,7 +28,7 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
     try {
       await fn();
       setError('');
-      setMonth(null);
+      setPicked(null);
       setReason('');
       setConfirmId(null);
       setOverrideOpen(false);
@@ -44,7 +44,46 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
     return <section className="panel fees-card"><h2>Cuotas</h2><p className="muted">El jugador no está inscrito en ninguna temporada, así que no tiene cuotas que calcular.</p></section>;
   }
 
-  const sel = current.months?.find((m) => m.month === month) ?? null;
+  const canPay = f.seasons.some((s) => (s.months ?? []).some((m) => m.state === 'vencido' || m.state === 'pendiente'));
+
+  const grid = (s: PlayerSeasonFees) => {
+    const sel = picked?.seasonId === s.seasonId ? s.months?.find((m) => m.month === picked.month) ?? null : null;
+    return (
+      <>
+        <div role="group" aria-label={`Meses ${s.seasonName}`} className="fee-months">
+          {(s.months ?? []).map((m) => {
+            const on = picked?.seasonId === s.seasonId && picked.month === m.month;
+            return (
+              <button
+                key={m.month}
+                type="button"
+                className={`fee-month ${m.state}${on ? ' selected' : ''}`}
+                aria-label={`${MONTH_SHORT[m.month]}: ${MONTH_STATE_LABEL[m.state]}`}
+                aria-pressed={on}
+                onClick={() => { setPicked(on ? null : { seasonId: s.seasonId, month: m.month }); setReason(''); }}
+              >
+                {MONTH_SHORT[m.month]}<small>{m.state === 'pagado' ? '✓' : m.state === 'vencido' ? '!' : m.state === 'sin_cobro' ? '—' : '·'}</small>
+              </button>
+            );
+          })}
+        </div>
+        {sel && (
+          <div className="pay-sheet">
+            <strong>{MONTH_SHORT[sel.month]} {s.seasonName}: {MONTH_STATE_LABEL[sel.state]}</strong>
+            {(sel.state === 'vencido' || sel.state === 'pendiente') && (
+              <form className="row2" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) act(() => api.fees.waive(playerId, { seasonId: s.seasonId, month: sel.month, reason: reason.trim() })); }}>
+                <label>Motivo<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lesión, otro…" /></label>
+                <button className="btn" disabled={!reason.trim()}>Marcar sin cobro</button>
+              </form>
+            )}
+            {sel.state === 'sin_cobro' && (
+              <div className="actions"><button type="button" className="btn" onClick={() => act(() => api.fees.unwaive(playerId, s.seasonId, sel.month))}>Quitar sin cobro</button></div>
+            )}
+          </div>
+        )}
+      </>
+    );
+  };
   const statusText = f.status.status === 'atrasado' ? `Atrasado · debe ${clp(f.status.amountDue ?? 0)}` : f.status.status === 'al_dia' ? 'Al día' : 'Sin información';
 
   return (
@@ -54,42 +93,20 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
         <strong className={`fee-${f.status.status}`}>{statusText}</strong>
       </div>
       {current.override && <p className="muted small">Monto diferenciado{current.override.reason ? `: ${current.override.reason}` : ''}</p>}
-      {previous.map((s) => <p key={s.seasonId} className="fee-prev">Temporada {s.seasonName}: debe {clp(debtOf(s))}</p>)}
+      {previous.map((s) => (
+        <div key={s.seasonId} className="fee-prev-season">
+          <p className="fee-prev">Temporada {s.seasonName}: debe {clp(debtOf(s))}</p>
+          {grid(s)}
+        </div>
+      ))}
       {error && <p className="error" role="alert">{error}</p>}
 
       {current.months === null ? (
         <p className="muted">La categoría del jugador no tiene monto de cuota. Configúralo en Catálogo &gt; Cuotas.</p>
       ) : (
         <>
-          <div role="group" aria-label={`Meses ${current.seasonName}`} className="fee-months">
-            {current.months.map((m) => (
-              <button
-                key={m.month}
-                type="button"
-                className={`fee-month ${m.state}${month === m.month ? ' selected' : ''}`}
-                aria-label={`${MONTH_SHORT[m.month]}: ${MONTH_STATE_LABEL[m.state]}`}
-                aria-pressed={month === m.month}
-                onClick={() => { setMonth(month === m.month ? null : m.month); setReason(''); }}
-              >
-                {MONTH_SHORT[m.month]}<small>{m.state === 'pagado' ? '✓' : m.state === 'vencido' ? '!' : m.state === 'sin_cobro' ? '—' : '·'}</small>
-              </button>
-            ))}
-          </div>
+          {grid(current)}
           <p className="fee-legend"><span>✓ pagado</span><span>! atrasado</span><span>— sin cobro</span><span>· por pagar</span></p>
-          {sel && (
-            <div className="pay-sheet">
-              <strong>{MONTH_SHORT[sel.month]} {current.seasonName}: {MONTH_STATE_LABEL[sel.state]}</strong>
-              {(sel.state === 'vencido' || sel.state === 'pendiente') && (
-                <form className="row2" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) act(() => api.fees.waive(playerId, { seasonId: current.seasonId, month: sel.month, reason: reason.trim() })); }}>
-                  <label>Motivo<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lesión, otro…" /></label>
-                  <button className="btn" disabled={!reason.trim()}>Marcar sin cobro</button>
-                </form>
-              )}
-              {sel.state === 'sin_cobro' && (
-                <div className="actions"><button type="button" className="btn" onClick={() => act(() => api.fees.unwaive(playerId, current.seasonId, sel.month))}>Quitar sin cobro</button></div>
-              )}
-            </div>
-          )}
         </>
       )}
 
@@ -98,7 +115,7 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
       ) : (
         <div className="actions">
           <button type="button" className="link" aria-expanded={overrideOpen} onClick={() => { setOverrideOpen((v) => !v); setOv({ amount: current.override ? String(current.override.monthlyAmount) : '', reason: current.override?.reason ?? '' }); }}>Monto diferenciado</button>
-          <button type="button" className="btn primary" onClick={() => setPaying(true)}>Registrar pago</button>
+          {canPay && <button type="button" className="btn primary" onClick={() => setPaying(true)}>Registrar pago</button>}
         </div>
       )}
 

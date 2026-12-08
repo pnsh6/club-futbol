@@ -28,7 +28,7 @@ it('muestra el mes actual, el resumen, filtra y cambia de mes', async () => {
   expect(screen.getByText('1', { selector: '.waived' })).toBeInTheDocument();
   const list = screen.getByRole('list', { name: 'Jugadores' });
   expect(within(list).getAllByRole('link')).toHaveLength(3);
-  expect(within(list).getByRole('link', { name: /Beto Atrasado/ })).toHaveAttribute('href', '/jugadores/b');
+  expect(within(list).getByRole('link', { name: /Beto Atrasado/ })).toHaveAttribute('href', '/finanzas/jugadores/b');
   await userEvent.click(screen.getByLabelText('Solo deudores'));
   expect(within(list).getAllByRole('link')).toHaveLength(1);
   await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'jun');

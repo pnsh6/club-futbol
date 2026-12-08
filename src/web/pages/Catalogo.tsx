@@ -4,7 +4,6 @@ import { ApiFailure, api, errorText } from '../api';
 import { KIND_LABEL } from '../labels';
 import { describeRule, seasonYear } from '../../shared/eligibility';
 import { useAsync } from '../useAsync';
-import FeeConfigPanel from '../components/FeeConfigPanel';
 
 function CategoryRow({ c, season, onSaved }: { c: Category; season: number | null; onSaved: () => void }) {
   const num = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
@@ -84,7 +83,7 @@ export default function Catalogo() {
 
   return (
     <section>
-      <header className="page-head"><h1>Categorías, cuotas, temporadas y posiciones</h1></header>
+      <header className="page-head"><h1>Categorías, temporadas y posiciones</h1></header>
       {error && <p className="error" role="alert">{error}</p>}
 
       <div className="panel">
@@ -98,8 +97,6 @@ export default function Catalogo() {
           <button className="btn primary" disabled={!newCat.name.trim()}>Agregar</button>
         </form>
       </div>
-
-      {current && <FeeConfigPanel seasonId={current.id} seasonName={current.name} />}
 
       <div className="panel">
         <h2>Temporadas</h2>

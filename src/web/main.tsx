@@ -1,9 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ClubHeader } from './components/ClubHeader';
 import Catalogo from './pages/Catalogo';
 import Cuotas from './pages/Cuotas';
+import { FinanzasConfiguracion, FinanzasJugador, FinanzasJugadores } from './pages/Finanzas';
 import Ficha from './pages/Ficha';
 import Importar from './pages/Importar';
 import JugadorForm from './pages/JugadorForm';
@@ -22,7 +23,11 @@ function App() {
           <Route path="/jugadores/:id" element={<Ficha />} />
           <Route path="/jugadores/:id/editar" element={<JugadorForm />} />
           <Route path="/catalogo" element={<Catalogo />} />
-          <Route path="/cuotas" element={<Cuotas />} />
+          <Route path="/finanzas" element={<Cuotas />} />
+          <Route path="/finanzas/jugadores" element={<FinanzasJugadores />} />
+          <Route path="/finanzas/jugadores/:id" element={<FinanzasJugador />} />
+          <Route path="/finanzas/configuracion" element={<FinanzasConfiguracion />} />
+          <Route path="/cuotas" element={<Navigate to="/finanzas" replace />} />
           <Route path="/importar" element={<Importar />} />
           <Route path="/nomina" element={<Nomina />} />
         </Routes>

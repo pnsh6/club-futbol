@@ -27,6 +27,26 @@ it('lista jugadores con su condición de cuotas y filtra deudores', async () => 
   await waitFor(() => expect(within(screen.getByRole('list', { name: 'Jugadores' })).getAllByRole('link')).toHaveLength(1));
 });
 
+it('muestra a los dados de baja solo si quedaron debiendo', async () => {
+  let search = '';
+  mockApi({
+    'GET /api/players': (u: URL) => {
+      search = u.search;
+      return { items: [
+        item('a', 'Ana Rojas', { status: 'al_dia', amountDue: 0 }),
+        { ...item('b', 'Beto Soto', { status: 'atrasado', amountDue: 15000 }), status: 'baja' },
+        { ...item('c', 'Caro Díaz', { status: 'al_dia', amountDue: 0 }), status: 'baja' },
+      ] };
+    },
+  });
+  renderAt('/finanzas/jugadores', '/finanzas/jugadores', <FinanzasJugadores />);
+  const list = await screen.findByRole('list', { name: 'Jugadores' });
+  expect(search).toContain('status=todos');
+  expect(within(list).getByText(/Dado de baja/)).toBeInTheDocument();
+  expect(within(list).getByRole('link', { name: /Beto Soto/ })).toBeInTheDocument();
+  expect(within(list).queryByRole('link', { name: /Caro Díaz/ })).toBeNull();
+});
+
 const playerDetail = (over: any = {}) => ({
   player: { id: 'p1', firstNames: 'Ana María', lastNames: 'Rojas', rut: '167458467', age: 30, primaryPosition: 'DC', phone: '+56912345678', ...over },
   enrollments: { current: [{ categoryName: 'Senior', role: 'principal', shirtNumber: 9 }], history: [] },

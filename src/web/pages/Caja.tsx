@@ -1,3 +1,4 @@
+import FileInput from '../components/FileInput';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { addMonths, endOfMonth, expenseSchedule, type ExpenseKind, type ExpenseView, type IncomeKind, type UpcomingItem } from '../../shared/caja';
@@ -192,7 +193,7 @@ export function NuevoGasto() {
         </div>
       )}
       <label>Nota (opcional)<input value={f.note} onChange={(e) => set({ note: e.target.value })} /></label>
-      <label>Contrato o boleta (opcional)<input type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+      <FileInput label="Contrato o boleta (opcional)" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <Link className="btn" to="/finanzas/caja">Cancelar</Link>
@@ -253,7 +254,7 @@ export function GastoDetalle() {
         {total > 0 && <div className="caja-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={e.paid}><span style={{ width: `${Math.round((e.paid / total) * 100)}%` }} /></div>}
         <p className="small"><strong>Pagado {clp(e.paid)}</strong>{e.kind !== 'mensual' ? ` de ${clp(total)}` : ''}{e.remaining > 0 ? <> · falta <strong className="out">{clp(e.remaining)}</strong></> : ''}</p>
         {e.docUrl ? <p className="small"><a href={e.docUrl} target="_blank" rel="noreferrer">{e.docName ?? 'Documento'}</a></p>
-          : <label className="small caja-file">Adjuntar contrato o boleta<input type="file" accept="image/*,application/pdf" onChange={(ev) => { const fl = ev.target.files?.[0]; if (fl) run(() => api.caja.uploadDocument(e.id, fl)); }} /></label>}
+          : <FileInput label="Adjuntar contrato o boleta" className="small caja-file" accept="image/*,application/pdf" onChange={(ev) => { const fl = ev.target.files?.[0]; if (fl) run(() => api.caja.uploadDocument(e.id, fl)); }} />}
       </div>
 
       <section className="panel">
@@ -274,7 +275,7 @@ export function GastoDetalle() {
           <div className="pay-sheet">
             <div className="row2">
               <label>Fecha de pago<input type="date" value={paidOn} onChange={(ev) => setPaidOn(ev.target.value)} /></label>
-              <label>Comprobante (opcional)<input type="file" accept="image/*,application/pdf" onChange={(ev) => setFile(ev.target.files?.[0] ?? null)} /></label>
+              <FileInput label="Comprobante (opcional)" accept="image/*,application/pdf" onChange={(ev) => setFile(ev.target.files?.[0] ?? null)} />
             </div>
             <div className="actions"><button type="button" className="btn primary" onClick={pay}>Pagar {itemName(sel.seq, sel.dueOn).toLowerCase() === 'pago' ? '' : `${itemName(sel.seq, sel.dueOn).toLowerCase()} · `}{clp(sel.amount)}</button></div>
           </div>
@@ -284,7 +285,7 @@ export function GastoDetalle() {
             <strong>{itemName(sel.seq, sel.dueOn)}: pagada el {formatDate(sel.paidOn)} · {clp(sel.amount)}</strong>
             <div className="actions">
               {sel.receiptUrl ? <a href={sel.receiptUrl} target="_blank" rel="noreferrer">Ver comprobante</a>
-                : <label className="small caja-file">Adjuntar comprobante<input type="file" accept="image/*,application/pdf" onChange={(ev) => { const fl = ev.target.files?.[0]; if (fl) run(() => api.caja.uploadReceipt(e.id, sel.seq, fl)); }} /></label>}
+                : <FileInput label="Adjuntar comprobante" className="small caja-file" accept="image/*,application/pdf" onChange={(ev) => { const fl = ev.target.files?.[0]; if (fl) run(() => api.caja.uploadReceipt(e.id, sel.seq, fl)); }} />}
               {confirm === 'unpay'
                 ? <><button type="button" className="link danger" onClick={() => run(() => api.caja.unpayItem(e.id, sel.seq))}>Sí, anular</button><button type="button" className="link" onClick={() => setConfirm(null)}>No</button></>
                 : <button type="button" className="link danger" onClick={() => setConfirm('unpay')}>Anular pago</button>}
@@ -336,7 +337,7 @@ export function NuevoIngreso() {
         <label>Monto<MoneyInput label="Monto" value={f.amount} onChange={(v) => setF({ ...f, amount: v })} /></label>
         <label>Fecha<input type="date" value={f.receivedOn} onChange={(e) => setF({ ...f, receivedOn: e.target.value })} required /></label>
       </div>
-      <label>Comprobante (opcional)<input type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+      <FileInput label="Comprobante (opcional)" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <Link className="btn" to="/finanzas/caja">Cancelar</Link>

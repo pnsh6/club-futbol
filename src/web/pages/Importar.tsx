@@ -1,3 +1,4 @@
+import FileInput from '../components/FileInput';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { ImportResult, ImportRow } from '../../shared/types';
@@ -54,7 +55,7 @@ export default function Importar() {
       <div className="panel">
         <p>Descarga la plantilla, completa una fila por jugador y súbela. Antes de guardar se revisa todo; si una fila tiene errores, no se importa nada.</p>
         <div className="actions"><button type="button" className="btn" onClick={() => downloadTemplate()}>Descargar plantilla</button></div>
-        <label>Archivo Excel<input type="file" accept=".xlsx" onChange={onFile} disabled={busy} /></label>
+        <FileInput label="Archivo Excel" accept=".xlsx" onChange={onFile} disabled={busy} />
         {message && <p className="error">{message}</p>}
       </div>
       {check && (

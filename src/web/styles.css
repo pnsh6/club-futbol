@@ -211,7 +211,7 @@ fieldset.panel { padding: 16px; }
 .club-name { font-weight: 700; font-size: .95rem; color: #14284a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .club-section { margin: 0; font-size: .8rem; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .club-nav { display: flex; gap: 2px; flex: none; }
-@media (max-width: 420px) { .club-nav a { padding: 8px 10px; font-size: .9rem; } }
+@media (max-width: 420px) { .club-nav a { padding: 7px 7px; font-size: .86rem; } .club-brand { gap: 7px; } .club-name { font-size: .9rem; } }
 /* Números de preferencia en la cancha */
 .dot { display: grid; place-items: center; width: 26px; height: 26px; font-size: .8rem; font-weight: 800; line-height: 1; color: #0a4f30; }
 .dot.principal { background: #f5c518; border-color: #fff; box-shadow: 0 0 0 3px rgba(245, 197, 24, .45); color: #14284a; }

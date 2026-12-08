@@ -124,8 +124,9 @@ export const feeOverrideSchema = z.object({
 });
 
 export const paymentSchema = z.object({
-  seasonId: z.string().min(1),
-  months: z.array(month).min(1).max(12).refine((m) => new Set(m).size === m.length, 'meses_repetidos'),
+  /** Con meses elegidos: temporada de esos meses. Sin meses: el monto se reparte desde el mes más antiguo que se debe. */
+  seasonId: z.string().min(1).nullish(),
+  months: z.array(month).min(1).max(12).refine((m) => new Set(m).size === m.length, 'meses_repetidos').nullish(),
   paidOn: date,
   amount: z.number().int().min(1).max(10_000_000),
   method: z.enum(['transferencia', 'efectivo', 'otro']),

@@ -79,7 +79,7 @@ export const api = {
       call<void>('PUT', `/api/players/${playerId}/fee-override`, body),
     clearOverride: (playerId: string, seasonId: string) => call<void>('DELETE', `/api/players/${playerId}/fee-override${qs({ seasonId })}`),
     playerFees: (playerId: string) => call<PlayerFees>('GET', `/api/players/${playerId}/fees`),
-    pay: (playerId: string, body: { seasonId: string; months: number[]; paidOn: string; amount: number; method: PaymentMethod; note: string | null }) =>
+    pay: (playerId: string, body: { seasonId?: string; months?: number[]; paidOn: string; amount: number; method: PaymentMethod; note: string | null }) =>
       call<{ id: string }>('POST', `/api/players/${playerId}/payments`, body),
     deletePayment: (id: string) => call<void>('DELETE', `/api/payments/${id}`),
     waive: (playerId: string, body: { seasonId: string; month: number; reason: string }) => call<void>('PUT', `/api/players/${playerId}/waivers`, body),
@@ -118,6 +118,9 @@ export const ERROR_TEXT: Record<string, string> = {
   deuda_pendiente: 'Tiene cuotas impagas de temporadas anteriores',
   temporada_invalida: 'Temporada no encontrada',
   sin_monto: 'La categoría no tiene monto de cuota configurado',
+  monto_excede: 'El monto es mayor a lo que se debe',
+  sin_meses_pendientes: 'No hay cuotas pendientes de pago',
+  mes_con_abono: 'Ese mes tiene un abono: anula el pago antes de marcarlo sin cobro',
 };
 export const errorText = (code: string) => ERROR_TEXT[code] ?? 'Ocurrió un error, intenta de nuevo';
 /** Como errorText, pero agrega el detalle que trae la respuesta (p. ej. el monto adeudado). */

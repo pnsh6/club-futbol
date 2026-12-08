@@ -7,7 +7,7 @@ import { formatRut } from '../../shared/rut';
 import type { PlayerDetail, PlayerStatus } from '../../shared/types';
 import { api, errorText, ApiFailure } from '../api';
 import { DocumentsPanel } from '../components/DocumentsPanel';
-import { EditIcon, InstagramIcon, StatusIcon } from '../components/Icons';
+import { EditIcon, InstagramIcon, PhoneIcon, StatusIcon, WhatsAppIcon } from '../components/Icons';
 import { instagramUrl } from '../../shared/instagram';
 import { PitchView } from '../components/PitchView';
 import { FEE_LABEL, FOOT_LABEL, HEALTH_LABEL, LEAVE_LABEL, STATUS_LABEL, formatDate } from '../labels';
@@ -23,7 +23,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-const TABS = ['Resumen', 'Salud', 'Documentos', 'Historial'] as const;
+const TABS = ['Resumen', 'Documentos', 'Historial'] as const;
 type Tab = (typeof TABS)[number];
 
 function StatusForm({ detail, onDone }: { detail: PlayerDetail; onDone: () => void }) {
@@ -85,10 +85,11 @@ export default function Ficha() {
   const docAlerts = d.documents.filter((x) => x.expiry === 'vencido' || x.expiry === 'por_vencer').length;
   const principal = d.enrollments.current.find((e) => e.role === 'principal');
   const subtitle = [
+    principal && `${principal.categoryName}${principal.shirtNumber !== null ? ` #${principal.shirtNumber}` : ''}`,
     p.primaryPosition && posName(p.primaryPosition),
     `${p.age} años`,
-    principal && `${principal.categoryName}${principal.shirtNumber !== null ? ` · #${principal.shirtNumber}` : ''}`,
   ].filter(Boolean).join(' · ');
+  const showGuardians = p.age < 18 && d.guardians.length > 0;
 
   return (
     <article className="ficha">
@@ -96,7 +97,7 @@ export default function Ficha() {
         {p.photoUrl ? <img className="photo" src={p.photoUrl} alt={`Foto de ${p.firstNames}`} /> : <span className="photo placeholder" aria-hidden="true">{p.firstNames[0]}</span>}
         <div className="ficha-id">
           <h1>{p.firstNames} {p.lastNames}</h1>
-          <p className="muted small">{subtitle}</p>
+          <p className="ficha-sub">{subtitle}</p>
           <p className="muted small">RUT {formatRut(p.rut)}</p>
         </div>
         <div className="ficha-tools">
@@ -108,6 +109,13 @@ export default function Ficha() {
           <span className={`chip fee-${d.fee.status}`}>Cuotas: {FEE_LABEL[d.fee.status]}{d.fee.amountDue ? ` · debe $${d.fee.amountDue.toLocaleString('es-CL')}` : ''}</span>
           <span className="chip">{d.seniority.text}</span>
         </div>
+        {(p.phone || p.instagram) && (
+          <nav className="ficha-actions" aria-label="Contactar">
+            {p.phone && <a className="action" href={`tel:${p.phone}`}><PhoneIcon /><span>Llamar</span></a>}
+            {p.phone && <a className="action" href={`https://wa.me/${p.phone.replace('+', '')}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a>}
+            {p.instagram && <a className="action" href={instagramUrl(p.instagram)} target="_blank" rel="noopener noreferrer" aria-label={`Instagram @${p.instagram}`}><InstagramIcon /><span>Instagram</span></a>}
+          </nav>
+        )}
       </header>
       {editingStatus && <StatusForm detail={d} onDone={() => { setEditingStatus(false); res.reload(); }} />}
 
@@ -122,37 +130,49 @@ export default function Ficha() {
       {tab === 'Resumen' && (
         <>
           <section className="panel">
-            <div className="two-col">
-              <PitchView positions={positions} marks={marksFrom(p.primaryPosition, p.secondaryPositions)} />
-              <div>
-                <h2>Categorías{d.enrollments.current[0] ? ` ${d.enrollments.current[0].seasonName}` : ''}</h2>
-                {d.enrollments.current.length === 0 ? <p className="muted">Sin categorías esta temporada.</p> : (
-                  <ul className="plain">
-                    {d.enrollments.current.map((e) => (
-                      <li key={e.categoryId}>{e.categoryName} <span className={`chip ${e.role}`}>{e.role === 'principal' ? 'Principal' : 'Adicional'}</span>{e.shirtNumber !== null && <span className="muted"> · #{e.shirtNumber}</span>}</li>
-                    ))}
-                  </ul>
-                )}
-                <dl>
-                  <Row label="Secundarias" value={p.secondaryPositions.map(posName).join(', ')} />
-                  <Row label="Pie hábil" value={p.dominantFoot && FOOT_LABEL[p.dominantFoot]} />
-                </dl>
-              </div>
-            </div>
-          </section>
-          <section className="panel">
-            <h2>Contacto</h2>
-            <dl>
-              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
-              <Row label="Instagram" value={p.instagram && <a className="ig-link" href={instagramUrl(p.instagram)} target="_blank" rel="noopener noreferrer"><InstagramIcon />@{p.instagram}</a>} />
-              <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
-              <Row label="Dirección" value={p.address} />
-              <Row label="Nacimiento" value={formatDate(p.birthDate)} />
-              <Row label="Profesión u oficio" value={p.profession} />
-              <Row label="Nacionalidad" value={p.nationality} />
+            <h2>En la cancha</h2>
+            {d.enrollments.current.length === 0 ? <p className="muted">Sin categorías esta temporada.</p> : (
+              <ul className="plain jerseys">
+                {d.enrollments.current.map((e) => (
+                  <li key={e.categoryId} className="jersey-row">
+                    <span className={`jersey ${e.role}`} aria-label={e.shirtNumber !== null ? `Camiseta ${e.shirtNumber}` : 'Sin número'}>{e.shirtNumber ?? '–'}</span>
+                    <span><strong>{e.categoryName}</strong><br /><span className="muted small">{e.role === 'principal' ? 'Categoría principal' : 'Adicional'} · temporada {e.seasonName}</span></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <PitchView positions={positions} marks={marksFrom(p.primaryPosition, p.secondaryPositions)} />
+            <dl className="facts">
+              <Row label="Pie hábil" value={p.dominantFoot && FOOT_LABEL[p.dominantFoot]} />
+              <Row label="Estatura y peso" value={[p.heightCm && `${p.heightCm} cm`, p.weightKg && `${p.weightKg} kg`].filter(Boolean).join(' · ')} />
             </dl>
           </section>
-          {d.guardians.length > 0 && (
+          <section className="panel">
+            <h2>Datos personales</h2>
+            <dl className="facts">
+              <Row label="Nacimiento" value={`${formatDate(p.birthDate)} (${p.age} años)`} />
+              <Row label="Profesión u oficio" value={p.profession} />
+              <Row label="Nacionalidad" value={p.nationality} />
+              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
+              <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
+              <Row label="Dirección" value={p.address} />
+            </dl>
+          </section>
+          <section className="panel">
+            <h2>Salud y emergencia</h2>
+            <dl className="facts">
+              <Row label="Previsión" value={p.healthProvider && `${HEALTH_LABEL[p.healthProvider]}${p.healthProviderName && p.healthProvider !== 'fonasa' ? ` (${p.healthProviderName})` : ''}`} />
+              <Row label="Seguro" value={p.hasInsurance ? 'Sí tiene' : 'No tiene'} />
+            </dl>
+            {p.emergencyName ? (
+              <div className="emergency">
+                <span><span className="muted small">Contacto de emergencia</span><br /><strong>{p.emergencyName}</strong>{p.emergencyRelation && <span className="muted"> · {p.emergencyRelation}</span>}
+                  {p.emergencyPhone && <><br /><span className="muted small">{formatPhone(p.emergencyPhone)}</span></>}</span>
+                {p.emergencyPhone && <a className="btn icon" href={`tel:${p.emergencyPhone}`} aria-label={`Llamar a ${p.emergencyName}`}><PhoneIcon /></a>}
+              </div>
+            ) : <p className="muted small">Sin contacto de emergencia · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></p>}
+          </section>
+          {showGuardians && (
             <section className="panel">
               <h2>Apoderados</h2>
               <ul className="plain">
@@ -162,28 +182,11 @@ export default function Ficha() {
               </ul>
             </section>
           )}
-        </>
-      )}
-
-      {tab === 'Salud' && (
-        <>
-          <section className="panel">
-            <h2>Físico y salud</h2>
-            <dl>
-              <Row label="Estatura" value={p.heightCm && `${p.heightCm} cm`} />
-              <Row label="Peso" value={p.weightKg && `${p.weightKg} kg`} />
-              <Row label="Previsión" value={p.healthProvider && `${HEALTH_LABEL[p.healthProvider]}${p.healthProviderName && p.healthProvider !== 'fonasa' ? ` (${p.healthProviderName})` : ''}`} />
-              <Row label="Seguro" value={p.hasInsurance ? 'Sí' : 'No tiene'} />
-              <Row label="Emergencia" value={p.emergencyName && <>{p.emergencyName}{p.emergencyRelation ? ` (${p.emergencyRelation})` : ''}{p.emergencyPhone && <> · <a href={`tel:${p.emergencyPhone}`}>{formatPhone(p.emergencyPhone)}</a></>}</>} />
-            </dl>
-          </section>
-          <section className="panel">
-            <h2>Consentimiento</h2>
-            <dl>
-              <Row label="Uso de imagen" value={p.consentImage ? 'Autorizado' : 'No autorizado'} />
-              <Row label="Firmado por" value={p.consentSignedBy && `${p.consentSignedBy}${p.consentDate ? `, ${formatDate(p.consentDate)}` : ''}`} />
-            </dl>
-          </section>
+          <p className={`consent${p.consentImage ? ' ok' : ''}`}>
+            {p.consentImage
+              ? <>Uso de imagen autorizado{p.consentSignedBy ? ` · firmado por ${p.consentSignedBy}` : ''}{p.consentDate ? ` el ${formatDate(p.consentDate)}` : ''}</>
+              : <>Uso de imagen sin autorizar · <Link to={`/jugadores/${p.id}/editar`}>Registrar</Link></>}
+          </p>
         </>
       )}
 

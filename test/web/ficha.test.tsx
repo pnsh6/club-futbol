@@ -31,12 +31,17 @@ it('muestra antigüedad, cuotas, posiciones y oculta apoderados si no hay', asyn
   expect(screen.getByRole('img', { name: 'Extremo izquierdo: 2' })).toBeInTheDocument();
   expect(screen.getByText(/12\.345\.678-5/)).toBeInTheDocument();
   expect(screen.getByText('Profesor')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Llamar' })).toHaveAttribute('href', 'tel:+569');
+  expect(screen.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/569');
+  expect(screen.queryByRole('tab', { name: 'Salud' })).not.toBeInTheDocument();
+  expect(screen.getByText('María')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /@juan\.perez/ })).toHaveAttribute('href', 'https://www.instagram.com/juan.perez/');
 });
 
-it('muestra apoderados cuando hay', async () => {
+it('muestra apoderados solo si es menor de 18', async () => {
+  const minor = detail();
   mockApi({
-    'GET /api/players/:id': detail({ guardians: [{ id: 'g', name: 'María Soto', rut: null, phone: '+569', email: null, relation: 'Madre', isPrimary: true }] }),
+    'GET /api/players/:id': detail({ player: { ...minor.player, age: 15, birthDate: '2011-04-10' }, guardians: [{ id: 'g', name: 'María Soto', rut: null, phone: '+569', email: null, relation: 'Madre', isPrimary: true }] }),
     'GET /api/positions': { items: POSITIONS },
   });
   renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
@@ -50,4 +55,14 @@ it('muestra el teléfono en contacto aunque no esté registrado', async () => {
   renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
   expect(await screen.findByText('Teléfono')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Agregar' })).toHaveAttribute('href', '/jugadores/p1/editar');
+});
+
+it('adulto con apoderados guardados no los muestra', async () => {
+  mockApi({
+    'GET /api/players/:id': detail({ guardians: [{ id: 'g', name: 'María Soto', rut: null, phone: '+569', email: null, relation: 'Madre', isPrimary: true }] }),
+    'GET /api/positions': { items: POSITIONS },
+  });
+  renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
+  expect(await screen.findByText('Datos personales')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Apoderados' })).not.toBeInTheDocument();
 });

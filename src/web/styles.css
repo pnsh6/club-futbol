@@ -318,3 +318,9 @@ dl.facts .row dd { margin: 0; text-align: right; font-weight: 550; min-width: 0;
   .fee-calendar { grid-template-columns: 1fr 1fr; }
   .fee-calendar label:last-child { grid-column: span 2; }
 }
+
+.chip.month-pagado { background: rgba(52, 199, 120, 0.22); color: #0a5c37; }
+.chip.month-vencido { background: rgba(255, 90, 80, 0.2); color: var(--danger); }
+.chip.month-sin_cobro { background: rgba(120, 120, 120, 0.16); color: #555; }
+.cuotas .month-nav h1 { margin: 0; font-size: 1.25rem; }
+.cuotas label.check { display: flex; align-items: center; gap: 6px; align-self: end; padding-bottom: 8px; }

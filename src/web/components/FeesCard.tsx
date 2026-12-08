@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MONTH_SHORT } from '../../shared/fees';
-import type { PlayerSeasonFees } from '../../shared/types';
+import type { PlayerFees, PlayerSeasonFees } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
 import { METHOD_LABEL, MONTH_STATE_LABEL, clp, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
@@ -9,10 +9,19 @@ import PaymentSheet from './PaymentSheet';
 
 const debtOf = (s: PlayerSeasonFees) => (s.months ?? []).filter((m) => m.state === 'vencido').reduce((a, m) => a + m.amount, 0);
 
-/** Cuotas del jugador: meses de la temporada, deuda anterior, pagos y acciones. */
+/** Cuotas del jugador con su propia carga de datos. */
 export default function FeesCard({ playerId, today, onChanged }: { playerId: string; today: string; onChanged?: () => void }) {
   const res = useAsync(() => api.fees.playerFees(playerId), [playerId]);
   const [paying, setPaying] = useState(false);
+  return <FeesPanel playerId={playerId} today={today} res={res} paying={paying} setPaying={setPaying} onChanged={onChanged} />;
+}
+
+type FeesRes = { data: PlayerFees | null; error: unknown; reload: () => void };
+
+/** Cuotas del jugador: meses de la temporada, deuda anterior, pagos y acciones. Los datos y el formulario de pago los controla quien lo usa. */
+export function FeesPanel({ playerId, today, res, paying, setPaying, onChanged }: {
+  playerId: string; today: string; res: FeesRes; paying: boolean; setPaying: (v: boolean) => void; onChanged?: () => void;
+}) {
   const [picked, setPicked] = useState<{ seasonId: string; month: number } | null>(null);
   const [reason, setReason] = useState('');
   const [confirmId, setConfirmId] = useState<string | null>(null);

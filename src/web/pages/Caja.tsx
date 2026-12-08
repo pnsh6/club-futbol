@@ -299,8 +299,8 @@ export function GastoDetalle() {
           ? <button type="button" className="btn" onClick={() => run(() => api.caja.endExpense(e.id, null))}>Reanudar</button>
           : <button type="button" className="btn" onClick={() => run(() => api.caja.endExpense(e.id, endOfMonth(today) < e.firstDue ? e.firstDue : endOfMonth(today)))}>Terminar desde el próximo {word}</button>)}
         {confirm === 'delete'
-          ? <><button type="button" className="link danger" onClick={() => run(async () => { await api.caja.deleteExpense(e.id); nav('/finanzas/caja'); })}>Sí, borrar el gasto</button><button type="button" className="link" onClick={() => setConfirm(null)}>No</button></>
-          : <button type="button" className="link danger" onClick={() => setConfirm('delete')}>Borrar gasto</button>}
+          ? <><button type="button" className="btn danger" onClick={() => run(async () => { await api.caja.deleteExpense(e.id); nav('/finanzas/caja'); })}>Sí, borrar el gasto</button><button type="button" className="btn" onClick={() => setConfirm(null)}>No</button></>
+          : <button type="button" className="btn danger" onClick={() => setConfirm('delete')}>Borrar gasto</button>}
       </div>
     </section>
   );

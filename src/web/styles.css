@@ -387,3 +387,18 @@ button.action { font-family: inherit; cursor: pointer; }
 .caja-inline input { flex: 1; min-width: 0; }
 .caja-foot { justify-content: space-between; align-items: center; margin-top: 4px; }
 .caja .pay-sheet { margin-top: 12px; }
+
+/* Botones iguales en toda la app: mismo alto, forma, letra y sombra (pedido de Fran). */
+.btn, .action { min-height: 44px; border-radius: 999px; font-size: .85rem; font-weight: 600; color: var(--green-strong); }
+.btn.primary, .action.primary { color: #fff; background: linear-gradient(180deg, rgba(160, 40, 58, 0.94), rgba(105, 18, 32, 0.94)); border-color: rgba(255, 255, 255, .45);
+  box-shadow: 0 4px 14px rgba(107, 18, 32, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+@media (max-width: 480px) { .actions > .btn:not(.icon) { flex: 1 1 0; } }
+input[type="file"]::file-selector-button { min-height: 36px; margin-right: 10px; padding: 0 14px; border: 1px solid var(--glass-border); border-radius: 999px;
+  background: rgba(255, 255, 255, .85); color: var(--green-strong); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.caja-form .row2 > label.check { align-self: end; min-height: 44px; margin-bottom: 10px; }
+.btn.danger { color: var(--danger); }
+
+/* Estilo único de botón (Fran): todos claros con letra granate, sin variantes de color. */
+.btn, .btn.primary, .btn.danger, .action, .action.primary {
+  color: var(--green-strong); background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+}

@@ -124,7 +124,7 @@ export function FeesPanel({ playerId, today, res, paying, setPaying, onChanged }
         <PaymentSheet playerId={playerId} seasons={f.seasons} today={today} onCancel={() => setPaying(false)} onDone={() => act(async () => {})} />
       ) : (
         <div className="actions">
-          <button type="button" className="link" aria-expanded={overrideOpen} onClick={() => { setOverrideOpen((v) => !v); setOv({ amount: current.override ? String(current.override.monthlyAmount) : '', reason: current.override?.reason ?? '' }); }}>Monto diferenciado</button>
+          <button type="button" className="btn" aria-expanded={overrideOpen} onClick={() => { setOverrideOpen((v) => !v); setOv({ amount: current.override ? String(current.override.monthlyAmount) : '', reason: current.override?.reason ?? '' }); }}>Monto diferenciado</button>
           {canPay && <button type="button" className="btn primary" onClick={() => setPaying(true)}>Registrar pago</button>}
         </div>
       )}

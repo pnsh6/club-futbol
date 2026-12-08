@@ -30,3 +30,12 @@ export const PhoneIcon = () => (
 export const WhatsAppIcon = () => (
   <svg {...base} width={18} height={18}><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20Z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2L9 9.5Z" /></svg>
 );
+export const IdCardIcon = () => (
+  <svg {...base} width={20} height={20}><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="12" cy="10" r="2.5" /><path d="M8 16c1-1.5 2.4-2 4-2s3 .5 4 2" /></svg>
+);
+export const MoneyIcon = () => (
+  <svg {...base} width={18} height={18}><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 9v.01M18 15v.01" /></svg>
+);
+export const BellIcon = () => (
+  <svg {...base} width={18} height={18}><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+);

@@ -3,11 +3,12 @@ import { Link, useParams } from 'react-router';
 import { todayInChile } from '../../shared/dates';
 import { marksFrom } from '../../shared/positions';
 import { formatPhone } from '../../shared/phone';
-import { formatRut } from '../../shared/rut';
 import type { PlayerDetail, PlayerStatus } from '../../shared/types';
 import { api, errorText, ApiFailure } from '../api';
 import { DocumentsPanel } from '../components/DocumentsPanel';
 import FeeSummary from '../components/FeeSummary';
+import PlayerHeader from '../components/PlayerHeader';
+import { whatsappUrl } from '../../shared/reminder';
 import { EditIcon, InstagramIcon, PhoneIcon, StatusIcon, WhatsAppIcon } from '../components/Icons';
 import { instagramUrl } from '../../shared/instagram';
 import { PitchView } from '../components/PitchView';
@@ -82,42 +83,31 @@ export default function Ficha() {
   if (!res.data) return <p className="muted">Cargando…</p>;
   const [d, { items: positions }] = res.data;
   const p = d.player;
-  const posName = (code: string) => positions.find((x) => x.code === code)?.name ?? code;
   const docAlerts = d.documents.filter((x) => x.expiry === 'vencido' || x.expiry === 'por_vencer').length;
-  const principal = d.enrollments.current.find((e) => e.role === 'principal');
-  const subtitle = [
-    principal && `${principal.categoryName}${principal.shirtNumber !== null ? ` #${principal.shirtNumber}` : ''}`,
-    p.primaryPosition && posName(p.primaryPosition),
-    `${p.age} años`,
-  ].filter(Boolean).join(' · ');
   const showGuardians = p.age < 18 && d.guardians.length > 0;
 
   return (
     <article className="ficha">
-      <header className="panel ficha-head">
-        {p.photoUrl ? <img className="photo" src={p.photoUrl} alt={`Foto de ${p.firstNames}`} /> : <span className="photo placeholder" aria-hidden="true">{p.firstNames[0]}</span>}
-        <div className="ficha-id">
-          <h1>{p.firstNames} {p.lastNames}</h1>
-          <p className="ficha-sub">{subtitle}</p>
-          <p className="muted small">RUT {formatRut(p.rut)}</p>
-        </div>
-        <div className="ficha-tools">
+      <PlayerHeader
+        detail={d}
+        positions={positions}
+        tools={<>
           <button type="button" className={`btn icon${editingStatus ? ' on' : ''}`} aria-label="Cambiar estado" title="Cambiar estado" aria-expanded={editingStatus} onClick={() => setEditingStatus((v) => !v)}><StatusIcon /></button>
           <Link className="btn icon primary" to={`/jugadores/${p.id}/editar`} aria-label="Editar" title="Editar"><EditIcon /></Link>
-        </div>
-        <div className="ficha-facts">
+        </>}
+        facts={<>
           <span className={`chip status-${p.status}`}>{STATUS_LABEL[p.status]}</span>
           <span className={`chip fee-${d.fee.status}`}>Cuotas: {FEE_LABEL[d.fee.status]}{d.fee.amountDue ? ` · debe $${d.fee.amountDue.toLocaleString('es-CL')}` : ''}</span>
           <span className="chip">{d.seniority.text}</span>
-        </div>
-        {(p.phone || p.instagram) && (
-          <nav className="ficha-actions" aria-label="Contactar">
-            {p.phone && <a className="action" href={`tel:${p.phone}`}><PhoneIcon /><span>Llamar</span></a>}
-            {p.phone && <a className="action" href={`https://wa.me/${p.phone.replace('+', '')}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a>}
-            {p.instagram && <a className="action" href={instagramUrl(p.instagram)} target="_blank" rel="noopener noreferrer" aria-label={`Instagram @${p.instagram}`}><InstagramIcon /><span>Instagram</span></a>}
-          </nav>
-        )}
-      </header>
+          {docAlerts > 0 && <span className="chip warning">{docAlerts === 1 ? '1 documento por revisar' : `${docAlerts} documentos por revisar`}</span>}
+        </>}
+        actionsLabel="Contactar"
+        actions={(p.phone || p.instagram) ? <>
+          {p.phone && <a className="action" href={`tel:${p.phone}`}><PhoneIcon /><span>Llamar</span></a>}
+          {p.phone && <a className="action" href={whatsappUrl(p.phone)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a>}
+          {p.instagram && <a className="action" href={instagramUrl(p.instagram)} target="_blank" rel="noopener noreferrer" aria-label={`Instagram @${p.instagram}`}><InstagramIcon /><span>Instagram</span></a>}
+        </> : undefined}
+      />
       {editingStatus && <StatusForm detail={d} onDone={() => { setEditingStatus(false); res.reload(); }} />}
 
       <div className="segmented tabs" role="tablist" aria-label="Secciones de la ficha">

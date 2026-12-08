@@ -341,3 +341,7 @@ dl.facts .row dd { margin: 0; text-align: right; font-weight: 550; min-width: 0;
 .allocation li { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; }
 .fee-counts { display: grid; gap: 2px; margin: 0; }
 .fee-rows .chip { white-space: nowrap; flex: none; }
+
+/* Botón principal de la cabecera del jugador (p. ej. "Pago" en Finanzas). */
+button.action { font-family: inherit; cursor: pointer; }
+.action.primary { color: #fff; background: linear-gradient(180deg, rgba(160, 40, 58, 0.94), rgba(105, 18, 32, 0.94)); border-color: rgba(255, 255, 255, .45); }

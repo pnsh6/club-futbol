@@ -3,10 +3,25 @@ import { seniorityMonths } from '../../shared/dates';
 import { checkEligibility, seasonYear, type CategoryRule, type Eligibility } from '../../shared/eligibility';
 import { enrollmentsSchema } from '../../shared/schemas';
 import type { EnrollmentView, PlayerDetail } from '../../shared/types';
+import { loadPlayerFees } from '../db/fees';
 import { ApiError, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
 
 export const enrollments = new Hono<AppEnv>();
+
+/** Quien debe cuotas de temporadas anteriores no puede entrar a una temporada nueva. */
+async function assertNoPriorDebt(db: D1Database, playerId: string, seasonId: string, year: number | null, today: string) {
+  if (year === null) return;
+  const already = await db.prepare('SELECT 1 FROM enrollments WHERE player_id=? AND season_id=? LIMIT 1').bind(playerId, seasonId).first();
+  if (already) return;
+  const data = (await loadPlayerFees(db, [playerId], today)).get(playerId);
+  const amount = (data?.seasons ?? [])
+    .filter((s) => s.year < year)
+    .flatMap((s) => s.months ?? [])
+    .filter((m) => m.state === 'vencido')
+    .reduce((a, m) => a + m.amount, 0);
+  if (amount > 0) throw new ApiError(409, 'deuda_pendiente', 'items', { amount });
+}
 
 type Usage = { total: number; exceptions: number; seniority: number };
 
@@ -68,6 +83,7 @@ enrollments.put('/players/:id/enrollments', async (c) => {
   if (!player) throw new ApiError(404, 'no_encontrado');
   const season = await db.prepare('SELECT name FROM seasons WHERE id=?').bind(b.seasonId).first<{ name: string }>();
   if (!season) throw new ApiError(400, 'temporada_invalida', 'seasonId');
+  if (b.items.length) await assertNoPriorDebt(db, id, b.seasonId, seasonYear(season.name), c.var.today);
   if (b.items.length && b.items.filter((i) => i.role === 'principal').length !== 1) throw new ApiError(400, 'una_principal', 'items');
   const ids = b.items.map((i) => i.categoryId);
   if (new Set(ids).size !== ids.length) throw new ApiError(400, 'categoria_repetida', 'items');

@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { DEFAULT_FEE_SETTINGS, chargeableMonths, type FeeSettings } from '../../shared/fees';
 import { feeConfigSchema, feeOverrideSchema, paymentSchema, waiverSchema } from '../../shared/schemas';
-import type { FeeConfig, PaymentView, PlayerFees } from '../../shared/types';
+import type { FeeConfig, FeeMonthRow, FeeMonthView, PaymentView, PlayerFees } from '../../shared/types';
 import { loadPlayerFees } from '../db/fees';
 import { ApiError, isUniqueViolation, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
@@ -175,4 +175,51 @@ fees.delete('/players/:id/waivers', async (c) => {
   await c.env.DB.prepare('DELETE FROM fee_waivers WHERE player_id=? AND season_id=? AND month=?')
     .bind(c.req.param('id'), c.req.query('seasonId') ?? '', Number(c.req.query('month'))).run();
   return c.body(null, 204);
+});
+
+fees.get('/fees/month', async (c) => {
+  const db = c.env.DB;
+  const season = await requireSeason(db, c.req.query('seasonId') ?? '');
+  const month = Number(c.req.query('month'));
+  if (!Number.isInteger(month) || month < 1 || month > 12) throw new ApiError(400, 'datos_invalidos', 'month');
+  const categoryId = c.req.query('categoryId') || null;
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.first_names, p.last_names,
+         (SELECT cat.name FROM enrollments pe JOIN categories cat ON cat.id = pe.category_id
+           WHERE pe.player_id = p.id AND pe.season_id = ?1 ORDER BY pe.role = 'principal' DESC LIMIT 1) AS category_name
+       FROM players p
+       WHERE EXISTS (SELECT 1 FROM enrollments e WHERE e.player_id = p.id AND e.season_id = ?1 AND (?2 IS NULL OR e.category_id = ?2))
+       ORDER BY p.last_names, p.first_names`,
+    )
+    .bind(season.id, categoryId)
+    .all<any>();
+  const data = await loadPlayerFees(db, results.map((r) => r.id), c.var.today);
+  const rows: FeeMonthRow[] = [];
+  for (const r of results) {
+    const m = data.get(r.id)?.seasons.find((s) => s.seasonId === season.id)?.months?.find((x) => x.month === month);
+    if (m) rows.push({ playerId: r.id, fullName: `${r.first_names} ${r.last_names}`, categoryName: r.category_name, state: m.state, amount: m.amount });
+  }
+  const ids = results.map((r) => r.id as string);
+  let collected = 0;
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const s = await db
+      .prepare(`SELECT COALESCE(SUM(amount), 0) AS t FROM payment_months WHERE season_id=? AND month=? AND player_id IN (${chunk.map(() => '?').join(',')})`)
+      .bind(season.id, month, ...chunk)
+      .first<{ t: number }>();
+    collected += s?.t ?? 0;
+  }
+  const body: FeeMonthView = {
+    seasonId: season.id,
+    month,
+    settings: await seasonSettings(db, season.id),
+    summary: {
+      collected,
+      pending: rows.filter((r) => r.state === 'pendiente' || r.state === 'vencido').reduce((a, r) => a + r.amount, 0),
+      waived: rows.filter((r) => r.state === 'sin_cobro').length,
+    },
+    rows,
+  };
+  return c.json(body);
 });

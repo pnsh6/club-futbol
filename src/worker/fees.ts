@@ -1,17 +1,17 @@
 import type { FeeStatus } from '../shared/types';
+import { loadPlayerFees } from './db/fees';
 import type { Env } from './index';
 
-/** Lo implementará el módulo de pagos. La ficha solo lee. */
+/** La ficha y el plantel leen el estado de cuotas a través de esta interfaz. */
 export interface FeeStatusProvider {
   getMany(playerIds: string[]): Promise<Map<string, FeeStatus>>;
 }
 
-export const nullFeeProvider: FeeStatusProvider = {
-  async getMany(ids) {
-    return new Map(ids.map((id) => [id, { status: 'sin_informacion' } as FeeStatus]));
-  },
-};
-
-export function getFeeProvider(_env: Env): FeeStatusProvider {
-  return nullFeeProvider;
+export function getFeeProvider(env: Env, today: string): FeeStatusProvider {
+  return {
+    async getMany(ids) {
+      const data = await loadPlayerFees(env.DB, ids, today);
+      return new Map(ids.map((id) => [id, data.get(id)?.status ?? { status: 'sin_informacion' }]));
+    },
+  };
 }

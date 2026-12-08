@@ -25,7 +25,7 @@ export type AppEnv = { Bindings: Env; Variables: { userEmail: string; today: str
 const app = new Hono<AppEnv>();
 
 app.onError((err, c) => {
-  if (err instanceof ApiError) return c.json({ error: err.code, field: err.field }, err.status as 400);
+  if (err instanceof ApiError) return c.json({ error: err.code, field: err.field, ...err.extra }, err.status as 400);
   console.error(err);
   return c.json({ error: 'error_interno' }, 500);
 });

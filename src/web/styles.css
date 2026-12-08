@@ -397,3 +397,8 @@ input[type="file"]::file-selector-button { min-height: 36px; margin-right: 10px;
   background: rgba(255, 255, 255, .85); color: var(--green-strong); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
 .caja-form .row2 > label.check { align-self: end; min-height: 44px; margin-bottom: 10px; }
 .btn.danger { color: var(--danger); }
+
+/* Estilo único de botón (Fran): todos claros con letra granate, sin variantes de color. */
+.btn, .btn.primary, .btn.danger, .action, .action.primary {
+  color: var(--green-strong); background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+}

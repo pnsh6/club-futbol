@@ -139,7 +139,7 @@ export default function JugadorForm() {
       dominantFoot: orNull(form.dominantFoot), heightCm: numOrNull(form.heightCm), weightKg: numOrNull(form.weightKg),
       healthProvider: orNull(form.healthProvider), healthProviderName: orNull(form.healthProviderName), bloodType: null,
       hasInsurance: !!form.hasInsurance, insuranceCompany: null, insurancePolicy: null, insuranceCoverage: null, insuranceValidUntil: null,
-      allergies: orNull(form.allergies), emergencyName: orNull(form.emergencyName), emergencyPhone: normalizePhone(form.emergencyPhone),
+      allergies: null, emergencyName: orNull(form.emergencyName), emergencyPhone: normalizePhone(form.emergencyPhone),
       emergencyRelation: orNull(form.emergencyRelation), consentHealth: false, consentImage: !!form.consentImage,
       consentDate: form.consentImage ? orNull(consentDate) : null, consentSignedBy: form.consentImage ? orNull(signedBy) : null,
       guardians: guardians.map((g) => ({ name: g.name, rut: orNull(g.rut), phone: normalizePhone(g.phone) ?? g.phone, email: orNull(g.email), relation: g.relation, isPrimary: g.isPrimary })),
@@ -231,7 +231,7 @@ export default function JugadorForm() {
         </div>
       </details>
 
-      <details className="form-section" open={has('heightCm', 'weightKg', 'healthProvider', 'hasInsurance', 'allergies', 'emergencyName')}>
+      <details className="form-section" open={has('heightCm', 'weightKg', 'healthProvider', 'hasInsurance', 'emergencyName')}>
         <summary><h2>Físico y salud</h2><span className="muted small">seguro, previsión, emergencia</span></summary>
         <div className="fields">
           <label>Estatura (cm)<input type="number" inputMode="numeric" value={form.heightCm} onChange={set('heightCm')} /></label>
@@ -244,7 +244,6 @@ export default function JugadorForm() {
           </label>
           {form.healthProvider && form.healthProvider !== 'fonasa' && <label>Nombre de Isapre u otra<input value={form.healthProviderName} onChange={set('healthProviderName')} /></label>}
           <label className="check full"><input type="checkbox" checked={!!form.hasInsurance} onChange={set('hasInsurance')} aria-label="Tiene seguro" /> Tiene seguro</label>
-          <label className="full">Alergias y condiciones<textarea value={form.allergies} onChange={set('allergies')} /></label>
           <label>Contacto de emergencia<input value={form.emergencyName} onChange={set('emergencyName')} /></label>
           <label>Teléfono de emergencia<input type="tel" inputMode="tel" value={form.emergencyPhone} onChange={setPhone('emergencyPhone')} placeholder="+56 9 12345678" />{err('emergencyPhone')}</label>
           <label>Parentesco<input value={form.emergencyRelation} onChange={set('emergencyRelation')} /></label>

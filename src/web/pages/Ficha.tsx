@@ -173,7 +173,6 @@ export default function Ficha() {
               <Row label="Estatura" value={p.heightCm && `${p.heightCm} cm`} />
               <Row label="Peso" value={p.weightKg && `${p.weightKg} kg`} />
               <Row label="Previsión" value={p.healthProvider && `${HEALTH_LABEL[p.healthProvider]}${p.healthProviderName && p.healthProvider !== 'fonasa' ? ` (${p.healthProviderName})` : ''}`} />
-              <Row label="Alergias y condiciones" value={p.allergies} />
               <Row label="Seguro" value={p.hasInsurance ? 'Sí' : 'No tiene'} />
               <Row label="Emergencia" value={p.emergencyName && <>{p.emergencyName}{p.emergencyRelation ? ` (${p.emergencyRelation})` : ''}{p.emergencyPhone && <> · <a href={`tel:${p.emergencyPhone}`}>{formatPhone(p.emergencyPhone)}</a></>}</>} />
             </dl>

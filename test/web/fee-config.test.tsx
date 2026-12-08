@@ -20,7 +20,7 @@ it('configura calendario y montos de la temporada', async () => {
   expect(await screen.findByLabelText('Desde')).toHaveValue('3');
   expect(screen.getByLabelText('Hasta')).toHaveValue('12');
   expect(screen.getByLabelText('Plazo hasta el día')).toHaveValue(5);
-  expect(screen.getByLabelText('Senior')).toHaveValue('15000');
+  expect(screen.getByLabelText('Senior')).toHaveValue('15.000');
   expect(screen.getByLabelText('Junior')).toHaveValue('');
   fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '4' } });
   await userEvent.type(screen.getByLabelText('Junior'), '8000');

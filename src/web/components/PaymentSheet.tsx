@@ -3,6 +3,7 @@ import { MONTH_SHORT, allocate, openMonths, type OpenMonth } from '../../shared/
 import type { PaymentMethod, PlayerSeasonFees } from '../../shared/types';
 import { ApiFailure, api, failureText } from '../api';
 import { METHOD_LABEL, clp } from '../labels';
+import MoneyInput from './MoneyInput';
 
 const openOf = (s: PlayerSeasonFees) => openMonths([s]);
 const overdueOf = (s: PlayerSeasonFees) => (s.months ?? []).filter((m) => m.state === 'vencido').map((m) => m.month);
@@ -79,9 +80,7 @@ export default function PaymentSheet({ playerId, seasons, today, onDone, onCance
       <h3>Registrar pago</h3>
       {error && <p className="error" role="alert">{error}</p>}
       <label>Monto
-        <span className="money-input"><span aria-hidden="true">$</span>
-          <input inputMode="numeric" aria-label="Monto" value={amount} onChange={(e) => setAmountEdit(e.target.value.replace(/\D/g, ''))} />
-        </span>
+        <MoneyInput label="Monto" value={amount} onChange={setAmountEdit} />
       </label>
 
       {mode === 'auto' ? (

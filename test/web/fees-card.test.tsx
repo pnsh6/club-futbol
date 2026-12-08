@@ -42,7 +42,7 @@ it('registra un pago por monto y lo reparte desde el mes más antiguo, con abono
   });
   render(<FeesCard playerId="p1" today="2026-06-10" />);
   await userEvent.click(await screen.findByRole('button', { name: 'Registrar pago' }));
-  expect(screen.getByLabelText('Monto')).toHaveValue('42000');
+  expect(screen.getByLabelText('Monto')).toHaveValue('42.000');
   let applied = screen.getByRole('list', { name: 'Se aplica a' });
   expect(within(applied).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Nov 2025$12.000', 'May$15.000', 'Jun$15.000']);
   await userEvent.clear(screen.getByLabelText('Monto'));
@@ -80,9 +80,9 @@ it('también permite elegir los meses', async () => {
   const sheet = screen.getByRole('group', { name: 'Meses a pagar' });
   expect(within(sheet).getByRole('checkbox', { name: 'May' })).toBeChecked();
   expect(within(sheet).queryByRole('checkbox', { name: 'Mar' })).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Monto')).toHaveValue('30000');
+  expect(screen.getByLabelText('Monto')).toHaveValue('30.000');
   await userEvent.click(screen.getByRole('button', { name: 'Todo el año' }));
-  expect(screen.getByLabelText('Monto')).toHaveValue('120000');
+  expect(screen.getByLabelText('Monto')).toHaveValue('120.000');
   await userEvent.click(screen.getByRole('button', { name: 'Guardar pago' }));
   await waitFor(() => expect(sent).not.toBeNull());
   expect(sent).toEqual({ seasonId: 's26', months: [5, 6, 7, 8, 9, 10, 11, 12], paidOn: '2026-06-10', amount: 120000, method: 'transferencia', note: null });
@@ -181,4 +181,13 @@ it('permite marcar sin cobro un mes de una temporada anterior', async () => {
   await userEvent.type(screen.getByLabelText('Motivo'), 'acuerdo');
   await userEvent.click(screen.getByRole('button', { name: 'Marcar sin cobro' }));
   await waitFor(() => expect(sent).toBe('{"seasonId":"s25","month":11,"reason":"acuerdo"}'));
+});
+
+it('los montos se escriben con separador de miles', async () => {
+  mockApi({ 'GET /api/players/:id/fees': fees() });
+  render(<FeesCard playerId="p1" today="2026-06-10" />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Registrar pago' }));
+  await userEvent.clear(screen.getByLabelText('Monto'));
+  await userEvent.type(screen.getByLabelText('Monto'), '1234567');
+  expect(screen.getByLabelText('Monto')).toHaveValue('1.234.567');
 });

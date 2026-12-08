@@ -4,6 +4,7 @@ import type { PlayerSeasonFees } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
 import { METHOD_LABEL, MONTH_STATE_LABEL, clp, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
+import MoneyInput from './MoneyInput';
 import PaymentSheet from './PaymentSheet';
 
 const debtOf = (s: PlayerSeasonFees) => (s.months ?? []).filter((m) => m.state === 'vencido').reduce((a, m) => a + m.amount, 0);
@@ -122,7 +123,7 @@ export default function FeesCard({ playerId, today, onChanged }: { playerId: str
       {overrideOpen && (
         <form className="pay-sheet" onSubmit={(e) => { e.preventDefault(); if (ov.amount) act(() => api.fees.setOverride(playerId, { seasonId: current.seasonId, monthlyAmount: Number(ov.amount), reason: ov.reason.trim() || null })); }}>
           <div className="row2">
-            <label>Monto mensual<span className="money-input"><span aria-hidden="true">$</span><input inputMode="numeric" aria-label="Monto mensual" value={ov.amount} onChange={(e) => setOv({ ...ov, amount: e.target.value.replace(/\D/g, '') })} /></span></label>
+            <label>Monto mensual<MoneyInput label="Monto mensual" value={ov.amount} onChange={(v) => setOv({ ...ov, amount: v })} /></label>
             <label>Motivo<input aria-label="Motivo del monto" value={ov.reason} onChange={(e) => setOv({ ...ov, reason: e.target.value })} placeholder="Hermanos, beca…" /></label>
           </div>
           <div className="actions">

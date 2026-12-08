@@ -75,7 +75,7 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
             {rows.map((r) => (
               <li key={r.playerId}>
                 <Link to={`/finanzas/jugadores/${r.playerId}`}>
-                  <strong>{r.fullName}</strong>
+                  <strong title={r.fullName}>{r.shortName}</strong>
                   <span className="muted small">{r.categoryName} · {clp(r.amount)}</span>
                 </Link>
                 <span className={`chip month-${r.state}`}>{MONTH_STATE_LABEL[r.state]}{r.paid > 0 && r.state !== 'pagado' ? ` · abono ${clp(r.paid)}` : ''}</span>

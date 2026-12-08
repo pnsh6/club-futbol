@@ -6,9 +6,9 @@ import { mockApi, renderAt } from './mock-api';
 
 const settings = { startMonth: 3, endMonth: 12, dueDay: 5 };
 const rows = [
-  { playerId: 'a', fullName: 'Carlos Aldía', categoryName: 'Senior', state: 'pagado', amount: 15000 },
-  { playerId: 'b', fullName: 'Beto Atrasado', categoryName: 'Senior', state: 'vencido', amount: 15000 },
-  { playerId: 'c', fullName: 'Luis Lesionado', categoryName: 'Junior', state: 'sin_cobro', amount: 8000 },
+  { playerId: 'a', fullName: 'Carlos Aldía', shortName: 'Carlos Aldía', categoryName: 'Senior', state: 'pagado', amount: 15000 },
+  { playerId: 'b', fullName: 'Beto Atrasado', shortName: 'Beto Atrasado', categoryName: 'Senior', state: 'vencido', amount: 15000 },
+  { playerId: 'c', fullName: 'Luis Lesionado', shortName: 'Luis Lesionado', categoryName: 'Junior', state: 'sin_cobro', amount: 8000 },
 ];
 
 it('muestra el mes actual, el resumen, filtra y cambia de mes', async () => {

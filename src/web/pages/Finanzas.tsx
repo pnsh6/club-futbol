@@ -41,7 +41,7 @@ export function FinanzasJugadores() {
               return (
                 <li key={p.id}>
                   <Link to={`/finanzas/jugadores/${p.id}`}>
-                    <strong>{p.fullName}</strong>
+                    <strong title={p.fullName}>{p.shortName}</strong>
                     <span className="muted small">{principal?.name ?? 'Sin categoría'}{p.status === 'baja' ? ' · Dado de baja' : ''}</span>
                   </Link>
                   {p.fee.status === 'atrasado' ? <span className="chip danger">Debe {clp(p.fee.amountDue ?? 0)}</span>

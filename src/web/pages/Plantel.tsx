@@ -97,7 +97,7 @@ export default function Plantel() {
               <Link to={`/jugadores/${p.id}`} className="card">
                 {p.photoUrl ? <img className="avatar" src={p.photoUrl} alt="" /> : <span className="avatar placeholder" aria-hidden="true">{p.fullName[0]}</span>}
                 <span className="card-body">
-                  <strong>{p.fullName}</strong>
+                  <strong title={p.fullName}>{p.shortName}</strong>
                   <span className="muted small">{[posName(p.primaryPosition), `${p.age} años`, principal && `${principal.name}${extra ? ` +${extra}` : ''}`].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span className="card-flags">

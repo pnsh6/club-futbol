@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { formatRut } from '../../shared/rut';
 import type { PlayerDetail, Position } from '../../shared/types';
+import { shortName } from '../../shared/names';
 
 /** Subtítulo común: categoría principal con número, posición y edad. */
 export function playerSubtitle(d: PlayerDetail, positions: Position[]): string {
@@ -31,7 +32,7 @@ export default function PlayerHeader({ detail, positions, tools, facts, actions,
     <header className="panel ficha-head">
       {p.photoUrl ? <img className="photo" src={p.photoUrl} alt={`Foto de ${p.firstNames}`} /> : <span className="photo placeholder" aria-hidden="true">{p.firstNames?.[0]}</span>}
       <div className="ficha-id">
-        <h1>{p.firstNames} {p.lastNames}</h1>
+        <h1 className="one-line" title={`${p.firstNames} ${p.lastNames}`}>{shortName(p.firstNames, p.lastNames)}</h1>
         <p className="ficha-sub">{playerSubtitle(detail, positions)}</p>
         {p.rut && <p className="muted small">RUT {formatRut(p.rut)}</p>}
       </div>

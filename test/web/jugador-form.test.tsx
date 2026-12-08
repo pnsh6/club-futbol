@@ -47,6 +47,7 @@ describe('formulario de jugador', () => {
     renderAt('/jugadores/nuevo', '/jugadores/nuevo', <JugadorForm />);
     await screen.findByLabelText('RUT *');
     expect(screen.queryByLabelText('Grupo sanguíneo')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Alergias y condiciones')).not.toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Tiene seguro'));
     expect(screen.queryByLabelText('Compañía de seguro')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('N° de póliza')).not.toBeInTheDocument();

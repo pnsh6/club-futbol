@@ -105,3 +105,35 @@ export const enrollmentsSchema = z.object({
     }),
   ),
 });
+
+const amount = z.number().int().min(0).max(10_000_000);
+const month = z.number().int().min(1).max(12);
+
+export const feeConfigSchema = z.object({
+  seasonId: z.string().min(1),
+  settings: z
+    .object({ startMonth: month, endMonth: month, dueDay: z.number().int().min(1).max(28) })
+    .refine((s) => s.startMonth <= s.endMonth, { message: 'meses_invalidos', path: ['endMonth'] }),
+  rates: z.array(z.object({ categoryId: z.string().min(1), monthlyAmount: amount.nullable() })).max(100),
+});
+
+export const feeOverrideSchema = z.object({
+  seasonId: z.string().min(1),
+  monthlyAmount: amount,
+  reason: opt,
+});
+
+export const paymentSchema = z.object({
+  seasonId: z.string().min(1),
+  months: z.array(month).min(1).max(12).refine((m) => new Set(m).size === m.length, 'meses_repetidos'),
+  paidOn: date,
+  amount,
+  method: z.enum(['transferencia', 'efectivo', 'otro']),
+  note: opt,
+});
+
+export const waiverSchema = z.object({
+  seasonId: z.string().min(1),
+  month,
+  reason: z.string().trim().min(1).max(200),
+});

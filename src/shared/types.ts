@@ -110,3 +110,27 @@ export type ImportRow = {
   sourceRow?: number;
 };
 export type ImportResult = { ok: boolean; errors: { row: number; field: string; error: string }[]; created: number };
+
+export type FeeConfig = {
+  seasonId: string;
+  settings: import('./fees').FeeSettings;
+  rates: { categoryId: string; categoryName: string; monthlyAmount: number | null }[];
+};
+export type PaymentMethod = 'transferencia' | 'efectivo' | 'otro';
+export type PaymentView = {
+  id: string; seasonId: string; seasonName: string; paidOn: string; amount: number; method: PaymentMethod;
+  note: string | null; months: number[]; source: 'manual' | 'en_linea';
+};
+export type PlayerSeasonFees = {
+  seasonId: string; seasonName: string; year: number; settings: import('./fees').FeeSettings;
+  monthlyAmount: number | null;
+  override: { monthlyAmount: number; reason: string | null } | null;
+  months: import('./fees').MonthView[] | null;
+};
+export type PlayerFees = { status: FeeStatus; seasons: PlayerSeasonFees[]; payments: PaymentView[] };
+export type FeeMonthRow = { playerId: string; fullName: string; categoryName: string; state: import('./fees').MonthState; amount: number };
+export type FeeMonthView = {
+  seasonId: string; month: number; settings: import('./fees').FeeSettings;
+  summary: { collected: number; pending: number; waived: number };
+  rows: FeeMonthRow[];
+};

@@ -1,6 +1,7 @@
 import type {
   Category, FeeConfig, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
 } from '../shared/types';
+import type { CashSummary, ExpenseCategory, ExpenseKind, ExpenseView, IncomeKind } from '../shared/caja';
 
 export class ApiFailure extends Error {
   constructor(public status: number, public code: string, public field?: string, public data?: any) {
@@ -20,6 +21,8 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'error', data.field, data);
   return data as T;
 }
+
+const fileForm = (file: File) => { const f = new FormData(); f.set('file', file); return f; };
 
 export type ListFilters = { q?: string; categoryId?: string; seasonId?: string; status?: string; fee?: string; docs?: string };
 
@@ -88,6 +91,26 @@ export const api = {
     month: (seasonId: string, month: number, categoryId?: string) =>
       call<FeeMonthView>('GET', `/api/fees/month${qs({ seasonId, month: String(month), categoryId })}`),
   },
+  caja: {
+    summary: (month?: string) => call<CashSummary>('GET', `/api/caja/summary${qs({ month })}`),
+    createExpense: (body: { description: string; categoryId: string; kind: ExpenseKind; amount: number; installments?: number; firstDue: string; paidOn?: string | null; note?: string | null }) =>
+      call<{ id: string }>('POST', '/api/caja/expenses', body),
+    expense: (id: string) => call<ExpenseView>('GET', `/api/caja/expenses/${id}`),
+    deleteExpense: (id: string) => call<{ ok: true }>('DELETE', `/api/caja/expenses/${id}`),
+    endExpense: (id: string, endedOn: string | null) => call<ExpenseView>('PUT', `/api/caja/expenses/${id}/end`, { endedOn }),
+    payItem: (id: string, seq: number, paidOn: string) => call<ExpenseView>('POST', `/api/caja/expenses/${id}/payments/${seq}`, { paidOn }),
+    unpayItem: (id: string, seq: number) => call<ExpenseView>('DELETE', `/api/caja/expenses/${id}/payments/${seq}`),
+    uploadDocument: (id: string, file: File) => call<{ url: string }>('PUT', `/api/caja/expenses/${id}/document`, fileForm(file)),
+    uploadReceipt: (id: string, seq: number, file: File) => call<{ url: string }>('PUT', `/api/caja/expenses/${id}/payments/${seq}/receipt`, fileForm(file)),
+    createIncome: (body: { receivedOn: string; amount: number; kind: IncomeKind; description: string }) => call<{ id: string }>('POST', '/api/caja/incomes', body),
+    deleteIncome: (id: string) => call<{ ok: true }>('DELETE', `/api/caja/incomes/${id}`),
+    uploadIncomeReceipt: (id: string, file: File) => call<{ url: string }>('PUT', `/api/caja/incomes/${id}/receipt`, fileForm(file)),
+    opening: () => call<{ opening: { amount: number; asOf: string } | null }>('GET', '/api/caja/opening'),
+    saveOpening: (body: { amount: number; asOf: string }) => call<{ opening: { amount: number; asOf: string } }>('PUT', '/api/caja/opening', body),
+    categories: () => call<{ items: ExpenseCategory[] }>('GET', '/api/caja/categories'),
+    addCategory: (name: string) => call<{ items: ExpenseCategory[] }>('POST', '/api/caja/categories', { name }),
+    renameCategory: (id: string, name: string) => call<{ items: ExpenseCategory[] }>('PUT', `/api/caja/categories/${id}`, { name }),
+  },
   import: { run: (rows: ImportRow[], dryRun: boolean) => call<ImportResult>('POST', `/api/import?dryRun=${dryRun ? 1 : 0}`, { rows }) },
 };
 
@@ -107,6 +130,9 @@ export const ERROR_TEXT: Record<string, string> = {
   cupo_lleno: 'La categoría ya tiene el máximo de inscritos',
   cupo_excepcion_lleno: 'No quedan cupos de excepción en la categoría',
   cupo_antiguedad_lleno: 'Ya se usó el cupo por antigüedad de la categoría',
+  cuota_ya_pagada: 'Esa cuota ya está pagada',
+  categoria_repetida: 'Ya existe una categoría con ese nombre',
+  categoria_invalida: 'Elige una categoría',
   almacenamiento_no_configurado: 'Fotos y documentos aún no están activados',
   nombre_duplicado: 'Ese nombre ya existe',
   requerido: 'Campo obligatorio',

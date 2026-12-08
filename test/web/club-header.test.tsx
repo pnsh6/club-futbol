@@ -16,7 +16,10 @@ describe('header del club', () => {
     expect(sectionFor('/finanzas')).toBe('Cuotas del mes');
     expect(sectionFor('/finanzas/jugadores')).toBe('Pagos por jugador');
     expect(sectionFor('/finanzas/jugadores/abc')).toBe('Pagos del jugador');
-    expect(sectionFor('/finanzas/configuracion')).toBe('Configuración de cuotas');
+    expect(sectionFor('/finanzas/configuracion')).toBe('Ajustes');
+    expect(sectionFor('/finanzas/caja')).toBe('Caja del club');
+    expect(sectionFor('/finanzas/caja/gastos/nuevo')).toBe('Nuevo gasto');
+    expect(sectionFor('/finanzas/caja/gastos/abc')).toBe('Gasto');
   });
   it('separa Administración y Finanzas, cada una con su submenú', () => {
     const { unmount } = render(<MemoryRouter initialEntries={['/']}><ClubHeader /></MemoryRouter>);
@@ -32,9 +35,10 @@ describe('header del club', () => {
     render(<MemoryRouter initialEntries={['/finanzas/jugadores/x']}><ClubHeader /></MemoryRouter>);
     expect(screen.getByRole('link', { name: 'Finanzas' })).toHaveAttribute('aria-current', 'page');
     const fin = screen.getByRole('navigation', { name: 'Finanzas' });
-    expect(fin).toHaveTextContent('Cuotas del mes');
+    expect(fin).toHaveTextContent('Cuotas');
     expect(fin).toHaveTextContent('Jugadores');
-    expect(fin).toHaveTextContent('Configuración');
+    expect(fin).toHaveTextContent('Caja');
+    expect(fin).toHaveTextContent('Ajustes');
   });
   it('muestra logo, nombre del club y sección', () => {
     render(<MemoryRouter initialEntries={['/catalogo']}><ClubHeader /></MemoryRouter>);

@@ -327,7 +327,7 @@ dl.facts .row dd { margin: 0; text-align: right; font-weight: 550; min-width: 0;
 .fee-prev-season { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 
 /* Submenú de cada área (Administración / Finanzas) */
-.subnav { max-width: 932px; width: calc(100% - 28px); margin: 12px auto 0; }
+.subnav { max-width: 932px; width: calc(100% - 28px); margin: 12px auto 16px; }
 .subnav a { flex: 1 0 auto; display: grid; place-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px;
   font-size: .9rem; font-weight: 550; color: var(--muted); text-decoration: none; white-space: nowrap; }
 .subnav a.active { background: rgba(255, 255, 255, 0.9); color: var(--ink); box-shadow: 0 1px 6px rgba(10, 40, 25, 0.14); }
@@ -345,3 +345,45 @@ dl.facts .row dd { margin: 0; text-align: right; font-weight: 550; min-width: 0;
 /* Botón principal de la cabecera del jugador (p. ej. "Pago" en Finanzas). */
 button.action { font-family: inherit; cursor: pointer; }
 .action.primary { color: #fff; background: linear-gradient(180deg, rgba(160, 40, 58, 0.94), rgba(105, 18, 32, 0.94)); border-color: rgba(255, 255, 255, .45); }
+
+/* Caja del club */
+.caja-hero { text-align: center; }
+.caja-label { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.caja-amount { display: block; font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 12px; }
+.caja-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.caja-kpis > div { display: grid; gap: 2px; align-content: start; background: rgba(255, 255, 255, .55); border-radius: 16px; padding: 10px; }
+.caja-kpis strong { font-size: 1.1rem; }
+.caja .in, .caja-rows .in { color: #1f7a45; }
+.caja .out, .caja-rows .out { color: var(--danger); }
+.caja-note { margin: 10px 0 0; }
+.caja-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.caja-add .btn { justify-content: center; text-align: center; }
+.caja-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.caja-head h2 { margin: 0 0 6px; }
+.caja .month-nav { margin-bottom: 4px; }
+.caja .month-nav strong { font-size: 1rem; }
+.caja-rows li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.caja-rows li:last-child { border-bottom: 0; }
+.caja-t { display: grid; color: inherit; text-decoration: none; min-width: 0; }
+.caja-t a { color: inherit; text-decoration: none; }
+.caja-t small { color: var(--muted); font-size: .8rem; }
+.caja-t small .link { font-size: .8rem; padding: 0 2px; }
+.caja-amt { font-weight: 700; white-space: nowrap; }
+.caja-rows .chip { white-space: nowrap; flex: none; }
+.caja-progress { height: 10px; background: rgba(0, 0, 0, .08); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+.caja-progress span { display: block; height: 100%; background: linear-gradient(90deg, #a0283a, #6b1220); }
+.caja-items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.caja-items button { display: grid; text-align: left; gap: 2px; border: 1px solid transparent; border-radius: 14px; padding: 8px 10px; font: inherit; font-size: .85rem; background: rgba(255, 255, 255, .6); color: var(--ink); cursor: pointer; }
+.caja-items button b { font-size: .95rem; }
+.caja-items button.paid { background: rgba(46, 160, 90, .18); color: #1f6b3d; }
+.caja-items button.late { background: rgba(255, 90, 80, .2); color: var(--danger); }
+.caja-items button.selected { border-color: var(--green); box-shadow: 0 0 0 2px rgba(138, 28, 44, .2); }
+.caja-form label { display: grid; gap: 4px; margin-bottom: 10px; font-weight: 600; font-size: .9rem; }
+.caja-form label.check { display: flex; font-weight: 400; }
+.caja-form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.caja-field { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 4px; color: var(--muted); }
+.caja-file input { font-size: .8rem; }
+.caja-inline { display: flex; gap: 8px; flex: 1; }
+.caja-inline input { flex: 1; min-width: 0; }
+.caja-foot { justify-content: space-between; align-items: center; margin-top: 4px; }
+.caja .pay-sheet { margin-top: 12px; }

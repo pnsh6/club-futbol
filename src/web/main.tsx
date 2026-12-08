@@ -5,6 +5,7 @@ import { ClubHeader } from './components/ClubHeader';
 import Catalogo from './pages/Catalogo';
 import Cuotas from './pages/Cuotas';
 import { FinanzasConfiguracion, FinanzasJugador, FinanzasJugadores } from './pages/Finanzas';
+import { CajaResumen, GastoDetalle, NuevoGasto, NuevoIngreso } from './pages/Caja';
 import Ficha from './pages/Ficha';
 import Importar from './pages/Importar';
 import JugadorForm from './pages/JugadorForm';
@@ -26,6 +27,10 @@ function App() {
           <Route path="/finanzas" element={<Cuotas />} />
           <Route path="/finanzas/jugadores" element={<FinanzasJugadores />} />
           <Route path="/finanzas/jugadores/:id" element={<FinanzasJugador />} />
+          <Route path="/finanzas/caja" element={<CajaResumen />} />
+          <Route path="/finanzas/caja/gastos/nuevo" element={<NuevoGasto />} />
+          <Route path="/finanzas/caja/gastos/:id" element={<GastoDetalle />} />
+          <Route path="/finanzas/caja/ingresos/nuevo" element={<NuevoIngreso />} />
           <Route path="/finanzas/configuracion" element={<FinanzasConfiguracion />} />
           <Route path="/cuotas" element={<Navigate to="/finanzas" replace />} />
           <Route path="/importar" element={<Importar />} />

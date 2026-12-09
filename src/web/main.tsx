@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ClubHeader } from './components/ClubHeader';
 import Catalogo from './pages/Catalogo';
 import Cuotas from './pages/Cuotas';
+import DeportivoConfig from './pages/DeportivoConfig';
 import { FinanzasConfiguracion, FinanzasJugador, FinanzasJugadores } from './pages/Finanzas';
 import { CajaResumen, GastoDetalle, NuevoGasto, NuevoIngreso } from './pages/Caja';
 import Ficha from './pages/Ficha';
@@ -36,6 +37,7 @@ function App() {
           <Route path="/finanzas/configuracion" element={<FinanzasConfiguracion />} />
           <Route path="/cuotas" element={<Navigate to="/finanzas" replace />} />
           <Route path="/deportivo" element={<Partidos />} />
+          <Route path="/deportivo/configuracion" element={<DeportivoConfig />} />
           <Route path="/deportivo/partidos/nuevo" element={<NuevoPartido />} />
           <Route path="/deportivo/partidos/:id" element={<Partido />} />
           <Route path="/deportivo/partidos/:id/editar" element={<EditarPartido />} />

@@ -42,7 +42,8 @@ const SUBMENU: Record<Area, { to: string; label: string; end?: boolean }[]> = {
     { to: '/finanzas/configuracion', label: 'Ajustes' },
   ],
   Deportivo: [
-    { to: '/deportivo', label: 'Partidos', end: false },
+    { to: '/deportivo', label: 'Partidos', end: true },
+    { to: '/deportivo/configuracion', label: 'Configuración' },
   ],
 };
 
@@ -78,7 +79,7 @@ export function ClubHeader() {
       <nav className="segmented subnav" aria-label={area}>
         {SUBMENU[area].map((s) => (
           <NavLink key={s.to} to={s.to} end={s.end}
-            className={({ isActive }) => (isActive || (s.to === '/' && /^\/(jugadores|importar|nomina)/.test(path)) ? 'active' : undefined)}>
+            className={({ isActive }) => (isActive || (s.to === '/' && /^\/(jugadores|importar|nomina)/.test(path)) || (s.to === '/deportivo' && /^\/deportivo\/partidos/.test(path)) ? 'active' : undefined)}>
             {s.label}
           </NavLink>
         ))}

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { callUpdateSchema, matchCreateSchema, matchFieldsSchema, sheetSchema, supportSchema } from '../../shared/schemas';
-import { getMatch, listMatches, loadMatchDetail, matchStats, playerSports } from '../db/matches';
+import { createMatch, getMatch, listMatches, loadMatchDetail, matchStats, playerSports } from '../db/matches';
 import { fileUrl } from '../db/players';
 import { ApiError, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
@@ -30,17 +30,7 @@ matches.post('/matches', async (c) => {
   const cat = await db.prepare('SELECT id FROM categories WHERE id=?').bind(b.categoryId).first();
   const season = await db.prepare('SELECT id FROM seasons WHERE is_current=1').first<{ id: string }>();
   if (!cat || !season) throw new ApiError(404, 'no_encontrado');
-  const id = uuid();
-  const now = nowIso();
-  await db.batch([
-    db.prepare(`INSERT INTO matches (id, category_id, season_id, match_date, rival, presentation_time, kickoff_time, field, phrase, created_at, updated_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
-      .bind(id, b.categoryId, season.id, b.date, b.rival, b.presentationTime, b.kickoffTime, b.field, b.phrase, now, now),
-    db.prepare(`INSERT INTO match_players (match_id, player_id, kind)
-                SELECT ?, e.player_id, 'plantel' FROM enrollments e JOIN players p ON p.id = e.player_id
-                WHERE e.category_id=? AND e.season_id=? AND p.status <> 'baja'`)
-      .bind(id, b.categoryId, season.id),
-  ]);
+  const id = await createMatch(db, season.id, b);
   return c.json({ id }, 201);
 });
 

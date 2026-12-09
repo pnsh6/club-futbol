@@ -154,4 +154,5 @@ export type MatchDetail = {
 export type PlayerSports = { seasonName: string | null; played: number; total: number; goals: number; yellow: number; red: number; suspended: boolean };
 
 export type PlayerStatLine = { playerId: string; name: string; goals: number; attended: number; yellow: number; red: number };
-export type MatchStats = { seasonName: string | null; team: import('./matches').TeamStats; players: PlayerStatLine[] };
+export type LeagueLine = { name: string; playerId: string | null; value: number };
+export type MatchStats = { seasonName: string | null; team: import('./matches').TeamStats; players: PlayerStatLine[]; league?: { goals: LeagueLine[]; yellows: LeagueLine[] } };

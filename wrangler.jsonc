@@ -13,6 +13,8 @@
     { "binding": "DB", "database_name": "club-futbol", "database_id": "96ef6e4e-770e-4689-8301-08f87f739e8d", "migrations_dir": "migrations" }
   ],
   // R2: fotos y documentos.
+  // Lectura diaria de liganorte.cl: 10:00 UTC = 7:00 en Chile (verano).
+  "triggers": { "crons": ["0 10 * * *"] },
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "club-futbol-files" }],
   "vars": {
     "ACCESS_TEAM_DOMAIN": "",

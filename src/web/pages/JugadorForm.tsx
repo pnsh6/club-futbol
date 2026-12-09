@@ -17,7 +17,7 @@ import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
 type Form = Record<string, string> & { hasInsurance: string; consentHealth: string; consentImage: string };
 
 const TEXT_FIELDS = [
-  'rut', 'firstNames', 'lastNames', 'birthDate', 'joinedOn', 'nationality', 'phone', 'email', 'instagram', 'profession', 'address', 'leagueRegistrationNo',
+  'rut', 'firstNames', 'lastNames', 'birthDate', 'joinedOn', 'nationality', 'phone', 'email', 'instagram', 'profession', 'nickname', 'address', 'leagueRegistrationNo',
   'dominantFoot', 'heightCm', 'weightKg', 'healthProvider', 'healthProviderName', 'bloodType', 'insuranceCompany', 'insurancePolicy',
   'insuranceCoverage', 'insuranceValidUntil', 'allergies', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'consentDate', 'consentSignedBy',
 ] as const;
@@ -134,7 +134,7 @@ export default function JugadorForm() {
       lastNames: form.lastNames.trim(),
       birthDate: form.birthDate,
       ...(editing ? {} : { joinedOn: form.joinedOn }),
-      nationality: orNull(form.nationality), phone: normalizePhone(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), profession: orNull(form.profession), address: orNull(form.address),
+      nationality: orNull(form.nationality), phone: normalizePhone(form.phone), email: orNull(form.email), instagram: orNull(form.instagram), profession: orNull(form.profession), nickname: orNull(form.nickname), address: orNull(form.address),
       leagueRegistrationNo: orNull(form.leagueRegistrationNo), primaryPosition, secondaryPositions,
       dominantFoot: orNull(form.dominantFoot), heightCm: numOrNull(form.heightCm), weightKg: numOrNull(form.weightKg),
       healthProvider: orNull(form.healthProvider), healthProviderName: orNull(form.healthProviderName), bloodType: null,
@@ -194,6 +194,7 @@ export default function JugadorForm() {
           <label>RUT *<input value={form.rut} onChange={(e) => setForm((f) => ({ ...f, rut: formatRutInput(e.target.value) }))} inputMode="text" autoCapitalize="characters" onBlur={() => setErrors((e) => ({ ...e, rut: form.rut && !normalizeRut(form.rut) ? 'RUT inválido' : '' }))} placeholder="12.345.678-5" />{err('rut')}</label>
           <label>Nombres *<input value={form.firstNames} onChange={set('firstNames')} />{err('firstNames')}</label>
           <label>Apellidos *<input value={form.lastNames} onChange={set('lastNames')} />{err('lastNames')}</label>
+          <label>Apodo<input value={form.nickname} onChange={set('nickname')} placeholder="Como lo conocen en el equipo" maxLength={40} /></label>
           <label>Fecha de nacimiento *<input type="date" value={form.birthDate} onChange={set('birthDate')} max={today} />{err('birthDate')}</label>
           {!editing && <label>Fecha de ingreso al club *<input type="date" value={form.joinedOn} onChange={set('joinedOn')} />{err('joinedOn')}</label>}
           <label>Teléfono<input type="tel" inputMode="tel" value={form.phone} onChange={setPhone('phone')} placeholder="+56 9 12345678" />{err('phone')}</label>

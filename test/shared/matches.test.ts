@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { LEGEND, countMarks, dtMessage, effectiveMark, orderRows, suspensionAfter, type CallRow, type MatchInfo } from '../../src/shared/matches';
+
+const row = (name: string, over: Partial<CallRow> = {}): CallRow => ({
+  playerId: name, name, categoryName: 'Super Senior', kind: 'plantel', status: 'por_confirmar', note: null,
+  goalkeeper: false, injured: false, owes: false, suspended: false, ...over,
+});
+const info: MatchInfo = { date: '2026-12-12', rival: 'Judiciales', presentationTime: '08:45', kickoffTime: '09:30', field: '3', phrase: 'PARTIDO MÁS IMPORTANTE DEL AÑO MUCHACHOS!!!!' };
+
+describe('dtMessage', () => {
+  const rows = [
+    row('Danilo', { status: 'no_va' }),
+    row('Manu Barraza', { goalkeeper: true, status: 'va' }),
+    row('Cheo', { owes: true }),
+    row('Fabián P.', { injured: true, status: 'va' }),
+    row('Cristian', { status: 'trabajo' }),
+    row('Roberto', { kind: 'apoyo', categoryName: 'Dorados', status: 'no_va' }),
+    row('Jaime', { kind: 'apoyo', categoryName: 'Dorados', status: 'va', note: 'Por si faltan' }),
+  ];
+  const msg = dtMessage(info, rows);
+  const lines = msg.split('\n');
+
+  it('encabezado con el formato de Fran', () => {
+    expect(lines.slice(0, 5)).toEqual([
+      '📆Sábado 12/12',
+      '🔜Presentación: 8:45 hrs | Partido: 9:30 hrs',
+      '🆚 JUDICIALES',
+      '🏟️Cancha N° 3',
+      'PARTIDO MÁS IMPORTANTE DEL AÑO MUCHACHOS!!!!',
+    ]);
+  });
+  it('lista numerada, arqueros primero, con marcas', () => {
+    expect(msg).toContain('\n\n1. Manu Barraza 🥅 ✅\n2. Cheo 🔜 💰\n3. Cristian ⚒️\n4. Danilo ❌\n5. Fabián P. ♿\n');
+  });
+  it('bloque de apoyo y leyenda al final', () => {
+    expect(msg).toContain('\n\nApoyo dorados:\n1. Jaime ✅ (Por si faltan)\n2. Roberto ❌\n');
+    expect(msg.endsWith(`\n\n${LEGEND}`)).toBe(true);
+    expect(LEGEND).toBe('Voy partido ✅\nNo voy ❌\nPor confirmar 🔜\nLesionado ♿\nTrabajo ⚒️\nCuotas 💰\nSuspendido 🟥');
+  });
+  it('omite líneas vacías y bloques sin jugadores', () => {
+    const m = dtMessage({ ...info, presentationTime: null, field: null, phrase: null }, [row('Ana', { status: 'va' })]);
+    expect(m.split('\n').slice(0, 4)).toEqual(['📆Sábado 12/12', '🔜Partido: 9:30 hrs', '🆚 JUDICIALES', '']);
+    expect(m).not.toContain('Apoyo');
+    expect(m).not.toContain('undefined');
+    expect(m).not.toContain('null');
+  });
+  it('un bloque de apoyo por categoría', () => {
+    const m = dtMessage(info, [row('A', { kind: 'apoyo', categoryName: 'Dorados' }), row('B', { kind: 'apoyo', categoryName: 'Senior' })]);
+    expect(m).toContain('Apoyo dorados:\n1. A 🔜');
+    expect(m).toContain('Apoyo senior:\n1. B 🔜');
+  });
+});
+
+describe('effectiveMark y countMarks', () => {
+  it('lesionado y suspendido mandan sobre el estado', () => {
+    expect(effectiveMark(row('a', { injured: true, status: 'va' }))).toBe('♿');
+    expect(effectiveMark(row('a', { suspended: true, status: 'va' }))).toBe('🟥');
+    expect(effectiveMark(row('a', { status: 'trabajo' }))).toBe('⚒️');
+  });
+  it('no cuenta como "va" a lesionados ni suspendidos', () => {
+    expect(countMarks([row('a', { status: 'va' }), row('b', { status: 'va', injured: true }), row('c', { status: 'va', suspended: true }), row('d', { status: 'trabajo' }), row('e')]))
+      .toEqual({ va: 1, no_va: 0, por_confirmar: 1, fuera: 3 });
+  });
+  it('orderRows pone arqueros primero y ordena por nombre', () => {
+    expect(orderRows([row('Zoe'), row('Ángel'), row('Iván', { goalkeeper: true })]).map((r) => r.name)).toEqual(['Iván', 'Ángel', 'Zoe']);
+  });
+});
+
+describe('suspensionAfter', () => {
+  const y = (n = 1) => ({ yellow: n, red: false, redGames: null });
+  const none = { yellow: 0, red: false, redGames: null };
+  it('3 amarillas = 1 partido, y el contador vuelve a 0', () => {
+    expect(suspensionAfter([y(), y()])).toEqual({ pendingGames: 0, awaitingRuling: false, yellows: 2 });
+    expect(suspensionAfter([y(), y(), y()])).toEqual({ pendingGames: 1, awaitingRuling: false, yellows: 0 });
+    expect(suspensionAfter([y(), y(), y(), none])).toEqual({ pendingGames: 0, awaitingRuling: false, yellows: 0 });
+  });
+  it('roja con N fechas', () => {
+    const red = { yellow: 0, red: true, redGames: 2 };
+    expect(suspensionAfter([red]).pendingGames).toBe(2);
+    expect(suspensionAfter([red, none]).pendingGames).toBe(1);
+    expect(suspensionAfter([red, none, none]).pendingGames).toBe(0);
+  });
+  it('roja sin fechas = esperando fallo de la liga', () => {
+    expect(suspensionAfter([{ yellow: 0, red: true, redGames: null }, none, none]).awaitingRuling).toBe(true);
+  });
+});

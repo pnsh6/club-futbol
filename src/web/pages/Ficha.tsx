@@ -74,6 +74,20 @@ function StatusForm({ detail, onDone }: { detail: PlayerDetail; onDone: () => vo
   );
 }
 
+/** Asistencia de la temporada (partidos con planilla), goles y suspensión. Si falla, no muestra nada. */
+function SportsChips({ playerId }: { playerId: string }) {
+  const s = useAsync(() => api.matches.sports(playerId), [playerId]);
+  if (!s.data || s.data.total === 0) return s.data?.suspended ? <span className="chip money">🟥 Suspendido</span> : null;
+  const d = s.data;
+  return (
+    <>
+      <span className="chip">{d.played} de {d.total} partidos</span>
+      {d.goals > 0 && <span className="chip">{d.goals === 1 ? '1 gol' : `${d.goals} goles`}</span>}
+      {d.suspended && <span className="chip money">🟥 Suspendido</span>}
+    </>
+  );
+}
+
 export default function Ficha() {
   const { id = '' } = useParams();
   const [editingStatus, setEditingStatus] = useState(false);
@@ -99,6 +113,7 @@ export default function Ficha() {
           <span className={`chip status-${p.status}`}>{STATUS_LABEL[p.status]}</span>
           <span className={`chip fee-${d.fee.status}`}>Cuotas: {FEE_LABEL[d.fee.status]}{d.fee.amountDue ? ` · debe $${d.fee.amountDue.toLocaleString('es-CL')}` : ''}</span>
           <span className="chip">{d.seniority.text}</span>
+          <SportsChips playerId={p.id} />
           {docAlerts > 0 && <span className="chip warning">{docAlerts === 1 ? '1 documento por revisar' : `${docAlerts} documentos por revisar`}</span>}
         </>}
         actionsLabel="Contactar"
@@ -143,6 +158,7 @@ export default function Ficha() {
             <h2>Datos personales</h2>
             <dl className="facts">
               <Row label="Nacimiento" value={`${formatDate(p.birthDate)} (${p.age} años)`} />
+              <Row label="Apodo" value={p.nickname} />
               <Row label="Profesión u oficio" value={p.profession} />
               <Row label="Nacionalidad" value={p.nationality} />
               <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />

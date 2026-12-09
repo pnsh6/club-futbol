@@ -38,6 +38,15 @@ describe('ficha del jugador', () => {
     expect(g.data.player.profession).toBe('Electricista');
   });
 
+  it('guarda el apodo', async () => {
+    const r = await api('/api/players', { method: 'POST', json: playerPayload({ nickname: ' Cheo ' }) });
+    expect(r.status).toBe(201);
+    const g = await api(`/api/players/${r.data.id}`);
+    expect(g.data.player.nickname).toBe('Cheo');
+    const n = await api('/api/players', { method: 'POST', json: playerPayload() });
+    expect((await api(`/api/players/${n.data.id}`)).data.player.nickname).toBeNull();
+  });
+
   it('rechaza RUT inválido', async () => {
     const r = await api('/api/players', { method: 'POST', json: playerPayload({ rut: '12.345.678-4' }) });
     expect(r.status).toBe(400);

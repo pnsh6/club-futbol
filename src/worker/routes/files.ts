@@ -74,7 +74,7 @@ files.delete('/documents/:id', async (c) => {
 
 files.get('/files/*', async (c) => {
   const key = decodeURIComponent(c.req.path.replace(/^\/api\/files\//, ''));
-  if (!/^(photos|documents|caja)\/[\w-]+\/[\w-]+$/.test(key)) throw new ApiError(404, 'no_encontrado');
+  if (!/^(photos|documents|caja|planillas)\/[\w-]+\/[\w-]+$/.test(key)) throw new ApiError(404, 'no_encontrado');
   const obj = await c.env.FILES!.get(key);
   if (!obj) throw new ApiError(404, 'no_encontrado');
   const headers = new Headers();

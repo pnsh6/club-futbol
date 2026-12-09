@@ -100,6 +100,7 @@ describe('formulario de jugador', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Sub-17' }));
     await userEvent.type(screen.getByLabelText('Instagram'), '@juan.perez');
     await userEvent.type(screen.getByLabelText('Profesión u oficio'), 'Gásfiter');
+    await userEvent.type(screen.getByLabelText('Apodo'), 'Manu');
     await userEvent.type(screen.getByLabelText('Teléfono'), '912345678');
     expect(screen.getByLabelText('RUT *')).toHaveValue('12.345.678-5');
     expect(screen.getByLabelText('Teléfono')).toHaveValue('+56 9 12345678');
@@ -111,7 +112,7 @@ describe('formulario de jugador', () => {
     expect(post).toBeGreaterThan(-1);
     expect(put).toBeGreaterThan(post);
     const body = JSON.parse((fetch.mock.calls[post][1] as RequestInit).body as string);
-    expect(body).toMatchObject({ rut: '12.345.678-5', primaryPosition: 'DC', joinedOn: '2024-03-01', instagram: '@juan.perez', profession: 'Gásfiter', phone: '+56912345678' });
+    expect(body).toMatchObject({ rut: '12.345.678-5', primaryPosition: 'DC', joinedOn: '2024-03-01', instagram: '@juan.perez', profession: 'Gásfiter', nickname: 'Manu', phone: '+56912345678' });
     const enr = JSON.parse((fetch.mock.calls[put][1] as RequestInit).body as string);
     expect(enr).toEqual({ seasonId: 'season-2027', items: [
       { categoryId: 'cat-primera', role: 'principal', shirtNumber: null },

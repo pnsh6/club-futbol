@@ -25,6 +25,7 @@ export type PlayerFields = {
   email: string | null;
   instagram: string | null;
   profession: string | null;
+  nickname: string | null;
   address: string | null;
   leagueRegistrationNo: string | null;
   primaryPosition: string | null;
@@ -137,3 +138,16 @@ export type FeeMonthView = {
   summary: { collected: number; inAdvance: number; pending: number; waived: number };
   rows: FeeMonthRow[];
 };
+
+export type MatchListItem = {
+  id: string; categoryId: string; categoryName: string; date: string; rival: string; kickoffTime: string | null; field: string | null;
+  played: boolean; goalsFor: number | null; goalsAgainst: number | null;
+  counts: { va: number; no_va: number; por_confirmar: number; fuera: number }; attended: number;
+};
+export type MatchRow = import('./matches').CallRow & { attended: boolean; goals: number; yellow: number; red: boolean; redGames: number | null; yellowsAfter: number };
+export type MatchDetail = {
+  match: import('./matches').MatchInfo & { id: string; categoryId: string; categoryName: string; played: boolean; goalsFor: number | null; goalsAgainst: number | null };
+  rows: MatchRow[];
+  photos: { id: string; url: string }[];
+};
+export type PlayerSports = { seasonName: string | null; played: number; total: number; goals: number; yellow: number; red: number; suspended: boolean };

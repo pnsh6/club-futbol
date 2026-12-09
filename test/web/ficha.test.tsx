@@ -97,3 +97,14 @@ it('en la ficha solo resume lo pagado y lo adeudado, sin acciones', async () => 
   expect(screen.queryByRole('button', { name: 'Registrar pago' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument();
 });
+
+it('muestra la asistencia y goles de la temporada', async () => {
+  mockApi({
+    'GET /api/players/:id': detail(), 'GET /api/positions': { items: POSITIONS },
+    'GET /api/players/:id/sports': { seasonName: '2026', played: 14, total: 16, goals: 3, yellow: 1, red: 0, suspended: true },
+  });
+  renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
+  expect(await screen.findByText('14 de 16 partidos')).toBeInTheDocument();
+  expect(screen.getByText('3 goles')).toBeInTheDocument();
+  expect(screen.getByText('🟥 Suspendido')).toBeInTheDocument();
+});

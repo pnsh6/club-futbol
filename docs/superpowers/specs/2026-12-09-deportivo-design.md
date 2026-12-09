@@ -83,7 +83,7 @@ Suspendido 🟥
 ### Partido jugado: resumen (maqueta 5)
 - Marcador con escudos, resultado (Ganado/Empatado/Perdido), categoría, fecha y cancha.
 - Goles (por jugador), tarjetas (amarilla con "2ª amarilla del año" como aviso; roja/suspensión con chip "Suspendido N partidos").
-- Asistencia: solo quiénes jugaron ("N jugaron" con chips). No se muestra quién no fue ni por qué (decisión de Fran). Cada uno suma a su propia asistencia.
+- Asistencia: título "Asistencia · N jugadores" y los nombres de quienes jugaron, nada más (decisión de Fran). Cada uno suma a su propia asistencia, que se ve en su ficha.
 - Miniatura de la planilla (toca para verla en grande).
 - Botones: "Editar planilla" y "Compartir resumen" (texto para WhatsApp).
 

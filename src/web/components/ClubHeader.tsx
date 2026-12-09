@@ -53,8 +53,11 @@ export function ClubHeader() {
   useEffect(() => {
     document.title = section ? `${section} · ${CLUB.name}` : CLUB.name;
   }, [section]);
+  const SHORT: Partial<Record<Area, string>> = { Administración: 'Admin.' };
   const top = (to: string, label: Area) => (
-    <Link to={to} className={area === label ? 'active' : undefined} aria-current={area === label ? 'page' : undefined}>{label}</Link>
+    <Link to={to} className={area === label ? 'active' : undefined} aria-current={area === label ? 'page' : undefined} aria-label={label}>
+      {SHORT[label] ? <><span className="nav-long">{label}</span><span className="nav-short" aria-hidden="true">{SHORT[label]}</span></> : label}
+    </Link>
   );
   return (
     <>

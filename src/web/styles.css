@@ -494,3 +494,10 @@ button.action { font-family: inherit; cursor: pointer; }
 .score-input { display: flex; gap: 10px; justify-content: center; align-items: center; }
 .score-input input { width: 64px; text-align: center; font-weight: 800; font-size: 1.1rem; }
 .field { display: grid; gap: 4px; min-width: 0; }
+.nav-short { display: none; }
+@media (max-width: 480px) {
+  .nav-long { display: none; }
+  .nav-short { display: inline; }
+  .club-brand { flex: 0 1 auto; }
+  .club-header .club-name { white-space: nowrap; }
+}

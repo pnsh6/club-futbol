@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { todayInChile } from '../../shared/dates';
+import { crestFor, groupLabel, teamKey, teamLabel } from '../../shared/league';
 import { matchDayLabel, timeLabel } from '../../shared/matches';
+import { CLUB } from '../club';
 import type { MatchListItem } from '../../shared/types';
 import { api, errorText, type MatchInput } from '../api';
 import { useAsync } from '../useAsync';
@@ -17,72 +19,211 @@ export function scoreOf(m: { goalsFor: number | null; goalsAgainst: number | nul
 export const RESULT_LABEL = { G: 'Ganado', E: 'Empatado', P: 'Perdido' } as const;
 export const RESULT_CLASS = { G: 'month-pagado', E: '', P: 'month-vencido' } as const;
 
-function NextCard({ m }: { m: MatchListItem }) {
+const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+const WD = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+const parts = (date: string) => { const [y, m, d] = date.split('-').map(Number); return { y, m, d, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; };
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+/** "Faltan 3 días" / "Mañana" / "Hoy". */
+export function countdown(today: string, date: string): string {
+  const n = dayDiff(today, date);
+  if (n <= 0) return n === 0 ? 'Hoy' : 'Pendiente de planilla';
+  return n === 1 ? 'Mañana' : `Faltan ${n} días`;
+}
+
+function Crest({ url, name, className = 'crest' }: { url: string | null; name: string; className?: string }) {
+  if (url) return <img className={className} src={url} alt="" referrerPolicy="no-referrer" loading="lazy" />;
+  const ini = teamKey(name).split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+  return <span className={`${className} ini`} aria-hidden="true">{ini}</span>;
+}
+
+function Hero({ m, today, rivalCrest }: { m: MatchListItem; today: string; rivalCrest: string | null }) {
+  const p = parts(m.date);
+  const total = m.counts.va + m.counts.no_va + m.counts.por_confirmar + m.counts.fuera || 1;
+  const w = (n: number) => `${(n / total) * 100}%`;
   return (
-    <Link className="match-card" to={`/deportivo/partidos/${m.id}`}>
-      <span className="when">{[matchDayLabel(m.date), m.kickoffTime && `${timeLabel(m.kickoffTime)} hrs`, m.field && `Cancha N° ${m.field}`].filter(Boolean).join(' · ')}</span>
-      <span className="vs">🆚 <span>{m.rival}</span></span>
-      <span className="muted small">{m.categoryName}</span>
-      <span className="tally">
-        <span className="chip month-pagado">✅ {m.counts.va} van</span>
-        <span className="chip month-vencido">❌ {m.counts.no_va} no van</span>
-        <span className="chip">🔜 {m.counts.por_confirmar} por confirmar</span>
-        {m.counts.fuera > 0 && <span className="chip status-lesionado">♿⚒️🟥 {m.counts.fuera}</span>}
-      </span>
-    </Link>
+    <div className="hero">
+      <span className="k">Próximo partido · {m.categoryName}</span>
+      <div className="teams">
+        <div><Crest url={CLUB.logo} name={CLUB.name} /><strong>{CLUB.short}</strong></div>
+        <div className="when">{WD[p.wd]} {p.d}<small>{[m.kickoffTime && timeLabel(m.kickoffTime), m.field && `Cancha ${m.field}`].filter(Boolean).join(' · ')}</small></div>
+        <div><Crest url={rivalCrest} name={m.rival} /><strong>{m.rival}</strong></div>
+      </div>
+      <div className="countdown">{countdown(today, m.date)}</div>
+      <div className="prog" aria-hidden="true">
+        <i style={{ width: w(m.counts.va), background: '#5fd38d' }} /><i style={{ width: w(m.counts.no_va), background: '#ff8a80' }} />
+        <i style={{ width: w(m.counts.por_confirmar), background: 'rgba(255,255,255,.55)' }} /><i style={{ width: w(m.counts.fuera), background: '#ffc46b' }} />
+      </div>
+      <div className="legend2"><span>✅ {m.counts.va} van</span><span>❌ {m.counts.no_va} no van</span><span>🔜 {m.counts.por_confirmar} por confirmar</span>{m.counts.fuera > 0 && <span>♿⚒️🟥 {m.counts.fuera}</span>}</div>
+      <div className="acts">
+        <Link to={`/deportivo/partidos/${m.id}`}>Convocatoria</Link>
+        <Link className="ghost" to={`/deportivo/partidos/${m.id}/mensaje`}>Mensaje al DT</Link>
+      </div>
+    </div>
   );
 }
 
-/** Deportivo > Partidos: el próximo partido de la categoría y los ya jugados. */
+function Standings({ categoryId, onCrests }: { categoryId: string; onCrests: (c: Record<string, string>, team: string | null) => void }) {
+  const lg = useAsync(() => api.league(categoryId), [categoryId]);
+  const [pick, setPick] = useState<number | null>(null);
+  useEffect(() => { setPick(null); }, [categoryId]);
+  useEffect(() => { if (lg.data?.configured) onCrests(lg.data.crests, lg.data.team); else onCrests({}, null); }, [lg.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (lg.loading && !lg.data) return null;
+  if (lg.error) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted">No se pudo leer la tabla de la liga. Intenta más tarde.</p></div></>);
+  const d = lg.data;
+  if (!d) return null;
+  if (!d.configured) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted small">Para ver la tabla, agrega la página de la liga de esta categoría en <Link to="/catalogo">Catálogo › Categorías</Link>.</p></div></>);
+  const us = d.team ? teamKey(d.team) : '';
+  const groups = d.groups.filter((g) => g.rows.length > 0);
+  if (groups.length === 0) return (<><h2 className="sec">Tabla de posiciones <a href={d.url} target="_blank" rel="noreferrer">Ver en la liga</a></h2><div className="panel"><p className="muted">La liga todavía no publica la tabla.</p></div></>);
+  const ours = groups.findIndex((g) => g.rows.some((r) => teamKey(r.team) === us));
+  const gi = pick ?? (ours >= 0 ? ours : 0);
+  const g = groups[gi] ?? groups[0];
+  const me = g.rows.find((r) => teamKey(r.team) === us);
+  const tiedWith = me ? g.rows.filter((r) => r !== me && r.pts === me.pts).map((r) => teamLabel(r.team)) : [];
+  const t = new Date(d.fetchedAt);
+  return (
+    <>
+      <h2 className="sec">Tabla de posiciones <a href={d.url} target="_blank" rel="noreferrer">Ver en la liga</a></h2>
+      <div className="panel standings">
+        {groups.length > 1 && (
+          <div className="phase" role="tablist">
+            {groups.map((x, i) => <button key={x.name} type="button" role="tab" aria-selected={i === gi} className={i === gi ? 'on' : ''} onClick={() => setPick(i)}>{groupLabel(x.name)}</button>)}
+          </div>
+        )}
+        {me && (
+          <div className="pos-hero"><b>{me.pos}°</b><div><strong>{CLUB.short} va {me.pos === 1 ? 'primero' : `${me.pos}° de ${g.rows.length}`}</strong>
+            <br /><span className="muted small">{plural(me.pts, 'punto', 'puntos')} en {plural(me.pj, 'partido', 'partidos')}{tiedWith.length ? ` · empatado en puntos con ${tiedWith.join(', ')}` : ''}</span></div></div>
+        )}
+        <div className="tbl-wrap">
+          <table className="tbl">
+            <thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>DG</th><th>Pts</th></tr></thead>
+            <tbody>
+              {g.rows.map((r) => (
+                <tr key={r.team} className={teamKey(r.team) === us ? 'us' : ''}>
+                  <td>{r.pos}</td>
+                  <td><span className="tteam"><Crest url={r.crest} name={r.team} className="tcrest" />{teamLabel(r.team)}</span></td>
+                  <td>{r.pj}</td><td>{r.pg}</td><td>{r.pe}</td><td>{r.pp}</td><td>{r.dg > 0 ? `+${r.dg}` : r.dg}</td><td><strong>{r.pts}</strong></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <span className="muted small">Datos de liganorte.cl · leídos a las {t.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' })}</span>
+      </div>
+    </>
+  );
+}
+
+type Board = 'goals' | 'attended' | 'cards';
+const BOARD_LABEL: Record<Board, string> = { goals: '⚽ Goles', attended: '📋 Asistencia', cards: '🟨 Tarjetas' };
+
+function Rendimiento({ categoryId }: { categoryId: string }) {
+  const st = useAsync(() => api.matches.stats(categoryId), [categoryId]);
+  const [board, setBoard] = useState<Board>('goals');
+  const d = st.data;
+  if (!d) return null;
+  const t = d.team;
+  const title = `Rendimiento${d.seasonName ? ` ${d.seasonName}` : ''}`;
+  if (t.played === 0) return (<><h2 className="sec">{title}</h2><div className="panel"><p className="muted small">Aparece cuando subas la planilla del primer partido jugado.</p></div></>);
+  const val = (p: (typeof d.players)[number]) => (board === 'goals' ? p.goals : board === 'attended' ? p.attended : p.yellow + p.red);
+  const top = [...d.players].filter((p) => val(p) > 0).sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name, 'es')).slice(0, 5);
+  const max = top.length ? val(top[0]) : 1;
+  const pct = (n: number) => `${(n / t.played) * 100}%`;
+  return (
+    <>
+      <h2 className="sec">{title}</h2>
+      <div className="panel rend">
+        <h3>Equipo</h3>
+        <div className="kpis">
+          <div><b>{t.played}</b><span>Partidos</span></div><div><b>{t.performance}%</b><span>Rendimiento</span></div>
+          <div><b>{t.goalsFor}</b><span>Goles a favor</span></div><div><b>{t.goalsAgainst}</b><span>En contra</span></div>
+        </div>
+        <div className="wdl" aria-hidden="true"><i className="G" style={{ width: pct(t.won) }} /><i className="E" style={{ width: pct(t.drawn) }} /><i className="P" style={{ width: pct(t.lost) }} /></div>
+        <div className="wdl-legend muted"><span>{plural(t.won, 'ganado', 'ganados')}</span><span>{plural(t.drawn, 'empatado', 'empatados')}</span><span>{plural(t.lost, 'perdido', 'perdidos')}</span></div>
+        <div className="last5"><span className="muted small">Últimos {t.last5.length}</span><div className="form">{t.last5.map((r, i) => <span key={i} className={r} title={RESULT_LABEL[r]}>{r}</span>)}</div></div>
+        <p className="muted small">Promedio: {(t.goalsFor / t.played).toLocaleString('es-CL', { maximumFractionDigits: 1 })} goles por partido · {t.avgPlayers} jugadores por partido · {t.cleanSheets} sin recibir goles</p>
+      </div>
+      <div className="panel rend">
+        <h3>Jugadores</h3>
+        <div className="seg2" role="tablist">
+          {(Object.keys(BOARD_LABEL) as Board[]).map((b) => <button key={b} type="button" role="tab" aria-selected={board === b} className={board === b ? 'on' : ''} onClick={() => setBoard(b)}>{BOARD_LABEL[b]}</button>)}
+        </div>
+        {top.length === 0 ? <p className="muted small">Nadie todavía.</p> : (
+          <ol className="plain lead">
+            {top.map((p, i) => (
+              <li key={p.playerId}><span className="rk">{i + 1}</span><span className="nm">{p.name}</span><span className="bar2"><i style={{ width: `${(val(p) / max) * 100}%` }} /></span>
+                <span className="v">{board === 'attended' ? `${p.attended} de ${t.played}` : board === 'cards' ? `${p.yellow ? `🟨${p.yellow}` : ''}${p.red ? ` 🟥${p.red}` : ''}` : p.goals}</span></li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Deportivo > Partidos: próximo partido, tabla de la liga, rendimiento y jugados de la categoría. */
 export default function Partidos() {
   const cats = useAsync(() => api.categories.list(), []);
-  const [categoryId, setCategoryId] = useState(() => localStorage.getItem(CAT_KEY) ?? '');
-  const list = useAsync(() => api.matches.list(categoryId || undefined), [categoryId]);
-  useEffect(() => { if (categoryId) localStorage.setItem(CAT_KEY, categoryId); else localStorage.removeItem(CAT_KEY); }, [categoryId]);
+  const active = (cats.data?.items ?? []).filter((c) => c.active);
+  const [chosen, setChosen] = useState(() => localStorage.getItem(CAT_KEY) ?? '');
+  const categoryId = active.some((c) => c.id === chosen) ? chosen : (active[0]?.id ?? '');
+  const list = useAsync(() => (categoryId ? api.matches.list(categoryId) : Promise.resolve({ items: [] as MatchListItem[] })), [categoryId]);
+  const [crests, setCrests] = useState<Record<string, string>>({});
+  useEffect(() => { if (categoryId) localStorage.setItem(CAT_KEY, categoryId); }, [categoryId]);
+  const today = todayInChile();
 
   const items = list.data?.items ?? [];
   const upcoming = items.filter((m) => !m.played);
   const played = items.filter((m) => m.played);
+  const rivalCrest = (name: string) => crestFor(crests, name);
 
   return (
     <section className="partidos">
-      <div className="page-head partidos-head">
-        <label>Categoría
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">Todas</option>
-            {(cats.data?.items ?? []).filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-        <Link className="btn" to={`/deportivo/partidos/nuevo${categoryId ? `?categoria=${categoryId}` : ''}`}>＋ Nuevo partido</Link>
+      <div className="cattabs" role="tablist" aria-label="Categoría">
+        {active.map((c) => <button key={c.id} type="button" role="tab" aria-selected={c.id === categoryId} className={c.id === categoryId ? 'on' : ''} onClick={() => setChosen(c.id)}
+          ref={c.id === categoryId ? (el) => { el?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); } : undefined}>{c.name}</button>)}
       </div>
       {list.error && <p className="error" role="alert">No se pudieron cargar los partidos.</p>}
-      {list.data && items.length === 0 && <div className="panel empty"><p>Todavía no hay partidos. Crea el próximo con “Nuevo partido”.</p></div>}
-      {upcoming.length > 0 && (
-        <>
-          <h2 className="sec-title">{upcoming.length === 1 ? 'Próximo' : 'Próximos'}</h2>
-          <div className="match-list">{upcoming.map((m) => <NextCard key={m.id} m={m} />)}</div>
-        </>
+      {list.data && upcoming.length === 0 && (
+        <div className="panel empty"><p>No hay próximo partido.</p><Link className="btn" to={`/deportivo/partidos/nuevo?categoria=${categoryId}`}>＋ Nuevo partido</Link></div>
       )}
-      {played.length > 0 && (
+      {upcoming[0] && <Hero m={upcoming[0]} today={today} rivalCrest={rivalCrest(upcoming[0].rival)} />}
+      {upcoming.length > 1 && (
         <>
-          <h2 className="sec-title">Jugados</h2>
-          <div className="panel">
-            <ul className="plain past">
-              {played.map((m) => {
-                const s = scoreOf(m);
-                return (
-                  <li key={m.id}>
-                    <Link to={`/deportivo/partidos/${m.id}`}>
-                      <span><strong>🆚 <span>{m.rival}</span></strong><br /><small>{matchDayLabel(m.date)}{!categoryId ? ` · ${m.categoryName}` : ''} · {m.attended} jugadores</small></span>
-                      {s ? <span className={`chip score ${RESULT_CLASS[s.result]}`}><span>{s.text}</span> {s.result}</span> : <span className="chip">Sin resultado</span>}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          <h2 className="sec">Después</h2>
+          <div className="panel rows">
+            {upcoming.slice(1).map((m) => { const p = parts(m.date); return (
+              <Link key={m.id} className="row2" to={`/deportivo/partidos/${m.id}`}>
+                <span className="dateb"><small>{MONTHS[p.m - 1]}</small><b>{String(p.d).padStart(2, '0')}</b></span>
+                <span className="grow"><strong><Crest url={rivalCrest(m.rival)} name={m.rival} className="rcrest" />{m.rival}</strong><span>{matchDayLabel(m.date)}{m.kickoffTime ? ` · ${timeLabel(m.kickoffTime)}` : ''} · ✅ {m.counts.va} van</span></span>
+              </Link>
+            ); })}
           </div>
         </>
       )}
+      {categoryId && <Standings categoryId={categoryId} onCrests={(map) => setCrests(map)} />}
+      {categoryId && <Rendimiento categoryId={categoryId} />}
+      {played.length > 0 && (
+        <>
+          <h2 className="sec">Jugados</h2>
+          <div className="panel rows">
+            {played.map((m) => {
+              const s = scoreOf(m);
+              const p = parts(m.date);
+              return (
+                <Link key={m.id} className="row2" to={`/deportivo/partidos/${m.id}`}>
+                  <span className="dateb"><small>{MONTHS[p.m - 1]}</small><b>{String(p.d).padStart(2, '0')}</b></span>
+                  <span className="grow"><strong><Crest url={rivalCrest(m.rival)} name={m.rival} className="rcrest" />{m.rival}</strong><span>{m.attended} jugadores</span></span>
+                  {s ? <span className={`res ${s.result}`} title={RESULT_LABEL[s.result]}>{s.text}</span> : <span className="res">Sin resultado</span>}
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {categoryId && <Link className="fab" to={`/deportivo/partidos/nuevo?categoria=${categoryId}`} aria-label="Nuevo partido">＋</Link>}
     </section>
   );
 }

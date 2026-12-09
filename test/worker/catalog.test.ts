@@ -51,4 +51,17 @@ describe('categorías del club', () => {
     expect(active.slice(0, 6)).toEqual(['Formativo', 'Junior', 'Senior', 'Súper Senior', 'Dorados', 'Diamante']);
     expect(r.data.items.find((c: any) => c.id === 'cat-primera').active).toBe(false);
   });
+  it('guarda la página de la liga solo si viene, y solo de liganorte.cl', async () => {
+    const a = await api('/api/categories', { method: 'POST', json: { name: 'Liga X', kind: 'adulta', leagueUrl: 'https://liganorte.cl/homepage/dorados-a/', leagueTeam: 'AGUILAS DORADOS' } });
+    expect(a.status).toBe(201);
+    const get = async () => (await api('/api/categories')).data.items.find((x: any) => x.id === a.data.id);
+    expect(await get()).toMatchObject({ leagueUrl: 'https://liganorte.cl/homepage/dorados-a/', leagueTeam: 'AGUILAS DORADOS' });
+    await api(`/api/categories/${a.data.id}`, { method: 'PUT', json: { name: 'Liga X', kind: 'adulta' } });
+    expect((await get()).leagueUrl).toBe('https://liganorte.cl/homepage/dorados-a/');
+    expect((await api(`/api/categories/${a.data.id}`, { method: 'PUT', json: { name: 'Liga X', kind: 'adulta', leagueUrl: 'https://evil.example/x' } })).status).toBe(400);
+    await api(`/api/categories/${a.data.id}`, { method: 'PUT', json: { name: 'Liga X', kind: 'adulta', leagueUrl: '', leagueTeam: '' } });
+    expect(await get()).toMatchObject({ leagueUrl: null, leagueTeam: null });
+    const ss = (await api('/api/categories')).data.items.find((x: any) => x.id === 'cat-super-senior');
+    expect(ss).toMatchObject({ leagueUrl: 'https://liganorte.cl/homepage/super-sr-a/', leagueTeam: 'AGUILAS SSR' });
+  });
 });

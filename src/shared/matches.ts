@@ -95,3 +95,23 @@ export function suspensionAfter(history: CardEvent[]): { pendingGames: number; a
   }
   return { pendingGames: pending, awaitingRuling: awaiting, yellows };
 }
+
+export type Result = 'G' | 'E' | 'P';
+export type TeamStats = { played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number; performance: number; cleanSheets: number; last5: Result[]; avgPlayers: number };
+
+/** Resumen del equipo a partir de los partidos jugados con resultado, en orden cronológico. */
+export function teamStats(games: { goalsFor: number | null; goalsAgainst: number | null; attended: number }[]): TeamStats {
+  const g = games.filter((x) => x.goalsFor !== null && x.goalsAgainst !== null) as { goalsFor: number; goalsAgainst: number; attended: number }[];
+  const res = g.map((x): Result => (x.goalsFor > x.goalsAgainst ? 'G' : x.goalsFor < x.goalsAgainst ? 'P' : 'E'));
+  const won = res.filter((r) => r === 'G').length, drawn = res.filter((r) => r === 'E').length;
+  const played = g.length;
+  return {
+    played, won, drawn, lost: played - won - drawn,
+    goalsFor: g.reduce((a, x) => a + x.goalsFor, 0),
+    goalsAgainst: g.reduce((a, x) => a + x.goalsAgainst, 0),
+    performance: played ? Math.round(((won * 3 + drawn) / (played * 3)) * 100) : 0,
+    cleanSheets: g.filter((x) => x.goalsAgainst === 0).length,
+    last5: res.slice(-5),
+    avgPlayers: played ? Math.round(g.reduce((a, x) => a + x.attended, 0) / played) : 0,
+  };
+}

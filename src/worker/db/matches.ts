@@ -1,6 +1,6 @@
-import { countMarks, suspensionAfter, type CallRow, type CallStatus, type CardEvent } from '../../shared/matches';
-import { displayName } from '../../shared/names';
-import type { MatchDetail, MatchListItem, MatchRow, PlayerSports } from '../../shared/types';
+import { countMarks, suspensionAfter, teamStats, type CallRow, type CallStatus, type CardEvent } from '../../shared/matches';
+import { displayName, initialName } from '../../shared/names';
+import type { MatchDetail, MatchListItem, MatchRow, MatchStats, PlayerSports } from '../../shared/types';
 import { getFeeProvider } from '../fees';
 import type { Env } from '../index';
 import { fileUrl } from './players';
@@ -131,5 +131,29 @@ export async function playerSports(db: D1Database, playerId: string): Promise<Pl
     yellow: mine.reduce((a, x) => a + (x?.yellow ?? 0), 0),
     red: mine.filter((x) => x?.red).length,
     suspended: s.pendingGames > 0 || s.awaitingRuling,
+  };
+}
+
+/** Rendimiento de la temporada actual en una categoría: equipo y jugadores (según planilla). */
+export async function matchStats(db: D1Database, categoryId: string): Promise<MatchStats> {
+  const season = await db.prepare('SELECT id, name FROM seasons WHERE is_current=1').first<{ id: string; name: string }>();
+  if (!season) return { seasonName: null, team: teamStats([]), players: [] };
+  const h = await playedHistory(db, categoryId, season.id);
+  const { results } = await db
+    .prepare(`SELECT mp.player_id, p.first_names, p.last_names, SUM(mp.goals) AS goals, SUM(mp.attended) AS attended,
+                     SUM(mp.yellow) AS yellow, SUM(mp.red) AS red
+              FROM match_players mp JOIN matches m ON m.id = mp.match_id JOIN players p ON p.id = mp.player_id
+              WHERE m.category_id=? AND m.season_id=? AND m.played=1 AND mp.attended=1
+              GROUP BY mp.player_id`)
+    .bind(categoryId, season.id).all<{ player_id: string; first_names: string; last_names: string; goals: number; attended: number; yellow: number; red: number }>();
+  const att = new Map<string, number>();
+  const { results: counts } = await db
+    .prepare('SELECT mp.match_id, COUNT(*) AS n FROM match_players mp JOIN matches m ON m.id = mp.match_id WHERE m.category_id=? AND m.season_id=? AND m.played=1 AND mp.attended=1 GROUP BY mp.match_id')
+    .bind(categoryId, season.id).all<{ match_id: string; n: number }>();
+  for (const r of counts) att.set(r.match_id, r.n);
+  return {
+    seasonName: season.name,
+    team: teamStats(h.matches.map((m) => ({ goalsFor: m.goals_for, goalsAgainst: m.goals_against, attended: att.get(m.id) ?? 0 }))),
+    players: results.map((r) => ({ playerId: r.player_id, name: initialName(r.first_names, r.last_names), goals: r.goals, attended: r.attended, yellow: r.yellow, red: r.red })),
   };
 }

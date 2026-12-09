@@ -8,7 +8,7 @@ import type { MatchListItem } from '../../shared/types';
 import { api, errorText, type MatchInput } from '../api';
 import { useAsync } from '../useAsync';
 
-const CAT_KEY = 'deportivo.categoryId';
+export const CAT_KEY = 'deportivo.categoryId';
 
 /** "3 – 1" y si fue ganado, empatado o perdido. */
 export function scoreOf(m: { goalsFor: number | null; goalsAgainst: number | null }) {
@@ -38,9 +38,10 @@ function Crest({ url, name, className = 'crest' }: { url: string | null; name: s
   return <span className={`${className} ini`} aria-hidden="true">{ini}</span>;
 }
 
-function Hero({ m, today, rivalCrest }: { m: MatchListItem; today: string; rivalCrest: string | null }) {
+/** Tarjeta del próximo partido. La barra cuenta solo a los que pueden ir (sin lesionados ni suspendidos). */
+export function Hero({ m, today, rivalCrest, actions = true }: { m: MatchListItem; today: string; rivalCrest: string | null; actions?: boolean }) {
   const p = parts(m.date);
-  const total = m.counts.va + m.counts.no_va + m.counts.por_confirmar + m.counts.fuera || 1;
+  const total = m.counts.va + m.counts.no_va + m.counts.por_confirmar || 1;
   const w = (n: number) => `${(n / total) * 100}%`;
   return (
     <div className="hero">
@@ -53,13 +54,15 @@ function Hero({ m, today, rivalCrest }: { m: MatchListItem; today: string; rival
       <div className="countdown">{countdown(today, m.date)}</div>
       <div className="prog" aria-hidden="true">
         <i style={{ width: w(m.counts.va), background: '#5fd38d' }} /><i style={{ width: w(m.counts.no_va), background: '#ff8a80' }} />
-        <i style={{ width: w(m.counts.por_confirmar), background: 'rgba(255,255,255,.55)' }} /><i style={{ width: w(m.counts.fuera), background: '#ffc46b' }} />
+        <i style={{ width: w(m.counts.por_confirmar), background: 'rgba(255,255,255,.55)' }} />
       </div>
-      <div className="legend2"><span>✅ {m.counts.va} van</span><span>❌ {m.counts.no_va} no van</span><span>🔜 {m.counts.por_confirmar} por confirmar</span>{m.counts.fuera > 0 && <span>♿⚒️🟥 {m.counts.fuera}</span>}</div>
-      <div className="acts">
-        <Link to={`/deportivo/partidos/${m.id}`}>Convocatoria</Link>
-        <Link className="ghost" to={`/deportivo/partidos/${m.id}/mensaje`}>Mensaje al DT</Link>
-      </div>
+      <div className="legend2"><span>✅ {m.counts.va} van</span><span>❌ {m.counts.no_va} no van</span><span>🔜 {m.counts.por_confirmar} por confirmar</span></div>
+      {actions && (
+        <div className="acts">
+          <Link to={`/deportivo/partidos/${m.id}`}>Convocatoria</Link>
+          <Link className="ghost" to={`/deportivo/partidos/${m.id}/mensaje`}>Mensaje al DT</Link>
+        </div>
+      )}
     </div>
   );
 }

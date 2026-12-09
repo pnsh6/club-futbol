@@ -145,7 +145,7 @@ export type MatchListItem = {
   played: boolean; goalsFor: number | null; goalsAgainst: number | null;
   counts: { va: number; no_va: number; por_confirmar: number; fuera: number }; attended: number;
 };
-export type MatchRow = import('./matches').CallRow & { attended: boolean; goals: number; yellow: number; red: boolean; redGames: number | null; yellowsAfter: number };
+export type MatchRow = import('./matches').CallRow & { attended: boolean; goals: number; yellow: number; red: boolean; redGames: number | null; yellowsAfter: number; position: string | null; positionName: string | null };
 export type MatchDetail = {
   match: import('./matches').MatchInfo & { id: string; categoryId: string; categoryName: string; played: boolean; goalsFor: number | null; goalsAgainst: number | null };
   rows: MatchRow[];

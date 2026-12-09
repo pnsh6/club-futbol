@@ -13,7 +13,7 @@ export type MatchInfo = { date: string; rival: string; presentationTime: string 
 export type Mark = '✅' | '❌' | '🔜' | '⚒️' | '♿' | '🟥';
 export const STATUS_MARK: Record<CallStatus, Mark> = { va: '✅', no_va: '❌', por_confirmar: '🔜', trabajo: '⚒️' };
 
-export const LEGEND = ['Voy partido ✅', 'No voy ❌', 'Por confirmar 🔜', 'Lesionado ♿', 'Trabajo ⚒️', 'Cuotas 💰', 'Suspendido 🟥'].join('\n');
+export const LEGEND = ['Voy partido ✅', 'No voy ❌', 'Por confirmar 🔜', 'Lesionado ♿', 'Trabajo ⚒️', 'Suspendido 🟥'].join('\n');
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -37,22 +37,68 @@ export function orderRows(rows: CallRow[]): CallRow[] {
   return [...rows].sort((a, b) => Number(b.goalkeeper) - Number(a.goalkeeper) || a.name.localeCompare(b.name, 'es'));
 }
 
+/** Conteo para la barra: "fuera" son solo lesionados y suspendidos (no pueden ir); trabajo cuenta como no va. */
 export function countMarks(rows: CallRow[]): { va: number; no_va: number; por_confirmar: number; fuera: number } {
   const c = { va: 0, no_va: 0, por_confirmar: 0, fuera: 0 };
   for (const r of rows) {
     const m = effectiveMark(r);
     if (m === '✅') c.va++;
-    else if (m === '❌') c.no_va++;
+    else if (m === '❌' || m === '⚒️') c.no_va++;
     else if (m === '🔜') c.por_confirmar++;
     else c.fuera++;
   }
   return c;
 }
 
-const line = (r: CallRow, i: number) =>
-  `${i + 1}. ${r.name}${r.goalkeeper ? ' 🥅' : ''} ${effectiveMark(r)}${r.owes ? ' 💰' : ''}${r.note ? ` (${r.note})` : ''}`;
+export type PositionGroup = 'arqueros' | 'defensas' | 'volantes' | 'delanteros' | 'sin';
+export const GROUP_LABEL: Record<PositionGroup, string> = { arqueros: 'Arqueros', defensas: 'Defensas', volantes: 'Volantes', delanteros: 'Delanteros', sin: 'Sin posición' };
+export const GROUP_ICON: Record<PositionGroup, string> = { arqueros: '🥅', defensas: '🛡️', volantes: '🔄', delanteros: '⚽', sin: '❔' };
+const GROUP_ORDER: PositionGroup[] = ['arqueros', 'defensas', 'volantes', 'delanteros', 'sin'];
 
-/** Mensaje para el DT con el formato que usa el club. */
+/** Agrupa por la posición principal de la ficha (códigos del catálogo; los nuevos se reconocen por nombre). */
+export function positionGroup(code: string | null, name?: string | null): PositionGroup {
+  const c = (code ?? '').toUpperCase();
+  if (c === 'AR') return 'arqueros';
+  if (['DFC', 'LI', 'LD'].includes(c)) return 'defensas';
+  if (['VC', 'VM', 'VO'].includes(c)) return 'volantes';
+  if (['EI', 'ED', 'DC'].includes(c)) return 'delanteros';
+  const n = (name ?? '').toLowerCase();
+  if (/arquer/.test(n)) return 'arqueros';
+  if (/defens|lateral|zaguer|central|líbero|libero/.test(n)) return 'defensas';
+  if (/volante|medio|contenci/.test(n)) return 'volantes';
+  if (/delanter|extrem|punta/.test(n)) return 'delanteros';
+  return 'sin';
+}
+
+export type CoachRow = CallRow & { position: string | null; positionName?: string | null; yellowsAfter: number };
+export type CoachGroup = { group: PositionGroup; going: number; rows: CoachRow[] };
+
+const ORDER_MARK: Partial<Record<Mark, number>> = { '✅': 0, '🔜': 1, '⚒️': 2, '❌': 3 };
+
+/**
+ * Vista del entrenador: los que pueden ir, agrupados por posición (van primero), y aparte
+ * los lesionados y suspendidos. "going" = cuántos del grupo van (✅).
+ */
+export function coachBoard(rows: CoachRow[]): { groups: CoachGroup[]; out: CoachRow[] } {
+  const byName = (a: CoachRow, b: CoachRow) => a.name.localeCompare(b.name, 'es');
+  const out = rows.filter((r) => r.injured || r.suspended).sort(byName);
+  const ok = rows.filter((r) => !r.injured && !r.suspended);
+  const groups: CoachGroup[] = [];
+  for (const g of GROUP_ORDER) {
+    const list = ok.filter((r) => positionGroup(r.position, r.positionName) === g)
+      .sort((a, b) => (ORDER_MARK[effectiveMark(a)] ?? 9) - (ORDER_MARK[effectiveMark(b)] ?? 9) || byName(a, b));
+    if (list.length) groups.push({ group: g, going: list.filter((r) => effectiveMark(r) === '✅').length, rows: list });
+  }
+  return { groups, out };
+}
+
+/** Pocos disponibles en la posición: arqueros con 1 o ninguno, el resto con menos de la mitad. */
+export const groupIsShort = (g: CoachGroup) => (g.group === 'arqueros' ? g.going <= 1 : g.going * 2 < g.rows.length);
+
+const line = (r: CallRow, i: number) =>
+  `${i + 1}. ${r.name}${r.goalkeeper ? ' 🥅' : ''} ${effectiveMark(r)}${r.note ? ` (${r.note})` : ''}`;
+
+/** Mensaje para el DT (sin cuotas: el DT no debe saber quién debe) con el formato que usa el club. */
 export function dtMessage(m: MatchInfo, rows: CallRow[]): string {
   const times = [m.presentationTime && `Presentación: ${timeLabel(m.presentationTime)} hrs`, m.kickoffTime && `Partido: ${timeLabel(m.kickoffTime)} hrs`].filter(Boolean).join(' | ');
   const head = [

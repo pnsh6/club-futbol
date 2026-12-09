@@ -9,6 +9,7 @@ describe('header del club', () => {
     expect(areaFor('/deportivo')).toBe('Deportivo');
     expect(areaFor('/deportivo/partidos/x')).toBe('Deportivo');
     expect(sectionFor('/deportivo')).toBe('Partidos');
+    expect(sectionFor('/deportivo/entrenador')).toBe('Entrenador');
     expect(sectionFor('/deportivo/partidos/nuevo')).toBe('Nuevo partido');
     expect(sectionFor('/deportivo/partidos/abc')).toBe('Partido');
     expect(sectionFor('/deportivo/partidos/abc/editar')).toBe('Editar partido');

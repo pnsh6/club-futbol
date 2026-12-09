@@ -43,8 +43,8 @@ describe('partidos', () => {
     expect(r.data.match).toMatchObject({ rival: 'Judiciales', categoryName: 'Súper Senior', played: false, presentationTime: '08:45' });
     const by = (pid: string) => r.data.rows.find((x: any) => x.playerId === pid);
     expect(r.data.rows.map((x: any) => x.playerId).sort()).toEqual([gk, owes, hurt, plain].sort());
-    expect(by(gk)).toMatchObject({ name: 'Manu', goalkeeper: true, status: 'por_confirmar', kind: 'plantel' });
-    expect(by(owes)).toMatchObject({ name: 'José C.', owes: true });
+    expect(by(gk)).toMatchObject({ name: 'Manu', goalkeeper: true, position: 'AR', positionName: 'Arquero', status: 'por_confirmar', kind: 'plantel' });
+    expect(by(owes)).toMatchObject({ name: 'José C.', owes: true, position: 'DC' });
     expect(by(hurt)).toMatchObject({ injured: true, owes: false });
   });
 

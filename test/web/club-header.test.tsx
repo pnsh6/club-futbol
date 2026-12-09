@@ -1,10 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { ClubHeader, sectionFor } from '../../src/web/components/ClubHeader';
+import { ClubHeader, areaFor, sectionFor } from '../../src/web/components/ClubHeader';
 import { CLUB } from '../../src/web/club';
 
 describe('header del club', () => {
+  it('área Deportivo con su submenú', () => {
+    expect(areaFor('/deportivo')).toBe('Deportivo');
+    expect(areaFor('/deportivo/partidos/x')).toBe('Deportivo');
+    expect(sectionFor('/deportivo')).toBe('Partidos');
+    expect(sectionFor('/deportivo/partidos/nuevo')).toBe('Nuevo partido');
+    expect(sectionFor('/deportivo/partidos/abc')).toBe('Partido');
+    expect(sectionFor('/deportivo/partidos/abc/editar')).toBe('Editar partido');
+    expect(sectionFor('/deportivo/partidos/abc/mensaje')).toBe('Mensaje del partido');
+    expect(sectionFor('/deportivo/partidos/abc/planilla')).toBe('Planilla');
+    render(<MemoryRouter initialEntries={['/deportivo/partidos/abc']}><ClubHeader /></MemoryRouter>);
+    expect(screen.getByRole('navigation', { name: 'Secciones' }).querySelectorAll('a')).toHaveLength(3);
+    expect(screen.getByRole('link', { name: 'Deportivo' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('navigation', { name: 'Deportivo' })).toHaveTextContent('Partidos');
+  });
   it('nombra la sección según la ruta', () => {
     expect(sectionFor('/')).toBe('Plantel');
     expect(sectionFor('/jugadores/nuevo')).toBe('Nuevo jugador');

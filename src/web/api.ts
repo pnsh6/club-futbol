@@ -1,6 +1,7 @@
 import type {
-  Category, FeeConfig, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
+  Category, FeeConfig, MatchDetail, MatchListItem, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
 } from '../shared/types';
+import type { CallStatus } from '../shared/matches';
 import type { CashSummary, ExpenseCategory, ExpenseKind, ExpenseView, IncomeKind } from '../shared/caja';
 
 export class ApiFailure extends Error {
@@ -112,7 +113,24 @@ export const api = {
     renameCategory: (id: string, name: string) => call<{ items: ExpenseCategory[] }>('PUT', `/api/caja/categories/${id}`, { name }),
   },
   import: { run: (rows: ImportRow[], dryRun: boolean) => call<ImportResult>('POST', `/api/import?dryRun=${dryRun ? 1 : 0}`, { rows }) },
+  matches: {
+    list: (categoryId?: string) => call<{ items: MatchListItem[] }>('GET', `/api/matches${qs({ categoryId })}`),
+    get: (id: string) => call<MatchDetail>('GET', `/api/matches/${id}`),
+    create: (body: MatchInput & { categoryId: string }) => call<{ id: string }>('POST', '/api/matches', body),
+    update: (id: string, body: MatchInput) => call<{ ok: true }>('PUT', `/api/matches/${id}`, body),
+    remove: (id: string) => call<{ ok: true }>('DELETE', `/api/matches/${id}`),
+    setCall: (id: string, playerId: string, body: { status?: CallStatus; note?: string | null }) => call<{ ok: true }>('PUT', `/api/matches/${id}/players/${playerId}`, body),
+    addSupport: (id: string, playerId: string, note: string | null) => call<{ ok: true }>('POST', `/api/matches/${id}/support`, { playerId, note }),
+    removePlayer: (id: string, playerId: string) => call<{ ok: true }>('DELETE', `/api/matches/${id}/players/${playerId}`),
+    saveSheet: (id: string, body: SheetInput) => call<{ ok: true }>('PUT', `/api/matches/${id}/sheet`, body),
+    uploadPhoto: (id: string, file: File) => call<{ id: string; url: string }>('POST', `/api/matches/${id}/photos`, fileForm(file)),
+    removePhoto: (photoId: string) => call<{ ok: true }>('DELETE', `/api/match-photos/${photoId}`),
+    sports: (playerId: string) => call<PlayerSports>('GET', `/api/players/${playerId}/sports`),
+  },
 };
+
+export type MatchInput = { date: string; rival: string; presentationTime: string | null; kickoffTime: string | null; field: string | null; phrase: string | null };
+export type SheetInput = { goalsFor: number | null; goalsAgainst: number | null; players: { playerId: string; goals: number; yellow: number; red: boolean; redGames: number | null }[] };
 
 export const ERROR_TEXT: Record<string, string> = {
   rut_invalido: 'RUT inválido',

@@ -18,11 +18,17 @@ export function sectionFor(path: string): string {
   if (path === '/finanzas/caja/ingresos/nuevo') return 'Nuevo ingreso';
   if (/^\/finanzas\/caja\/gastos\/[^/]+$/.test(path)) return 'Gasto';
   if (path.startsWith('/finanzas/configuracion')) return 'Ajustes';
+  if (path === '/deportivo' || path === '/deportivo/') return 'Partidos';
+  if (path === '/deportivo/partidos/nuevo') return 'Nuevo partido';
+  if (/^\/deportivo\/partidos\/[^/]+\/editar$/.test(path)) return 'Editar partido';
+  if (/^\/deportivo\/partidos\/[^/]+\/mensaje$/.test(path)) return 'Mensaje del partido';
+  if (/^\/deportivo\/partidos\/[^/]+\/planilla$/.test(path)) return 'Planilla';
+  if (/^\/deportivo\/partidos\/[^/]+$/.test(path)) return 'Partido';
   return '';
 }
 
-type Area = 'Administración' | 'Finanzas';
-export const areaFor = (path: string): Area => (path.startsWith('/finanzas') ? 'Finanzas' : 'Administración');
+type Area = 'Administración' | 'Finanzas' | 'Deportivo';
+export const areaFor = (path: string): Area => (path.startsWith('/finanzas') ? 'Finanzas' : path.startsWith('/deportivo') ? 'Deportivo' : 'Administración');
 
 const SUBMENU: Record<Area, { to: string; label: string; end?: boolean }[]> = {
   Administración: [
@@ -34,6 +40,9 @@ const SUBMENU: Record<Area, { to: string; label: string; end?: boolean }[]> = {
     { to: '/finanzas/jugadores', label: 'Jugadores' },
     { to: '/finanzas/caja', label: 'Caja' },
     { to: '/finanzas/configuracion', label: 'Ajustes' },
+  ],
+  Deportivo: [
+    { to: '/deportivo', label: 'Partidos', end: false },
   ],
 };
 
@@ -60,6 +69,7 @@ export function ClubHeader() {
         <nav className="club-nav" aria-label="Secciones">
           {top('/', 'Administración')}
           {top('/finanzas', 'Finanzas')}
+          {top('/deportivo', 'Deportivo')}
         </nav>
       </header>
       <nav className="segmented subnav" aria-label={area}>

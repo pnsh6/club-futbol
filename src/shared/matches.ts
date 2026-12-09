@@ -1,0 +1,97 @@
+/** Lógica pura del módulo Deportivo: convocatoria, mensaje para el DT y suspensiones. */
+
+export type CallStatus = 'va' | 'no_va' | 'por_confirmar' | 'trabajo';
+export const CALL_STATUSES: CallStatus[] = ['va', 'no_va', 'por_confirmar', 'trabajo'];
+
+export type CallRow = {
+  playerId: string; name: string; categoryName: string; kind: 'plantel' | 'apoyo';
+  status: CallStatus; note: string | null; goalkeeper: boolean; injured: boolean; owes: boolean; suspended: boolean;
+};
+
+export type MatchInfo = { date: string; rival: string; presentationTime: string | null; kickoffTime: string | null; field: string | null; phrase: string | null };
+
+export type Mark = '✅' | '❌' | '🔜' | '⚒️' | '♿' | '🟥';
+export const STATUS_MARK: Record<CallStatus, Mark> = { va: '✅', no_va: '❌', por_confirmar: '🔜', trabajo: '⚒️' };
+
+export const LEGEND = ['Voy partido ✅', 'No voy ❌', 'Por confirmar 🔜', 'Lesionado ♿', 'Trabajo ⚒️', 'Cuotas 💰', 'Suspendido 🟥'].join('\n');
+
+const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+/** "2026-12-12" → "Sábado 12/12". */
+export function matchDayLabel(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `${WEEKDAYS[wd]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+/** "08:45" → "8:45". */
+export const timeLabel = (t: string) => t.replace(/^0(\d)/, '$1');
+
+export function effectiveMark(r: CallRow): Mark {
+  if (r.injured) return '♿';
+  if (r.suspended) return '🟥';
+  return STATUS_MARK[r.status];
+}
+
+export function orderRows(rows: CallRow[]): CallRow[] {
+  return [...rows].sort((a, b) => Number(b.goalkeeper) - Number(a.goalkeeper) || a.name.localeCompare(b.name, 'es'));
+}
+
+export function countMarks(rows: CallRow[]): { va: number; no_va: number; por_confirmar: number; fuera: number } {
+  const c = { va: 0, no_va: 0, por_confirmar: 0, fuera: 0 };
+  for (const r of rows) {
+    const m = effectiveMark(r);
+    if (m === '✅') c.va++;
+    else if (m === '❌') c.no_va++;
+    else if (m === '🔜') c.por_confirmar++;
+    else c.fuera++;
+  }
+  return c;
+}
+
+const line = (r: CallRow, i: number) =>
+  `${i + 1}. ${r.name}${r.goalkeeper ? ' 🥅' : ''} ${effectiveMark(r)}${r.owes ? ' 💰' : ''}${r.note ? ` (${r.note})` : ''}`;
+
+/** Mensaje para el DT con el formato que usa el club. */
+export function dtMessage(m: MatchInfo, rows: CallRow[]): string {
+  const times = [m.presentationTime && `Presentación: ${timeLabel(m.presentationTime)} hrs`, m.kickoffTime && `Partido: ${timeLabel(m.kickoffTime)} hrs`].filter(Boolean).join(' | ');
+  const head = [
+    `📆${matchDayLabel(m.date)}`,
+    times && `🔜${times}`,
+    `🆚 ${m.rival.trim().toUpperCase()}`,
+    m.field?.trim() && `🏟️Cancha N° ${m.field.trim()}`,
+    m.phrase?.trim(),
+  ].filter(Boolean) as string[];
+  const blocks = [head.join('\n')];
+  const squad = orderRows(rows.filter((r) => r.kind === 'plantel'));
+  if (squad.length) blocks.push(squad.map(line).join('\n'));
+  const support = rows.filter((r) => r.kind === 'apoyo');
+  const cats = [...new Set(support.map((r) => r.categoryName))];
+  for (const cat of cats) {
+    const list = orderRows(support.filter((r) => r.categoryName === cat));
+    blocks.push(`Apoyo ${cat.toLowerCase()}:\n${list.map(line).join('\n')}`);
+  }
+  blocks.push(LEGEND);
+  return blocks.join('\n\n');
+}
+
+export type CardEvent = { yellow: number; red: boolean; redGames: number | null };
+
+/**
+ * Estado de suspensión tras una lista de partidos jugados de la categoría, en orden.
+ * Antes de sumar las tarjetas de cada partido se descuenta una fecha pendiente (se cumplió en ese partido).
+ * 3 amarillas acumuladas = 1 partido; roja = redGames partidos (null = esperando fallo de la liga).
+ */
+export function suspensionAfter(history: CardEvent[]): { pendingGames: number; awaitingRuling: boolean; yellows: number } {
+  let pending = 0, yellows = 0, awaiting = false;
+  for (const e of history) {
+    if (pending > 0) pending--;
+    yellows += e.yellow;
+    while (yellows >= 3) { pending += 1; yellows -= 3; }
+    if (e.red) {
+      if (e.redGames === null || e.redGames === undefined) awaiting = true;
+      else { pending += e.redGames; awaiting = false; }
+    }
+  }
+  return { pendingGames: pending, awaitingRuling: awaiting, yellows };
+}

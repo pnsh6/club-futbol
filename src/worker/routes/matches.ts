@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { callUpdateSchema, matchCreateSchema, matchFieldsSchema, sheetSchema, supportSchema } from '../../shared/schemas';
-import { getMatch, listMatches, loadMatchDetail, playerSports } from '../db/matches';
+import { getMatch, listMatches, loadMatchDetail, matchStats, playerSports } from '../db/matches';
 import { fileUrl } from '../db/players';
 import { ApiError, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
@@ -15,6 +15,12 @@ async function requireMatch(db: D1Database, id: string) {
   if (!m) throw new ApiError(404, 'no_encontrado');
   return m;
 }
+
+matches.get('/matches/stats', async (c) => {
+  const id = c.req.query('categoryId');
+  if (!id) throw new ApiError(400, 'datos_invalidos');
+  return c.json(await matchStats(c.env.DB, id));
+});
 
 matches.get('/matches', async (c) => c.json({ items: await listMatches(c.env, c.var.today, c.req.query('categoryId') || undefined) }));
 

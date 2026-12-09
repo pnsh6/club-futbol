@@ -8,7 +8,8 @@ export type DocType = 'cedula' | 'certificado_medico' | 'autorizacion_apoderado'
 
 export type Position = { code: string; name: string; x: number; y: number; sort: number; active: boolean };
 export type Category = { id: string; name: string; kind: CategoryKind; birthYearFrom: number | null; birthYearTo: number | null; active: boolean;
-  minAge: number | null; maxAge: number | null; exceptionSlots: number; senioritySlots: number; seniorityYears: number; maxPlayers: number | null };
+  minAge: number | null; maxAge: number | null; exceptionSlots: number; senioritySlots: number; seniorityYears: number; maxPlayers: number | null;
+  leagueUrl?: string | null; leagueTeam?: string | null };
 export type Season = { id: string; name: string; isCurrent: boolean };
 
 export type FeeStatus = { status: 'al_dia' | 'atrasado' | 'sin_informacion'; amountDue?: number; lastPaymentOn?: string };
@@ -151,3 +152,6 @@ export type MatchDetail = {
   photos: { id: string; url: string }[];
 };
 export type PlayerSports = { seasonName: string | null; played: number; total: number; goals: number; yellow: number; red: number; suspended: boolean };
+
+export type PlayerStatLine = { playerId: string; name: string; goals: number; attended: number; yellow: number; red: number };
+export type MatchStats = { seasonName: string | null; team: import('./matches').TeamStats; players: PlayerStatLine[] };

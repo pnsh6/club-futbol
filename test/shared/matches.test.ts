@@ -84,3 +84,13 @@ describe('suspensionAfter', () => {
     expect(suspensionAfter([{ yellow: 0, red: true, redGames: null }, none, none]).awaitingRuling).toBe(true);
   });
 });
+
+describe('teamStats', () => {
+  it('cuenta resultados, rendimiento y últimos 5, ignorando partidos sin resultado', async () => {
+    const { teamStats } = await import('../../src/shared/matches');
+    const g = (f: number | null, a: number | null, n = 10) => ({ goalsFor: f, goalsAgainst: a, attended: n });
+    const s = teamStats([g(1, 0), g(2, 2, 14), g(0, 3), g(null, null), g(3, 1), g(1, 1), g(0, 0, 12)]);
+    expect(s).toEqual({ played: 6, won: 2, drawn: 3, lost: 1, goalsFor: 7, goalsAgainst: 7, performance: 50, cleanSheets: 2, last5: ['E', 'P', 'G', 'E', 'E'], avgPlayers: 11 });
+    expect(teamStats([])).toMatchObject({ played: 0, performance: 0, last5: [] });
+  });
+});

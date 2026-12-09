@@ -9,9 +9,16 @@ const toCategory = (r: any) => ({
   id: r.id, name: r.name, kind: r.kind, birthYearFrom: r.birth_year_from, birthYearTo: r.birth_year_to, active: !!r.active,
   minAge: r.min_age ?? null, maxAge: r.max_age ?? null, exceptionSlots: r.exception_slots ?? 0, senioritySlots: r.seniority_slots ?? 0,
   seniorityYears: r.seniority_years ?? 3, maxPlayers: r.max_players ?? null,
+  leagueUrl: r.league_url ?? null, leagueTeam: r.league_team ?? null,
 });
 
 const ruleValues = (b: any) => [b.minAge, b.maxAge, b.exceptionSlots, b.senioritySlots, b.seniorityYears, b.maxPlayers];
+
+/** Solo toca la liga si el cuerpo la trae (formularios antiguos no la borran). */
+async function saveLeague(db: D1Database, id: string, b: { leagueUrl?: string | null; leagueTeam?: string | null }) {
+  if (b.leagueUrl === undefined && b.leagueTeam === undefined) return;
+  await db.prepare('UPDATE categories SET league_url=?, league_team=? WHERE id=?').bind(b.leagueUrl ?? null, b.leagueTeam ?? null, id).run();
+}
 
 catalog.get('/categories', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT * FROM categories ORDER BY sort, name').all();
@@ -24,6 +31,7 @@ catalog.post('/categories', async (c) => {
   try {
     await c.env.DB.prepare('INSERT INTO categories (id, name, kind, birth_year_from, birth_year_to, active, min_age, max_age, exception_slots, seniority_slots, seniority_years, max_players) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(id, b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0, ...ruleValues(b)).run();
+    await saveLeague(c.env.DB, id, b);
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
     throw e;
@@ -37,6 +45,7 @@ catalog.put('/categories/:id', async (c) => {
     const r = await c.env.DB.prepare('UPDATE categories SET name=?, kind=?, birth_year_from=?, birth_year_to=?, active=?, min_age=?, max_age=?, exception_slots=?, seniority_slots=?, seniority_years=?, max_players=? WHERE id=?')
       .bind(b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0, ...ruleValues(b), c.req.param('id')).run();
     if (!r.meta.changes) throw new ApiError(404, 'no_encontrado');
+    await saveLeague(c.env.DB, c.req.param('id'), b);
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
     throw e;

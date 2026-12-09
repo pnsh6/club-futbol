@@ -25,6 +25,10 @@ export const categorySchema = z.object({
   senioritySlots: z.number().int().min(0).max(30).optional().default(0),
   seniorityYears: z.number().int().min(0).max(50).optional().default(3),
   maxPlayers: z.number().int().min(1).max(999).nullish().transform((v) => v ?? null),
+  /** Página de la serie en liganorte.cl (vacío = sin tabla). Si no viene, no se cambia. */
+  leagueUrl: z.string().trim().max(300).transform((v) => v || null)
+    .refine((v) => v === null || /^https:\/\/(www\.)?liganorte\.cl\//.test(v), { message: 'liga' }).nullable().optional(),
+  leagueTeam: z.string().trim().max(80).transform((v) => v || null).nullable().optional(),
 });
 
 export const seasonSchema = z.object({ name: z.string().trim().min(1).max(40) });

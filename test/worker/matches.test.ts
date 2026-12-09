@@ -117,6 +117,38 @@ describe('partidos', () => {
   });
 });
 
+describe('rendimiento y liga', () => {
+  it('resume equipo y jugadores con lo de la planilla', async () => {
+    const cat = 'cat-dorados';
+    const a = await createPlayer({ firstNames: 'Gonzalo Andrés', lastNames: 'Núñez Soto', birthDate: '1970-01-01' });
+    const b = await createPlayer({ firstNames: 'Pedro', lastNames: 'Herrera', birthDate: '1970-01-01' });
+    await enroll(a, cat); await enroll(b, cat);
+    const line = (pid: string, goals: number, yellow = 0) => ({ playerId: pid, goals, yellow, red: false, redGames: null });
+    const m1 = await newMatch({ categoryId: cat, date: '2026-09-01' });
+    const m2 = await newMatch({ categoryId: cat, date: '2026-09-08' });
+    const m3 = await newMatch({ categoryId: cat, date: '2026-09-15' });
+    await newMatch({ categoryId: cat, date: '2026-12-20' });
+    await sheet(m1, [line(a, 2), line(b, 0, 1)], 2, 0);
+    await sheet(m2, [line(a, 1)], 1, 1);
+    await sheet(m3, [line(a, 0)], 0, 1);
+    const r = await api(`/api/matches/stats?categoryId=${cat}`);
+    expect(r.status).toBe(200);
+    expect(r.data.team).toEqual({ played: 3, won: 1, drawn: 1, lost: 1, goalsFor: 3, goalsAgainst: 2, performance: 44, cleanSheets: 1, last5: ['G', 'E', 'P'], avgPlayers: 1 });
+    const by = (pid: string) => r.data.players.find((x: any) => x.playerId === pid);
+    expect(by(a)).toEqual({ playerId: a, name: 'G. Núñez', goals: 3, attended: 3, yellow: 0, red: 0 });
+    expect(by(b)).toMatchObject({ name: 'P. Herrera', goals: 0, attended: 1, yellow: 1 });
+    expect((await api('/api/matches/stats')).status).toBe(400);
+  });
+
+  it('la tabla de la liga solo se lee si la categoría tiene su página', async () => {
+    const r = await api('/api/league?categoryId=cat-diamante');
+    expect(r.status).toBe(200);
+    expect(r.data).toEqual({ configured: false });
+    expect((await api('/api/league?categoryId=nope')).status).toBe(404);
+    expect((await api('/api/league')).status).toBe(400);
+  });
+});
+
 describe('planilla sin R2', () => {
   it('fotos 503, el partido sigue funcionando', async () => {
     const worker = (await import('../../src/worker/index')).default as any;

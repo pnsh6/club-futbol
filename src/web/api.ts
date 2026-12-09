@@ -1,7 +1,9 @@
 import type {
-  Category, FeeConfig, MatchDetail, MatchListItem, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
+  Category, FeeConfig, MatchDetail, MatchListItem, MatchStats, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
 } from '../shared/types';
 import type { CallStatus } from '../shared/matches';
+import type { LeagueData } from '../shared/league';
+export type LeagueResponse = { configured: false } | ({ configured: true; url: string; team: string | null; fetchedAt: string } & LeagueData);
 import type { CashSummary, ExpenseCategory, ExpenseKind, ExpenseView, IncomeKind } from '../shared/caja';
 
 export class ApiFailure extends Error {
@@ -113,9 +115,11 @@ export const api = {
     renameCategory: (id: string, name: string) => call<{ items: ExpenseCategory[] }>('PUT', `/api/caja/categories/${id}`, { name }),
   },
   import: { run: (rows: ImportRow[], dryRun: boolean) => call<ImportResult>('POST', `/api/import?dryRun=${dryRun ? 1 : 0}`, { rows }) },
+  league: (categoryId: string) => call<LeagueResponse>('GET', `/api/league${qs({ categoryId })}`),
   matches: {
     list: (categoryId?: string) => call<{ items: MatchListItem[] }>('GET', `/api/matches${qs({ categoryId })}`),
     get: (id: string) => call<MatchDetail>('GET', `/api/matches/${id}`),
+    stats: (categoryId: string) => call<MatchStats>('GET', `/api/matches/stats${qs({ categoryId })}`),
     create: (body: MatchInput & { categoryId: string }) => call<{ id: string }>('POST', '/api/matches', body),
     update: (id: string, body: MatchInput) => call<{ ok: true }>('PUT', `/api/matches/${id}`, body),
     remove: (id: string) => call<{ ok: true }>('DELETE', `/api/matches/${id}`),
@@ -142,6 +146,7 @@ export const ERROR_TEXT: Record<string, string> = {
   motivo_requerido: 'Indica el motivo de salida',
   fecha_invalida: 'Fecha inválida',
   datos_invalidos: 'Revisa los datos ingresados',
+  liga_no_disponible: 'No se pudo leer la página de la liga',
   tipo_no_permitido: 'Tipo de archivo no permitido',
   archivo_muy_grande: 'El archivo es demasiado grande',
   categoria_no_permitida: 'El jugador no cumple la edad de una de las categorías',

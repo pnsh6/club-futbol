@@ -10,6 +10,7 @@ import { rosters } from './routes/rosters';
 import { fees } from './routes/fees';
 import { caja } from './routes/caja';
 import { matches } from './routes/matches';
+import { league } from './routes/league';
 
 export type Env = {
   DB: D1Database;
@@ -42,6 +43,7 @@ app.route('/api', importer);
 app.route('/api', fees);
 app.route('/api', caja);
 app.route('/api', matches);
+app.route('/api', league);
 app.all('/api/*', (c) => c.json({ error: 'no_encontrado' }, 404));
 
 export default app;

@@ -20,3 +20,12 @@ describe('displayName', () => {
     expect(displayName('  ', 'Iván', '')).toBe('Iván');
   });
 });
+
+describe('initialName', () => {
+  it('inicial del primer nombre + primer apellido', async () => {
+    const { initialName } = await import('../../src/shared/names');
+    expect(initialName('Gonzalo Andrés', 'Núñez Soto')).toBe('G. Núñez');
+    expect(initialName('pedro', 'Herrera')).toBe('P. Herrera');
+    expect(initialName('Pedro', '')).toBe('Pedro');
+  });
+});

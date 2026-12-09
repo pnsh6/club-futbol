@@ -11,6 +11,7 @@ function CategoryRow({ c, season, onSaved }: { c: Category; season: number | nul
     name: c.name, kind: c.kind as CategoryKind, active: c.active,
     minAge: num(c.minAge), maxAge: num(c.maxAge), exceptionSlots: num(c.exceptionSlots ?? 0),
     senioritySlots: num(c.senioritySlots ?? 0), seniorityYears: num(c.seniorityYears ?? 3), maxPlayers: num(c.maxPlayers),
+    leagueUrl: c.leagueUrl ?? '', leagueTeam: c.leagueTeam ?? '',
   });
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -23,7 +24,7 @@ function CategoryRow({ c, season, onSaved }: { c: Category; season: number | nul
     setF({ ...f, [k]: e.target instanceof HTMLInputElement && e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const save = async () => {
     try {
-      await api.categories.update(c.id, { name: f.name, kind: f.kind, active: f.active, birthYearFrom: c.birthYearFrom, birthYearTo: c.birthYearTo, ...rule, maxPlayers: toNum(f.maxPlayers) });
+      await api.categories.update(c.id, { name: f.name, kind: f.kind, active: f.active, birthYearFrom: c.birthYearFrom, birthYearTo: c.birthYearTo, ...rule, maxPlayers: toNum(f.maxPlayers), leagueUrl: f.leagueUrl, leagueTeam: f.leagueTeam });
       setError('');
       setSaved(true);
       onSaved();
@@ -47,6 +48,8 @@ function CategoryRow({ c, season, onSaved }: { c: Category; season: number | nul
           <label>De ellos, por antigüedad (2 años menor)<input type="number" inputMode="numeric" value={f.senioritySlots} onChange={set('senioritySlots')} /></label>
           <label>Años en el club para la antigüedad<input type="number" inputMode="numeric" value={f.seniorityYears} onChange={set('seniorityYears')} /></label>
           <label>Máximo de inscritos<input type="number" inputMode="numeric" value={f.maxPlayers} onChange={set('maxPlayers')} placeholder="Sin máximo" /></label>
+          <label>Página en liganorte.cl<input value={f.leagueUrl} onChange={set('leagueUrl')} placeholder="https://liganorte.cl/homepage/..." inputMode="url" /></label>
+          <label>Nombre del equipo en la liga<input value={f.leagueTeam} onChange={set('leagueTeam')} placeholder="Ej: AGUILAS SSR" /></label>
           <label className="check"><input type="checkbox" checked={f.active} onChange={set('active')} /> Activa</label>
           <div className="actions full"><button type="button" className="btn primary" onClick={save}>Guardar</button>{saved && !error && <span className="muted small">Guardado</span>}{error && <span className="field-error">{error}</span>}</div>
         </div>

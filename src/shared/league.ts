@@ -79,3 +79,105 @@ export function groupLabel(s: string): string {
   const t = s.toLowerCase();
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
+
+export type LeagueFixture = {
+  key: string; date: string; time: string | null; home: string; away: string;
+  homeGoals: number | null; awayGoals: number | null; field: string | null;
+};
+export type LeaguePlayerLine = { name: string; team: string; value: number };
+export type LeagueSanction = { name: string; team: string; games: number; trRound: number | null; returnRound: number | null; state: string; reason: string };
+export type LeagueFull = LeagueData & { fixture: LeagueFixture[]; scorers: LeaguePlayerLine[]; yellows: LeaguePlayerLine[]; sanctions: LeagueSanction[] };
+
+/** Trozos de la página por título de sección (<h3 class="gdlr-item-title">). */
+function sections(html: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const parts = html.split(/<h3 class="gdlr-item-title[^"]*"[^>]*>/);
+  for (const p of parts.slice(1)) {
+    const end = p.indexOf('</h3>');
+    const title = text(p.slice(0, end)).toUpperCase();
+    if (!out.has(title)) out.set(title, p.slice(end + 5));
+  }
+  return out;
+}
+
+function findSection(s: Map<string, string>, word: string): string {
+  for (const [k, v] of s) if (k.includes(word)) return v;
+  return '';
+}
+
+const toIso = (d: string) => { const m = d.match(/(\d{2})-(\d{2})-(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
+
+/** Fixture de la serie: cada partido con fecha, hora, cancha y resultado si ya se jugó. */
+export function parseFixture(html: string): LeagueFixture[] {
+  const sec = findSection(sections(html), 'FIXTURE');
+  const out: LeagueFixture[] = [];
+  let date: string | null = null;
+  for (const tr of sec.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const row = tr[1];
+    const d = row.match(/class="jsmatchdate"[^>]*>([\s\S]*?)<\/div>/);
+    if (d) { date = toIso(text(d[1])) ?? date; continue; }
+    if (!/jstdhometeam/.test(row) || !date) continue;
+    const name = (cls: string) => {
+      const td = row.match(new RegExp(`class="[^"]*${cls}[^"]*"[^>]*>([\\s\\S]*?)<\\/td>`))?.[1] ?? '';
+      const links = [...td.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((x) => text(x[1])).filter(Boolean);
+      return links[links.length - 1] ?? text(td);
+    };
+    const scoreA = row.match(/class="jsScoreDiv[^"]*"[^>]*>\s*<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/);
+    const score = scoreA ? text(scoreA[2]) : '';
+    const sm = score.match(/^(\d+)\s*-\s*(\d+)$/);
+    const time = row.match(/class="jsmatchtime"[^>]*>([\s\S]*?)<\/td>/)?.[1];
+    const t = time ? text(time).match(/(\d{1,2}):(\d{2})/) : null;
+    const venue = row.match(/class="jsmatchvenue"[^>]*>([\s\S]*?)<\/td>/)?.[1];
+    const c = venue ? text(venue).match(/C\s*(\d+)/i) : null;
+    const slug = scoreA?.[1].replace(/\/+$/, '').split('/').pop() ?? '';
+    out.push({
+      key: slug || `${date}|${name('jstdhometeam')}|${name('jstdawayteam')}`, date,
+      time: t ? `${t[1].padStart(2, '0')}:${t[2]}` : null,
+      home: name('jstdhometeam'), away: name('jstdawayteam'),
+      homeGoals: sm ? Number(sm[1]) : null, awayGoals: sm ? Number(sm[2]) : null, field: c ? c[1] : null,
+    });
+  }
+  return out;
+}
+
+function tableRows(sec: string): string[][] {
+  const body = sec.split(/<tbody[^>]*>/)[1]?.split('</tbody>')[0] ?? '';
+  return [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].map((tr) => [...tr[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((x) => text(x[1]).replace(/^[⁠​\s]+/, '')));
+}
+
+const lines = (sec: string): LeaguePlayerLine[] =>
+  tableRows(sec).filter((r) => r.length >= 3 && r[0]).map((r) => ({ name: r[0], team: r[1], value: parseInt(r[2], 10) || 0 }));
+
+export function parseLeagueFull(html: string): LeagueFull {
+  const s = sections(html);
+  return {
+    ...parseLeague(html),
+    fixture: parseFixture(html),
+    scorers: lines(findSection(s, 'GOLEADORES')),
+    yellows: lines(findSection(s, 'AMARILLAS')),
+    sanctions: tableRows(findSection(s, 'EXPULSADOS')).filter((r) => r.length >= 7 && r[0]).map((r) => ({
+      name: r[0], team: r[1], games: parseInt(r[2], 10) || 0,
+      trRound: parseInt(r[3], 10) || null, returnRound: parseInt(r[4], 10) || null, state: r[5], reason: r[6],
+    })),
+  };
+}
+
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Busca al jugador de la liga ("EDUARDO MANZO R") entre los del club: primer nombre + primer apellido
+ * (+ inicial del segundo apellido si viene y hay más de uno). Devuelve el id solo si hay uno.
+ */
+export function matchLeagueName(leagueName: string, players: { id: string; firstNames: string; lastNames: string }[]): string | null {
+  const t = plain(leagueName).split(' ').filter((w) => w.length > 0);
+  if (t.length < 2) return null;
+  const cands = players.filter((p) => {
+    const f = plain(p.firstNames).split(' '), l = plain(p.lastNames).split(' ');
+    return f[0] === t[0] && l[0] === t[1];
+  });
+  if (cands.length <= 1) return cands[0]?.id ?? null;
+  const ini = t[2]?.[0];
+  if (!ini) return null;
+  const narrowed = cands.filter((p) => plain(p.lastNames).split(' ')[1]?.[0] === ini);
+  return narrowed.length === 1 ? narrowed[0].id : null;
+}

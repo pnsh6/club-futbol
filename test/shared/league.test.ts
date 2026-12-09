@@ -1,25 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crestFor, groupLabel, parseLeague, teamKey, teamLabel } from '../../src/shared/league';
-
-const PH = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=';
-const U = 'https://liganorte.cl/wp-content/uploads/2025/05/';
-const row = (pos: number, team: string, slug: string, crest: string, nums: number[], gfgc: string, form: string) => `
-<tr > <td class="jsalcenter" >${pos}</td> <td class="jsNoWrap jsalignleft"> <a href="https://liganorte.cl/joomsport_team/${slug}/?sid=5103"><img alt="${team}" class="img-thumbnail lazyload" data-src="${U}${crest}" style="max-width: 20px" title="${team}" width="20" src="${PH}"></a><a href="https://liganorte.cl/joomsport_team/${slug}/?sid=5103">${team}</a> </td>
-${nums.slice(0, 5).map((n) => `<td class="jsalcenter jsNoWrap"> ${n} </td>`).join(' ')} <td class="jsalcenter jsNoWrap"> ${gfgc} </td> <td class="jsalcenter jsNoWrap"> ${nums[5]} </td>
-<td class="jsalcenter jsNoWrap"> <img alt="OTRO SSR" data-src="${U}OTRO.png" src="${PH}"> </td>
-<td class="jsalcenter jsNoWrap"> ${form} </td> </tr>`;
-const HEAD = '<thead> <tr> <th>Posición</th> <th>Equipos</th> <th>Pts</th> <th>PJ</th> <th>PG</th> <th>PE</th> <th>PP</th> <th>GF-GC</th> <th>Dg</th> <th>Next Match</th> <th>Últimos resultados</th> </tr> </thead>';
-const E = '<a class="jstooltip" href="#" title="3:3"><span class="jsform_none match_draw">E</span></a><span class="jsform_none match_quest">?</span>';
-const W = '<a class="jstooltip" href="#"><span class="jsform_none match_win">V</span></a><a class="jstooltip" href="#"><span class="jsform_none match_loose">D</span></a>';
-const HTML = `<h3>TABLA DE POSICIONES LNF SSR A</h3><div id="joomsport-container">
-<h2 class="groups">FINAL DEL AÑO SSR A</h2> <div class="table-responsive"> <table class="table table-striped cansorttbl jsStandings" id="jstable_1"> ${HEAD} <tbody>
-${row(1, 'ATL STGO NORTE SSR', 'atl-stgo-norte-ssr', 'ATLSTGONORTEPNG-1.png', [3, 2, 1, 0, 1, 2], '4 - 2', W)}
-</tbody> </table> </div>
-<h2 class="groups">DECENSOS PARTIDOS IDA</h2> <div class="table-responsive"> <table class="table table-striped cansorttbl jsStandings" id="jstable_5"> ${HEAD} <tbody>
-${row(1, 'AGUILAS SSR', 'aguilas-ssr', 'AGUILASPNG-1.png', [1, 1, 0, 1, 0, 0], '3 - 3', E)}
-${row(2, 'JUDICIALES SSR', 'judiciales-ssr', 'JUDICIALESPNG-2-150x150.png', [1, 1, 0, 1, 0, 0], '3 - 3', E)}
-</tbody> </table> </div></div>
-<table class="tablepress"><thead><tr><th>JUGADOR</th></tr></thead><tbody><tr><td>X</td></tr></tbody></table>`;
+import { FULL, HTML, U } from '../fixtures/league-html';
 
 describe('parseLeague', () => {
   it('lee cada grupo de la tabla con sus equipos, números, escudo y últimos resultados', () => {
@@ -53,5 +34,46 @@ describe('nombres de equipos', () => {
     expect(crestFor(c, 'Real Estocolmo')).toBe('r.png');
     expect(crestFor(c, 'Bomberos')).toBeNull();
     expect(crestFor(c, '')).toBeNull();
+  });
+});
+
+import { matchLeagueName, parseFixture, parseLeagueFull } from '../../src/shared/league';
+
+describe('parseLeagueFull', () => {
+  it('lee el fixture con fecha, hora, cancha y resultado', () => {
+    const f = parseFixture(FULL);
+    expect(f).toHaveLength(4);
+    expect(f[0]).toEqual({ key: 'liga-norte-ssr-a-judiciales-ssr-vs-aguilas-ssr', date: '2026-12-05', time: '09:50', home: 'JUDICIALES SSR', away: 'AGUILAS SSR', homeGoals: 3, awayGoals: 3, field: '2' });
+    expect(f[2]).toMatchObject({ date: '2026-12-19', time: '10:50', home: 'AGUILAS SSR', away: 'JUDICIALES SSR', homeGoals: null, awayGoals: null, field: '7' });
+    expect(f[3]).toMatchObject({ time: null, field: null });
+  });
+  it('lee goleadores, amarillas y expulsados con su castigo', () => {
+    const d = parseLeagueFull(FULL);
+    expect(d.groups).toHaveLength(2);
+    expect(d.scorers).toContainEqual({ name: 'GONZALO NUÑEZ R', team: 'AGUILAS SSR', value: 4 });
+    expect(d.yellows.map((y) => y.name)).toEqual(['EDUARDO MANZO R', 'FELIPE DÍAZ F']);
+    expect(d.sanctions[0]).toEqual({ name: 'MARIO LAGOS V', team: 'AGUILAS SSR', games: 2, trRound: 13, returnRound: 16, state: 'EXPULSADO', reason: 'Expulsado en fecha 13: Doble amarilla.' });
+  });
+  it('página sin esas secciones: listas vacías', () => {
+    expect(parseLeagueFull('<p>nada</p>')).toMatchObject({ fixture: [], scorers: [], yellows: [], sanctions: [] });
+  });
+});
+
+describe('matchLeagueName', () => {
+  const ps = [
+    { id: 'a', firstNames: 'Eduardo', lastNames: 'Manzo Ruiz' },
+    { id: 'b', firstNames: 'Gonzalo Andrés', lastNames: 'Núñez Reyes' },
+    { id: 'c', firstNames: 'José', lastNames: 'Muñoz Lira' },
+    { id: 'd', firstNames: 'José', lastNames: 'Muñoz Vera' },
+  ];
+  it('calza por primer nombre y primer apellido, sin tildes', () => {
+    expect(matchLeagueName('EDUARDO MANZO R', ps)).toBe('a');
+    expect(matchLeagueName('GONZALO NUÑEZ R', ps)).toBe('b');
+  });
+  it('desempata con la inicial del segundo apellido; si no puede, no adivina', () => {
+    expect(matchLeagueName('JOSE MUÑOZ V', ps)).toBe('d');
+    expect(matchLeagueName('JOSE MUÑOZ', ps)).toBeNull();
+    expect(matchLeagueName('PEDRO PEREZ', ps)).toBeNull();
+    expect(matchLeagueName('MANZO', ps)).toBeNull();
   });
 });

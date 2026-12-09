@@ -574,3 +574,32 @@ button.action { font-family: inherit; cursor: pointer; }
 .lead .bar2 i { display: block; height: 100%; background: linear-gradient(90deg, #a0283a, #6b1220); }
 .lead .v { min-width: 42px; text-align: right; font-weight: 800; white-space: nowrap; }
 .fab { position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; background: var(--green); color: #fff; font-size: 1.8rem; display: grid; place-items: center; text-decoration: none; box-shadow: 0 10px 24px rgba(80,12,24,.4); z-index: 20; }
+
+/* Deportivo > Configuración */
+.cfg { display: grid; gap: 12px; }
+.cfg .panel { margin: 0; display: grid; gap: 10px; }
+.cfg h3 { margin: 0; font-size: 1.05rem; }
+.cfg h3.sub { margin-top: 8px; }
+.cfg h4 { margin: 8px 0 0; text-transform: uppercase; letter-spacing: .05em; }
+.cfg .kv { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; }
+.cfg .kv > span:first-child { color: var(--muted); }
+.cfg .ok { color: #0a5c37; font-weight: 700; }
+.cfg .warn { color: var(--warning); font-weight: 700; }
+.cfg .serie { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cfg .serie:last-child { border-bottom: 0; }
+.cfg .serie .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cfg .serie .url { font-size: .78rem; color: var(--muted); word-break: break-all; }
+.cfg .serie .fields { display: grid; gap: 10px; }
+.cfg .pill { font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.cfg .pill.g { background: rgba(52,199,120,.2); color: #0a5c37; }
+.cfg .pill.w { background: rgba(255,170,40,.24); color: var(--warning); }
+.cfg .pill.n { background: rgba(120,120,120,.14); color: #555; }
+.cfg .btn.mini { min-height: 36px; font-size: .8rem; justify-self: start; padding: 0 16px; }
+.cfg .lnk { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.cfg .lnk:last-child { border-bottom: 0; }
+.cfg .lnk code { font-size: .78rem; background: rgba(0,0,0,.05); padding: 2px 6px; border-radius: 6px; }
+.cfg .lnk select { max-width: 55%; }
+.cfg .linked { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cfg .link-btn { border: 0; background: none; color: var(--muted); font: inherit; font-size: .78rem; text-decoration: underline; cursor: pointer; padding: 0 0 0 4px; }
+.liga-note { display: grid; gap: 4px; }
+.cfg input[type="checkbox"] { accent-color: var(--green); width: 18px; height: 18px; flex: none; }

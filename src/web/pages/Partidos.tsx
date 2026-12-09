@@ -73,7 +73,7 @@ function Standings({ categoryId, onCrests }: { categoryId: string; onCrests: (c:
   if (lg.error) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted">No se pudo leer la tabla de la liga. Intenta más tarde.</p></div></>);
   const d = lg.data;
   if (!d) return null;
-  if (!d.configured) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted small">Para ver la tabla, agrega la página de la liga de esta categoría en <Link to="/catalogo">Catálogo › Categorías</Link>.</p></div></>);
+  if (!d.configured) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted small">Para ver la tabla, agrega la página de la liga de esta categoría en <Link to="/deportivo/configuracion">Deportivo › Configuración</Link>.</p></div></>);
   const us = d.team ? teamKey(d.team) : '';
   const groups = d.groups.filter((g) => g.rows.length > 0);
   if (groups.length === 0) return (<><h2 className="sec">Tabla de posiciones <a href={d.url} target="_blank" rel="noreferrer">Ver en la liga</a></h2><div className="panel"><p className="muted">La liga todavía no publica la tabla.</p></div></>);
@@ -131,6 +131,8 @@ function Rendimiento({ categoryId }: { categoryId: string }) {
   const top = [...d.players].filter((p) => val(p) > 0).sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name, 'es')).slice(0, 5);
   const max = top.length ? val(top[0]) : 1;
   const pct = (n: number) => `${(n / t.played) * 100}%`;
+  const lgList = board === 'goals' ? d.league?.goals : board === 'cards' ? d.league?.yellows : undefined;
+  const leagueLine = lgList?.length ? lgList.slice(0, 3).map((x) => `${x.name} ${x.value}${board === 'cards' ? ' 🟨' : ''}`).join(' · ') : '';
   return (
     <>
       <h2 className="sec">{title}</h2>
@@ -158,6 +160,7 @@ function Rendimiento({ categoryId }: { categoryId: string }) {
             ))}
           </ol>
         )}
+        {leagueLine && <p className="muted small">Según la liga: {leagueLine}</p>}
       </div>
     </>
   );

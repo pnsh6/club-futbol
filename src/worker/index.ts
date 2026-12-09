@@ -11,6 +11,8 @@ import { fees } from './routes/fees';
 import { caja } from './routes/caja';
 import { matches } from './routes/matches';
 import { league } from './routes/league';
+import { getLeagueSettings, syncLeague } from './league-sync';
+import { todayInChile } from '../shared/dates';
 
 export type Env = {
   DB: D1Database;
@@ -46,4 +48,12 @@ app.route('/api', matches);
 app.route('/api', league);
 app.all('/api/*', (c) => c.json({ error: 'no_encontrado' }, 404));
 
-export default app;
+/** Lectura diaria de la liga (Cron Trigger), si está activada en Deportivo > Configuración. */
+async function scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) {
+  ctx.waitUntil((async () => {
+    const s = await getLeagueSettings(env.DB);
+    if (s.autoDaily) await syncLeague(env, todayInChile());
+  })());
+}
+
+export default { fetch: app.fetch, scheduled };

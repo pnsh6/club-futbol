@@ -1,24 +1,22 @@
 import { Hono } from 'hono';
-import { parseLeague, type LeagueData } from '../../shared/league';
-import { ApiError } from '../http';
+import { z } from 'zod';
+import { initialName } from '../../shared/names';
+import { ApiError, parseBody } from '../http';
 import type { AppEnv } from '../index';
+import { getLeagueSettings, readLeagueTable, syncLeague } from '../league-sync';
 
 export const league = new Hono<AppEnv>();
 
-const TTL = 30 * 60; // la liga actualiza pocas veces al día
+const leagueUrl = z.string().trim().max(300).transform((v) => v || null)
+  .refine((v) => v === null || /^https:\/\/(www\.)?liganorte\.cl\//.test(v), { message: 'liga' }).nullable();
 
-/** Descarga la página (con caché de 30 min en el borde) y la lee. */
-async function readLeague(url: string): Promise<LeagueData & { fetchedAt: string }> {
-  const cache = (globalThis as any).caches?.default as Cache | undefined;
-  const key = new Request(`https://league-cache.club/${encodeURIComponent(url)}`);
-  const hit = cache && (await cache.match(key));
-  if (hit) return hit.json();
-  const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (club-futbol)', accept: 'text/html' } });
-  if (!res.ok) throw new ApiError(502, 'liga_no_disponible');
-  const data = { ...parseLeague(await res.text()), fetchedAt: new Date().toISOString() };
-  if (cache) await cache.put(key, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'cache-control': `max-age=${TTL}` } }));
-  return data;
-}
+const settingsSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  siteUrl: z.string().trim().max(200).refine((v) => /^https:\/\//.test(v)),
+  autoDaily: z.boolean(), importFixture: z.boolean(), importResults: z.boolean(), importStats: z.boolean(), importSanctions: z.boolean(),
+});
+const seriesSchema = z.object({ leagueUrl, leagueTeam: z.string().trim().max(80).transform((v) => v || null).nullable() });
+const nameSchema = z.object({ categoryId: z.string().min(1), leagueName: z.string().min(1).max(120), playerId: z.string().min(1).nullable() });
 
 league.get('/league', async (c) => {
   const id = c.req.query('categoryId');
@@ -27,10 +25,53 @@ league.get('/league', async (c) => {
   if (!cat) throw new ApiError(404, 'no_encontrado');
   if (!cat.league_url) return c.json({ configured: false });
   try {
-    const d = await readLeague(cat.league_url);
-    return c.json({ configured: true, url: cat.league_url, team: cat.league_team, ...d });
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
+    return c.json({ configured: true, url: cat.league_url, team: cat.league_team, ...(await readLeagueTable(cat.league_url)) });
+  } catch {
     throw new ApiError(502, 'liga_no_disponible');
   }
 });
+
+/** Todo lo de Deportivo > Configuración. */
+league.get('/league/settings', async (c) => {
+  const db = c.env.DB;
+  const settings = await getLeagueSettings(db);
+  const { results: cats } = await db.prepare(`SELECT c.id, c.name, c.league_url, c.league_team, r.ran_at, r.ok, r.info FROM categories c
+                                              LEFT JOIN league_runs r ON r.category_id = c.id WHERE c.active=1 ORDER BY c.sort, c.name`).all<any>();
+  const { results: names } = await db.prepare(`SELECT n.category_id, n.league_name, n.player_id, n.auto, p.first_names, p.last_names, c.name AS category_name,
+                                                      s.goals, s.yellows
+                                               FROM league_names n JOIN categories c ON c.id = n.category_id
+                                               LEFT JOIN players p ON p.id = n.player_id
+                                               LEFT JOIN league_player_stats s ON s.category_id = n.category_id AND s.league_name = n.league_name
+                                               ORDER BY n.player_id IS NOT NULL, c.sort, n.league_name`).all<any>();
+  return c.json({
+    settings,
+    categories: cats.map((r) => ({ id: r.id, name: r.name, leagueUrl: r.league_url, leagueTeam: r.league_team, lastRun: r.ran_at ? { at: r.ran_at, ok: Boolean(r.ok), ...JSON.parse(r.info) } : null })),
+    names: names.map((r) => ({ categoryId: r.category_id, categoryName: r.category_name, leagueName: r.league_name, playerId: r.player_id, auto: Boolean(r.auto),
+      playerName: r.player_id ? initialName(r.first_names, r.last_names) : null, goals: r.goals ?? 0, yellows: r.yellows ?? 0 })),
+  });
+});
+
+league.put('/league/settings', async (c) => {
+  const b = await parseBody(c, settingsSchema);
+  await c.env.DB.prepare('UPDATE league_settings SET name=?, site_url=?, auto_daily=?, import_fixture=?, import_results=?, import_stats=?, import_sanctions=? WHERE id=1')
+    .bind(b.name, b.siteUrl, +b.autoDaily, +b.importFixture, +b.importResults, +b.importStats, +b.importSanctions).run();
+  return c.json({ ok: true });
+});
+
+league.put('/league/series/:categoryId', async (c) => {
+  const b = await parseBody(c, seriesSchema);
+  const r = await c.env.DB.prepare('UPDATE categories SET league_url=?, league_team=? WHERE id=?').bind(b.leagueUrl, b.leagueTeam, c.req.param('categoryId')).run();
+  if (!r.meta.changes) throw new ApiError(404, 'no_encontrado');
+  return c.json({ ok: true });
+});
+
+league.put('/league/names', async (c) => {
+  const b = await parseBody(c, nameSchema);
+  const db = c.env.DB;
+  if (b.playerId && !(await db.prepare('SELECT id FROM players WHERE id=?').bind(b.playerId).first())) throw new ApiError(404, 'no_encontrado');
+  const r = await db.prepare('UPDATE league_names SET player_id=?, auto=0 WHERE category_id=? AND league_name=?').bind(b.playerId, b.categoryId, b.leagueName).run();
+  if (!r.meta.changes) throw new ApiError(404, 'no_encontrado');
+  return c.json({ ok: true });
+});
+
+league.post('/league/sync', async (c) => c.json({ items: await syncLeague(c.env, c.var.today) }));

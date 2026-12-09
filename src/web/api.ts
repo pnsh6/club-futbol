@@ -3,6 +3,13 @@ import type {
 } from '../shared/types';
 import type { CallStatus } from '../shared/matches';
 import type { LeagueData } from '../shared/league';
+export type LeagueSettingsInput = { name: string; siteUrl: string; autoDaily: boolean; importFixture: boolean; importResults: boolean; importStats: boolean; importSanctions: boolean };
+export type LeagueRun = { categoryId: string; name: string; ok: boolean; error?: string; teams?: number; created?: number; linked?: number; results?: number; names?: number; sanctions?: number };
+export type LeagueConfig = {
+  settings: LeagueSettingsInput & { lastRunAt: string | null; lastOk: boolean | null };
+  categories: { id: string; name: string; leagueUrl: string | null; leagueTeam: string | null; lastRun: (LeagueRun & { at: string }) | null }[];
+  names: { categoryId: string; categoryName: string; leagueName: string; playerId: string | null; auto: boolean; playerName: string | null; goals: number; yellows: number }[];
+};
 export type LeagueResponse = { configured: false } | ({ configured: true; url: string; team: string | null; fetchedAt: string } & LeagueData);
 import type { CashSummary, ExpenseCategory, ExpenseKind, ExpenseView, IncomeKind } from '../shared/caja';
 
@@ -116,6 +123,13 @@ export const api = {
   },
   import: { run: (rows: ImportRow[], dryRun: boolean) => call<ImportResult>('POST', `/api/import?dryRun=${dryRun ? 1 : 0}`, { rows }) },
   league: (categoryId: string) => call<LeagueResponse>('GET', `/api/league${qs({ categoryId })}`),
+  leagueConfig: {
+    get: () => call<LeagueConfig>('GET', '/api/league/settings'),
+    save: (body: LeagueSettingsInput) => call<{ ok: true }>('PUT', '/api/league/settings', body),
+    series: (categoryId: string, body: { leagueUrl: string; leagueTeam: string }) => call<{ ok: true }>('PUT', `/api/league/series/${categoryId}`, body),
+    link: (body: { categoryId: string; leagueName: string; playerId: string | null }) => call<{ ok: true }>('PUT', '/api/league/names', body),
+    sync: () => call<{ items: LeagueRun[] }>('POST', '/api/league/sync'),
+  },
   matches: {
     list: (categoryId?: string) => call<{ items: MatchListItem[] }>('GET', `/api/matches${qs({ categoryId })}`),
     get: (id: string) => call<MatchDetail>('GET', `/api/matches/${id}`),

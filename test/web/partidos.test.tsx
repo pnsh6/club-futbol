@@ -75,7 +75,7 @@ it('sin página de la liga ni partidos jugados, explica qué falta', async () =>
   });
   renderAt('/deportivo', '/deportivo', <Partidos />);
   expect(await screen.findByText('No hay próximo partido.')).toBeInTheDocument();
-  expect(await screen.findByRole('link', { name: 'Catálogo › Categorías' })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: 'Deportivo › Configuración' })).toBeInTheDocument();
   expect(await screen.findByText(/Aparece cuando subas la planilla/)).toBeInTheDocument();
 });
 

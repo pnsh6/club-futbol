@@ -4,6 +4,25 @@ import type { MatchDetail, MatchListItem, MatchRow, MatchStats, PlayerSports } f
 import { getFeeProvider } from '../fees';
 import type { Env } from '../index';
 import { fileUrl } from './players';
+import { nowIso, uuid } from '../http';
+
+type NewMatch = { categoryId: string; date: string; rival: string; presentationTime: string | null; kickoffTime: string | null; field: string | null; phrase: string | null; leagueKey?: string | null };
+
+/** Crea el partido con todos los inscritos activos de la categoría en "por confirmar". */
+export async function createMatch(db: D1Database, seasonId: string, b: NewMatch): Promise<string> {
+  const id = uuid();
+  const now = nowIso();
+  await db.batch([
+    db.prepare(`INSERT INTO matches (id, category_id, season_id, match_date, rival, presentation_time, kickoff_time, field, phrase, league_key, created_at, updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(id, b.categoryId, seasonId, b.date, b.rival, b.presentationTime, b.kickoffTime, b.field, b.phrase, b.leagueKey ?? null, now, now),
+    db.prepare(`INSERT INTO match_players (match_id, player_id, kind)
+                SELECT ?, e.player_id, 'plantel' FROM enrollments e JOIN players p ON p.id = e.player_id
+                WHERE e.category_id=? AND e.season_id=? AND p.status <> 'baja'`)
+      .bind(id, b.categoryId, seasonId),
+  ]);
+  return id;
+}
 
 type MatchRec = {
   id: string; category_id: string; category_name: string; season_id: string; match_date: string; rival: string;
@@ -39,6 +58,25 @@ function before(h: Awaited<ReturnType<typeof playedHistory>>, m: MatchRec | null
   return m ? h.matches.filter((x) => x.id !== m.id && chrono(x, m) < 0) : h.matches;
 }
 
+/**
+ * Castigos de la liga para jugadores vinculados: devuelve, para un partido (o null = el próximo),
+ * si el jugador sigue suspendido. Fechas cumplidas = partidos jugados de la categoría después del
+ * último partido jugado antes de que apareciera el castigo; 900+ fechas = expulsado de la liga.
+ */
+async function leagueSuspensions(db: D1Database, h: Awaited<ReturnType<typeof playedHistory>>, categoryId: string) {
+  const { results } = await db.prepare(`SELECT n.player_id, s.games, s.first_seen FROM league_sanctions s
+                                        JOIN league_names n ON n.category_id = s.category_id AND n.league_name = s.league_name
+                                        WHERE s.category_id=? AND n.player_id IS NOT NULL`).bind(categoryId).all<{ player_id: string; games: number; first_seen: string }>();
+  return (playerId: string, target: MatchRec | null) => results.some((r) => {
+    if (r.player_id !== playerId) return false;
+    const expelledOn = h.matches.filter((x) => x.match_date <= r.first_seen).map((x) => x.match_date).pop() ?? r.first_seen;
+    if (target && target.match_date <= expelledOn) return false;
+    if (r.games >= 900) return true;
+    const served = before(h, target).filter((x) => x.match_date > expelledOn).length;
+    return served < r.games;
+  });
+}
+
 export async function getMatch(db: D1Database, id: string): Promise<MatchRec | null> {
   return db.prepare(`${SELECT_MATCH} WHERE m.id=?`).bind(id).first<MatchRec>();
 }
@@ -58,6 +96,7 @@ export async function loadMatchDetail(env: Env, today: string, id: string): Prom
   const fees = await getFeeProvider(env, today).getMany(results.map((r) => r.player_id));
   const h = await playedHistory(db, m.category_id, m.season_id);
   const prev = before(h, m);
+  const byLeague = await leagueSuspensions(db, h, m.category_id);
   const rows: MatchRow[] = results.map((r) => {
     const past = prev.map((x) => toEvent(h.get(x.id, r.player_id)));
     const s = suspensionAfter(past);
@@ -72,7 +111,7 @@ export async function loadMatchDetail(env: Env, today: string, id: string): Prom
       goalkeeper: r.primary_position === 'AR',
       injured: r.player_status === 'lesionado',
       owes: fees.get(r.player_id)?.status === 'atrasado',
-      suspended: s.pendingGames > 0 || s.awaitingRuling,
+      suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(r.player_id, m),
       attended: Boolean(r.attended),
       goals: r.goals,
       yellow: r.yellow,
@@ -123,6 +162,7 @@ export async function playerSports(db: D1Database, playerId: string): Promise<Pl
   const h = await playedHistory(db, enr.category_id, enr.season_id);
   const mine = h.matches.map((m) => h.get(m.id, playerId));
   const s = suspensionAfter(mine.map(toEvent));
+  const byLeague = await leagueSuspensions(db, h, enr.category_id);
   return {
     seasonName: enr.season_name,
     played: mine.filter((x) => x?.attended).length,
@@ -130,14 +170,14 @@ export async function playerSports(db: D1Database, playerId: string): Promise<Pl
     goals: mine.reduce((a, x) => a + (x?.goals ?? 0), 0),
     yellow: mine.reduce((a, x) => a + (x?.yellow ?? 0), 0),
     red: mine.filter((x) => x?.red).length,
-    suspended: s.pendingGames > 0 || s.awaitingRuling,
+    suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(playerId, null),
   };
 }
 
 /** Rendimiento de la temporada actual en una categoría: equipo y jugadores (según planilla). */
 export async function matchStats(db: D1Database, categoryId: string): Promise<MatchStats> {
   const season = await db.prepare('SELECT id, name FROM seasons WHERE is_current=1').first<{ id: string; name: string }>();
-  if (!season) return { seasonName: null, team: teamStats([]), players: [] };
+  if (!season) return { seasonName: null, team: teamStats([]), players: [], league: { goals: [], yellows: [] } };
   const h = await playedHistory(db, categoryId, season.id);
   const { results } = await db
     .prepare(`SELECT mp.player_id, p.first_names, p.last_names, SUM(mp.goals) AS goals, SUM(mp.attended) AS attended,
@@ -151,7 +191,13 @@ export async function matchStats(db: D1Database, categoryId: string): Promise<Ma
     .prepare('SELECT mp.match_id, COUNT(*) AS n FROM match_players mp JOIN matches m ON m.id = mp.match_id WHERE m.category_id=? AND m.season_id=? AND m.played=1 AND mp.attended=1 GROUP BY mp.match_id')
     .bind(categoryId, season.id).all<{ match_id: string; n: number }>();
   for (const r of counts) att.set(r.match_id, r.n);
+  const { results: lg } = await db.prepare(`SELECT s.league_name, s.goals, s.yellows, n.player_id, p.first_names, p.last_names FROM league_player_stats s
+      LEFT JOIN league_names n ON n.category_id = s.category_id AND n.league_name = s.league_name LEFT JOIN players p ON p.id = n.player_id
+      WHERE s.category_id=?`).bind(categoryId).all<{ league_name: string; goals: number; yellows: number; player_id: string | null; first_names: string | null; last_names: string | null }>();
+  const lname = (r: (typeof lg)[number]) => (r.player_id ? initialName(r.first_names, r.last_names) : r.league_name.toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()));
+  const top = (k: 'goals' | 'yellows') => lg.filter((r) => r[k] > 0).sort((a, b) => b[k] - a[k]).map((r) => ({ name: lname(r), playerId: r.player_id, value: r[k] }));
   return {
+    league: { goals: top('goals'), yellows: top('yellows') },
     seasonName: season.name,
     team: teamStats(h.matches.map((m) => ({ goalsFor: m.goals_for, goalsAgainst: m.goals_against, attended: att.get(m.id) ?? 0 }))),
     players: results.map((r) => ({ playerId: r.player_id, name: initialName(r.first_names, r.last_names), goals: r.goals, attended: r.attended, yellow: r.yellow, red: r.red })),

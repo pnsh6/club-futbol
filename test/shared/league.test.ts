@@ -75,5 +75,7 @@ describe('matchLeagueName', () => {
     expect(matchLeagueName('JOSE MUÑOZ', ps)).toBeNull();
     expect(matchLeagueName('PEDRO PEREZ', ps)).toBeNull();
     expect(matchLeagueName('MANZO', ps)).toBeNull();
+    expect(matchLeagueName('EDUARDO MANZO A', ps)).toBeNull(); // la inicial no calza con Ruiz
+    expect(matchLeagueName('EDUARDO MANZO', ps)).toBe('a');
   });
 });

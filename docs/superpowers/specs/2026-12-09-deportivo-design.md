@@ -25,6 +25,7 @@ El módulo busca:
 - Bloque de **apoyo** con jugadores de otras categorías (ej. "Apoyo dorados", nota "Por si faltan").
 - Mensaje para el DT con el formato de Fran (ver abajo), para copiar o abrir en WhatsApp.
 - Después de cada partido se **sube la foto de la planilla** a mano (puede haber más de una).
+- En el resumen del partido la asistencia muestra **solo quiénes fueron**; esa lista alimenta la asistencia propia de cada jugador.
 - La **asistencia que cuenta** (partidos jugados del jugador) es la de la planilla, no la confirmación. Se marca a mano mirando la foto, partiendo de los que confirmaron ✅.
 - El partido jugado se ve como **resumen**: resultado, goles, tarjetas, asistencia y planilla. La edición queda aparte ("Editar planilla").
 - Tarjetas (regla de la liga): 3 amarillas = una roja; una roja = 1 o más partidos, lo define la liga.
@@ -82,7 +83,7 @@ Suspendido 🟥
 ### Partido jugado: resumen (maqueta 5)
 - Marcador con escudos, resultado (Ganado/Empatado/Perdido), categoría, fecha y cancha.
 - Goles (por jugador), tarjetas (amarilla con "2ª amarilla del año" como aviso; roja/suspensión con chip "Suspendido N partidos").
-- Asistencia: "N jugaron" con chips; debajo, quién confirmó y no jugó y quién no fue (con su motivo).
+- Asistencia: solo quiénes jugaron ("N jugaron" con chips). No se muestra quién no fue ni por qué (decisión de Fran). Cada uno suma a su propia asistencia.
 - Miniatura de la planilla (toca para verla en grande).
 - Botones: "Editar planilla" y "Compartir resumen" (texto para WhatsApp).
 
@@ -108,7 +109,8 @@ Suspendido 🟥
 - La convocatoria muestra al suspendido bloqueado con 🟥.
 
 ### Estadísticas por jugador
-- En la ficha (cabecera común, variante Deportivo): chips "N partidos 2026" (asistencia de planilla), goles, amarillas/rojas, "Suspendido" si aplica.
+- Asistencia propia de cada jugador: partidos jugados de su categoría en la temporada ("14 de 16 partidos", %), calculada solo con la asistencia de planilla.
+- En la ficha (cabecera común, variante Deportivo): chips "14 de 16 partidos", goles, amarillas/rojas, "Suspendido" si aplica.
 
 ## Orden de construcción sugerido
 

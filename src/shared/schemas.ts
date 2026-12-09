@@ -165,3 +165,31 @@ export const incomeSchema = z.object({
 });
 export const openingSchema = z.object({ amount: z.number().int().min(-100_000_000).max(100_000_000), asOf: date });
 export const expenseCategorySchema = z.object({ name: z.string().trim().min(1).max(40) });
+
+const time = z.string().regex(/^\d{2}:\d{2}$/, 'hora_invalida').nullish().transform((v) => v || null);
+const optShort = z.string().trim().max(200).nullish().transform((v) => (v ? v : null));
+export const matchFieldsSchema = z.object({
+  date,
+  rival: z.string().trim().min(1).max(80),
+  presentationTime: time,
+  kickoffTime: time,
+  field: z.string().trim().max(20).nullish().transform((v) => (v ? v : null)),
+  phrase: optShort,
+});
+export const matchCreateSchema = matchFieldsSchema.extend({ categoryId: z.string().min(1) });
+export const callUpdateSchema = z.object({
+  status: z.enum(['va', 'no_va', 'por_confirmar', 'trabajo']).optional(),
+  note: z.string().trim().max(80).nullish().transform((v) => (v === undefined ? undefined : v ? v : null)),
+});
+export const supportSchema = z.object({ playerId: z.string().min(1), note: z.string().trim().max(80).nullish().transform((v) => (v ? v : null)) });
+export const sheetSchema = z.object({
+  goalsFor: z.number().int().min(0).max(99).nullable(),
+  goalsAgainst: z.number().int().min(0).max(99).nullable(),
+  players: z.array(z.object({
+    playerId: z.string().min(1),
+    goals: z.number().int().min(0).max(20).default(0),
+    yellow: z.number().int().min(0).max(2).default(0),
+    red: z.boolean().default(false),
+    redGames: z.number().int().min(1).max(999).nullish().transform((v) => v ?? null),
+  })).max(60),
+});

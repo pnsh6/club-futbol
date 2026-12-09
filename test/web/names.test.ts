@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortName } from '../../src/shared/names';
+import { displayName, shortName } from '../../src/shared/names';
 
 describe('shortName', () => {
   it('usa primer nombre y primer apellido', () => {
@@ -8,5 +8,15 @@ describe('shortName', () => {
   it('tolera espacios y valores vacíos', () => {
     expect(shortName('  Juan ', ' Pérez  ')).toBe('Juan Pérez');
     expect(shortName('Ana', null)).toBe('Ana');
+  });
+});
+
+describe('displayName', () => {
+  it('usa el apodo si existe', () => {
+    expect(displayName('JP', 'Juan Pablo', 'Pérez Soto')).toBe('JP');
+  });
+  it('sin apodo: primer nombre + inicial del primer apellido', () => {
+    expect(displayName(null, 'David Ignacio', 'Araya López')).toBe('David A.');
+    expect(displayName('  ', 'Iván', '')).toBe('Iván');
   });
 });

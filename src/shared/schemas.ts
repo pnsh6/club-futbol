@@ -57,6 +57,7 @@ export const playerFieldsSchema = z.object({
   email: opt,
   instagram,
   profession: opt,
+  nickname: z.string().trim().max(40).nullish().transform((v) => (v ? v : null)),
   address: opt,
   leagueRegistrationNo: opt,
   primaryPosition: opt,

@@ -143,6 +143,7 @@ export default function Ficha() {
             <h2>Datos personales</h2>
             <dl className="facts">
               <Row label="Nacimiento" value={`${formatDate(p.birthDate)} (${p.age} años)`} />
+              <Row label="Apodo" value={p.nickname} />
               <Row label="Profesión u oficio" value={p.profession} />
               <Row label="Nacionalidad" value={p.nationality} />
               <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />

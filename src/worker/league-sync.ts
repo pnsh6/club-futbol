@@ -116,10 +116,14 @@ export async function applyLeague(db: D1Database, today: string, cat: { id: stri
     const { results: players } = await db.prepare(`SELECT p.id, p.first_names AS firstNames, p.last_names AS lastNames FROM enrollments e JOIN players p ON p.id = e.player_id WHERE e.category_id=? AND e.season_id=?`)
       .bind(cat.id, season.id).all<{ id: string; firstNames: string; lastNames: string }>();
     for (const n of names) {
-      const known = await db.prepare('SELECT player_id FROM league_names WHERE category_id=? AND league_name=?').bind(cat.id, n).first();
-      if (known) continue;
+      const known = await db.prepare('SELECT player_id, auto FROM league_names WHERE category_id=? AND league_name=?').bind(cat.id, n).first<{ player_id: string | null; auto: number }>();
+      if (known && !known.auto) continue; // decidido a mano (vincular o quitar): no se toca
       const pid = matchLeagueName(n, players);
-      await db.prepare('INSERT INTO league_names (category_id, league_name, player_id, auto) VALUES (?,?,?,?)').bind(cat.id, n, pid, pid ? 1 : 0).run();
+      if (known) {
+        if (known.player_id !== pid) await db.prepare('UPDATE league_names SET player_id=? WHERE category_id=? AND league_name=?').bind(pid, cat.id, n).run();
+        continue;
+      }
+      await db.prepare('INSERT INTO league_names (category_id, league_name, player_id, auto) VALUES (?,?,?,1)').bind(cat.id, n, pid).run();
       run.names!++;
     }
     await fillRedGames(db, cat.id, season.id);

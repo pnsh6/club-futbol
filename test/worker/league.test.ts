@@ -78,6 +78,9 @@ describe('lectura de la liga', () => {
   it('vincula y desvincula a mano; valida la página de la liga', async () => {
     expect((await api('/api/league/names', { method: 'PUT', json: { categoryId: CAT, leagueName: 'MARIO LAGOS V', playerId: null } })).status).toBe(200);
     expect((await api(`/api/matches/${manual}`)).data.rows.find((r: any) => r.playerId === lagos).suspended).toBe(true); // la roja con 2 fechas ya quedó en la planilla
+    await syncLeague(env, TODAY, html);
+    const n = (await api('/api/league/settings')).data.names.find((x: any) => x.leagueName === 'MARIO LAGOS V');
+    expect(n.playerId).toBeNull(); // lo que se quitó a mano no se vuelve a vincular solo
     expect((await api('/api/league/names', { method: 'PUT', json: { categoryId: CAT, leagueName: 'MARIO LAGOS V', playerId: lagos } })).status).toBe(200);
     expect((await api('/api/league/names', { method: 'PUT', json: { categoryId: CAT, leagueName: 'NADIE', playerId: lagos } })).status).toBe(404);
     expect((await api('/api/league/series/cat-junior', { method: 'PUT', json: { leagueUrl: 'https://otra.cl/x', leagueTeam: 'X' } })).status).toBe(400);

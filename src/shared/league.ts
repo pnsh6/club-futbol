@@ -175,9 +175,11 @@ export function matchLeagueName(leagueName: string, players: { id: string; first
     const f = plain(p.firstNames).split(' '), l = plain(p.lastNames).split(' ');
     return f[0] === t[0] && l[0] === t[1];
   });
-  if (cands.length <= 1) return cands[0]?.id ?? null;
+  // Si la liga trae la inicial del segundo apellido, tiene que coincidir (si el jugador lo tiene).
   const ini = t[2]?.[0];
+  const fits = ini ? cands.filter((p) => { const sec = plain(p.lastNames).split(' ')[1]; return !sec || sec[0] === ini; }) : cands;
+  if (fits.length === 1) return fits[0].id;
   if (!ini) return null;
-  const narrowed = cands.filter((p) => plain(p.lastNames).split(' ')[1]?.[0] === ini);
-  return narrowed.length === 1 ? narrowed[0].id : null;
+  const exact = fits.filter((p) => plain(p.lastNames).split(' ')[1]?.[0] === ini);
+  return exact.length === 1 ? exact[0].id : null;
 }

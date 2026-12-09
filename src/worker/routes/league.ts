@@ -46,7 +46,7 @@ league.get('/league/settings', async (c) => {
   return c.json({
     settings,
     categories: cats.map((r) => ({ id: r.id, name: r.name, leagueUrl: r.league_url, leagueTeam: r.league_team, lastRun: r.ran_at ? { at: r.ran_at, ok: Boolean(r.ok), ...JSON.parse(r.info) } : null })),
-    names: names.map((r) => ({ categoryId: r.category_id, categoryName: r.category_name, leagueName: r.league_name, playerId: r.player_id, auto: Boolean(r.auto),
+    names: names.map((r) => ({ categoryId: r.category_id, categoryName: r.category_name, leagueName: r.league_name, playerId: r.player_id, auto: Boolean(r.auto && r.player_id),
       playerName: r.player_id ? initialName(r.first_names, r.last_names) : null, goals: r.goals ?? 0, yellows: r.yellows ?? 0 })),
   });
 });

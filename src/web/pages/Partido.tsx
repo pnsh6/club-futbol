@@ -118,7 +118,7 @@ function Convocatoria({ d, reload }: { d: MatchDetail; reload: () => void }) {
           <div><b>{c.va}</b><span>✅ Van</span></div>
           <div><b>{c.no_va}</b><span>❌ No van</span></div>
           <div><b>{c.por_confirmar}</b><span>🔜 Faltan</span></div>
-          <div><b>{c.fuera}</b><span>♿⚒️🟥 Fuera</span></div>
+          <div><b>{c.fuera}</b><span>♿🟥 Fuera</span></div>
         </div>
         <Link className="link" to={`/deportivo/partidos/${d.match.id}/editar`}>Editar datos del partido</Link>
       </MatchHead>

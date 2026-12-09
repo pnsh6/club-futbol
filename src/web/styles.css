@@ -603,3 +603,15 @@ button.action { font-family: inherit; cursor: pointer; }
 .cfg .link-btn { border: 0; background: none; color: var(--muted); font: inherit; font-size: .78rem; text-decoration: underline; cursor: pointer; padding: 0 0 0 4px; }
 .liga-note { display: grid; gap: 4px; }
 .cfg input[type="checkbox"] { accent-color: var(--green); width: 18px; height: 18px; flex: none; }
+
+/* Deportivo › Entrenador */
+.coach-list { padding: 4px 0; gap: 0; }
+.coach-list .cg h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 14px 16px 8px; font-size: 1.08rem; border-bottom: 1px solid rgba(138,28,44,.08); }
+.coach-list .cg h3 b { font-size: .85rem; color: var(--green-strong); }
+.coach-list .cg h3.short b { color: #a06a00; }
+.coach-list ul { margin: 0; gap: 0; }
+.coach-list li { display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 20px; font-size: .88rem; border-bottom: 1px solid rgba(138,28,44,.06); }
+.coach-list li:last-child { border-bottom: 0; }
+.coach-list li .nm { flex: 1; min-width: 0; }
+.coach-list li em { font-style: normal; font-size: .75rem; color: var(--muted); }
+.coach-list li .mk { flex: none; }

@@ -19,6 +19,7 @@ export function sectionFor(path: string): string {
   if (/^\/finanzas\/caja\/gastos\/[^/]+$/.test(path)) return 'Gasto';
   if (path.startsWith('/finanzas/configuracion')) return 'Ajustes';
   if (path === '/deportivo' || path === '/deportivo/') return 'Partidos';
+  if (path === '/deportivo/entrenador') return 'Entrenador';
   if (path === '/deportivo/partidos/nuevo') return 'Nuevo partido';
   if (/^\/deportivo\/partidos\/[^/]+\/editar$/.test(path)) return 'Editar partido';
   if (/^\/deportivo\/partidos\/[^/]+\/mensaje$/.test(path)) return 'Mensaje del partido';
@@ -43,6 +44,7 @@ const SUBMENU: Record<Area, { to: string; label: string; end?: boolean }[]> = {
   ],
   Deportivo: [
     { to: '/deportivo', label: 'Partidos', end: true },
+    { to: '/deportivo/entrenador', label: 'Entrenador' },
     { to: '/deportivo/configuracion', label: 'Configuración' },
   ],
 };

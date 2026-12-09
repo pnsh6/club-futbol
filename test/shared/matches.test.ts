@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEGEND, countMarks, dtMessage, effectiveMark, orderRows, suspensionAfter, type CallRow, type MatchInfo } from '../../src/shared/matches';
+import { LEGEND, coachBoard, countMarks, groupIsShort, positionGroup, type CoachRow, dtMessage, effectiveMark, orderRows, suspensionAfter, type CallRow, type MatchInfo } from '../../src/shared/matches';
 
 const row = (name: string, over: Partial<CallRow> = {}): CallRow => ({
   playerId: name, name, categoryName: 'Super Senior', kind: 'plantel', status: 'por_confirmar', note: null,
@@ -30,12 +30,12 @@ describe('dtMessage', () => {
     ]);
   });
   it('lista numerada, arqueros primero, con marcas', () => {
-    expect(msg).toContain('\n\n1. Manu Barraza 🥅 ✅\n2. Cheo 🔜 💰\n3. Cristian ⚒️\n4. Danilo ❌\n5. Fabián P. ♿\n');
+    expect(msg).toContain('\n\n1. Manu Barraza 🥅 ✅\n2. Cheo 🔜\n3. Cristian ⚒️\n4. Danilo ❌\n5. Fabián P. ♿\n');
   });
   it('bloque de apoyo y leyenda al final', () => {
     expect(msg).toContain('\n\nApoyo dorados:\n1. Jaime ✅ (Por si faltan)\n2. Roberto ❌\n');
     expect(msg.endsWith(`\n\n${LEGEND}`)).toBe(true);
-    expect(LEGEND).toBe('Voy partido ✅\nNo voy ❌\nPor confirmar 🔜\nLesionado ♿\nTrabajo ⚒️\nCuotas 💰\nSuspendido 🟥');
+    expect(LEGEND).toBe('Voy partido ✅\nNo voy ❌\nPor confirmar 🔜\nLesionado ♿\nTrabajo ⚒️\nSuspendido 🟥');
   });
   it('omite líneas vacías y bloques sin jugadores', () => {
     const m = dtMessage({ ...info, presentationTime: null, field: null, phrase: null }, [row('Ana', { status: 'va' })]);
@@ -59,7 +59,7 @@ describe('effectiveMark y countMarks', () => {
   });
   it('no cuenta como "va" a lesionados ni suspendidos', () => {
     expect(countMarks([row('a', { status: 'va' }), row('b', { status: 'va', injured: true }), row('c', { status: 'va', suspended: true }), row('d', { status: 'trabajo' }), row('e')]))
-      .toEqual({ va: 1, no_va: 0, por_confirmar: 1, fuera: 3 });
+      .toEqual({ va: 1, no_va: 1, por_confirmar: 1, fuera: 2 });
   });
   it('orderRows pone arqueros primero y ordena por nombre', () => {
     expect(orderRows([row('Zoe'), row('Ángel'), row('Iván', { goalkeeper: true })]).map((r) => r.name)).toEqual(['Iván', 'Ángel', 'Zoe']);
@@ -92,5 +92,36 @@ describe('teamStats', () => {
     const s = teamStats([g(1, 0), g(2, 2, 14), g(0, 3), g(null, null), g(3, 1), g(1, 1), g(0, 0, 12)]);
     expect(s).toEqual({ played: 6, won: 2, drawn: 3, lost: 1, goalsFor: 7, goalsAgainst: 7, performance: 50, cleanSheets: 2, last5: ['E', 'P', 'G', 'E', 'E'], avgPlayers: 11 });
     expect(teamStats([])).toMatchObject({ played: 0, performance: 0, last5: [] });
+  });
+});
+
+describe('vista del entrenador', () => {
+  const c = (name: string, position: string | null, over: Partial<CoachRow> = {}): CoachRow => ({ ...row(name), position, yellowsAfter: 0, ...over });
+  it('positionGroup por código y por nombre', () => {
+    expect(positionGroup('AR')).toBe('arqueros');
+    expect(positionGroup('LD')).toBe('defensas');
+    expect(positionGroup('VO')).toBe('volantes');
+    expect(positionGroup('DC')).toBe('delanteros');
+    expect(positionGroup('X1', 'Carrilero lateral')).toBe('defensas');
+    expect(positionGroup(null)).toBe('sin');
+  });
+  it('mensaje al DT no muestra cuotas', () => {
+    expect(dtMessage(info, [row('Cheo', { owes: true })])).not.toContain('💰');
+  });
+  it('agrupa disponibles por posición y saca lesionados y suspendidos', () => {
+    const b = coachBoard([
+      c('Leiva', 'AR'), c('Barraza', 'AR', { status: 'va' }), c('Fuentes', 'AR', { status: 'no_va' }),
+      c('Vega', 'DFC', { status: 'va', suspended: true }), c('Rojas', 'LI', { status: 'va' }),
+      c('Ramírez', 'VC', { injured: true }), c('Soto', 'DC', { status: 'trabajo' }), c('Núñez', 'DC', { status: 'va' }),
+    ]);
+    expect(b.groups.map((g) => [g.group, g.going, g.rows.map((r) => r.name)])).toEqual([
+      ['arqueros', 1, ['Barraza', 'Leiva', 'Fuentes']],
+      ['defensas', 1, ['Rojas']],
+      ['delanteros', 1, ['Núñez', 'Soto']],
+    ]);
+    expect(b.out.map((r) => r.name)).toEqual(['Ramírez', 'Vega']);
+    expect(groupIsShort(b.groups[0])).toBe(true);
+    expect(groupIsShort(b.groups[1])).toBe(false);
+    expect(groupIsShort(b.groups[2])).toBe(false);
   });
 });

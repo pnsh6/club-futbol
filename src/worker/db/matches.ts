@@ -88,11 +88,12 @@ export async function loadMatchDetail(env: Env, today: string, id: string): Prom
   const { results } = await db
     .prepare(
       `SELECT mp.*, p.nickname, p.first_names, p.last_names, p.primary_position, p.status AS player_status,
+              (SELECT ps.name FROM positions ps WHERE ps.code = p.primary_position) AS position_name,
               (SELECT c.name FROM enrollments e JOIN categories c ON c.id = e.category_id
                 WHERE e.player_id = p.id AND e.season_id = ? ORDER BY e.role = 'principal' DESC LIMIT 1) AS category_name
        FROM match_players mp JOIN players p ON p.id = mp.player_id WHERE mp.match_id=?`,
     )
-    .bind(m.season_id, id).all<MP & { nickname: string | null; first_names: string; last_names: string; primary_position: string | null; player_status: string; category_name: string | null }>();
+    .bind(m.season_id, id).all<MP & { nickname: string | null; first_names: string; last_names: string; primary_position: string | null; position_name: string | null; player_status: string; category_name: string | null }>();
   const fees = await getFeeProvider(env, today).getMany(results.map((r) => r.player_id));
   const h = await playedHistory(db, m.category_id, m.season_id);
   const prev = before(h, m);
@@ -118,6 +119,8 @@ export async function loadMatchDetail(env: Env, today: string, id: string): Prom
       red: Boolean(r.red),
       redGames: r.red_games,
       yellowsAfter: after.yellows,
+      position: r.primary_position,
+      positionName: r.position_name,
     };
   });
   const { results: photos } = await db.prepare('SELECT id, file_key FROM match_photos WHERE match_id=? ORDER BY uploaded_at').bind(id).all<{ id: string; file_key: string }>();

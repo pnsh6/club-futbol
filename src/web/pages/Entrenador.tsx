@@ -11,7 +11,6 @@ import { useAsync } from '../useAsync';
 import { CAT_KEY, Crest, RESULT_LABEL, countdown } from './Partidos';
 
 const ddmm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function Teams({ m, rivalCrest, score }: { m: MatchListItem; rivalCrest: string | null; score?: boolean }) {
   return (
@@ -113,13 +112,13 @@ function Liga({ categoryId }: { categoryId: string }) {
       <h2 className="sec">Liga{st.data?.seasonName ? ` ${st.data.seasonName}` : ''}</h2>
       <div className="panel liga">
         <div className="liga-top">
-          {row && group ? <div className="lpos"><b>{row.pos}°</b><span>de {group.rows.length}</span></div> : <div className="lpos"><b>–</b><span>sin tabla</span></div>}
           {t && t.last5.length > 0 && <div className="last5"><span className="muted small">Últimos {t.last5.length}</span><div className="form">{t.last5.map((r, i) => <span key={i} className={r} title={RESULT_LABEL[r]}>{r}</span>)}</div></div>}
         </div>
-        <div className="kpis k3">
-          <div><b>{rend}%</b><span>Rendimiento · {plural(n.pts, 'punto', 'puntos')}</span></div>
-          <div><b>{avg(n.gf)}</b><span>Goles a favor por partido</span></div>
-          <div><b>{avg(n.gc)}</b><span>Goles en contra por partido</span></div>
+        <div className="kpis k4">
+          <div><b>{row && group ? `${row.pos}°/${group.rows.length}` : '–'}</b><span>Posición</span></div>
+          <div><b>{rend}%</b><span>Rendimiento</span></div>
+          <div><b>{avg(n.gf)}</b><span>A favor x partido</span></div>
+          <div><b>{avg(n.gc)}</b><span>En contra x partido</span></div>
         </div>
         {row && group && (
           <div className="tbl-wrap">

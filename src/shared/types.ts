@@ -143,7 +143,7 @@ export type FeeMonthView = {
 export type MatchListItem = {
   id: string; categoryId: string; categoryName: string; date: string; rival: string; kickoffTime: string | null; field: string | null;
   played: boolean; goalsFor: number | null; goalsAgainst: number | null;
-  counts: { va: number; no_va: number; por_confirmar: number; fuera: number }; attended: number;
+  counts: { va: number; no_va: number; por_confirmar: number; fuera: number }; attended: number; yellows: number; reds: number;
 };
 export type MatchRow = import('./matches').CallRow & { attended: boolean; goals: number; yellow: number; red: boolean; redGames: number | null; yellowsAfter: number; position: string | null; positionName: string | null };
 export type MatchDetail = {
@@ -156,3 +156,22 @@ export type PlayerSports = { seasonName: string | null; played: number; total: n
 export type PlayerStatLine = { playerId: string; name: string; goals: number; attended: number; yellow: number; red: number };
 export type LeagueLine = { name: string; playerId: string | null; value: number };
 export type MatchStats = { seasonName: string | null; team: import('./matches').TeamStats; players: PlayerStatLine[]; league?: { goals: LeagueLine[]; yellows: LeagueLine[] } };
+
+/** Vista del entrenador. */
+export type SquadPlayer = {
+  playerId: string; name: string; nickname: string | null; position: string | null; positionName: string | null;
+  injured: boolean; suspended: boolean; yellows: number; played: number; goals: number;
+};
+export type Squad = { total: number; players: SquadPlayer[] };
+export type CoachMatchLine = { matchId: string; date: string; rival: string; goalsFor: number | null; goalsAgainst: number | null; attended: boolean; goals: number; yellow: number; red: boolean };
+export type CoachEvent = { kind: 'roja' | 'amarillas' | 'liga' | 'lesion'; date: string; text: string };
+export type CoachPlayer = {
+  player: { id: string; firstNames: string; lastNames: string; nickname: string | null; photoUrl: string | null; age: number | null; shirtNumber: number | null; categoryId: string | null; categoryName: string | null;
+    position: string | null; positionName: string | null; secondary: string[]; status: string; statusNote: string | null };
+  condition: { injured: boolean; suspended: boolean; yellows: number };
+  season: { name: string | null; played: number; total: number; goals: number; yellow: number; red: number; league: { goals: number; yellows: number } | null };
+  next: { matchId: string; date: string; rival: string; status: import('./matches').CallStatus } | null;
+  matches: CoachMatchLine[];
+  events: CoachEvent[];
+};
+export type MatchPlan = { lines: number[]; slots: (string | null)[]; notes: string | null; updatedAt: string | null };

@@ -84,6 +84,7 @@ players.post('/players/:id/status', async (c) => {
   }
   stmts.push(
     db.prepare('UPDATE players SET status=?, status_changed_at=?, status_note=?, updated_at=? WHERE id=?').bind(b.status, b.date, b.note, nowIso(), id),
+    db.prepare('INSERT INTO player_status_log (id, player_id, status, note, changed_on, created_at) VALUES (?,?,?,?,?,?)').bind(uuid(), id, b.status, b.note, b.date, nowIso()),
   );
   await db.batch(stmts);
   return c.json({ ok: true });

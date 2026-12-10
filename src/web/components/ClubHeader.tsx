@@ -20,6 +20,9 @@ export function sectionFor(path: string): string {
   if (path.startsWith('/finanzas/configuracion')) return 'Ajustes';
   if (path === '/deportivo' || path === '/deportivo/') return 'Partidos';
   if (path === '/deportivo/entrenador') return 'Entrenador';
+  if (/^\/deportivo\/entrenador\/partidos\/[^/]+\/planificar$/.test(path)) return 'Planificar partido';
+  if (/^\/deportivo\/entrenador\/partidos\/[^/]+$/.test(path)) return 'Quién va';
+  if (/^\/deportivo\/entrenador\/jugadores\/[^/]+$/.test(path)) return 'Jugador';
   if (path === '/deportivo/partidos/nuevo') return 'Nuevo partido';
   if (/^\/deportivo\/partidos\/[^/]+\/editar$/.test(path)) return 'Editar partido';
   if (/^\/deportivo\/partidos\/[^/]+\/mensaje$/.test(path)) return 'Mensaje del partido';

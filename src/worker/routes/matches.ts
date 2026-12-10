@@ -53,6 +53,7 @@ matches.delete('/matches/:id', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT file_key FROM match_photos WHERE match_id=?').bind(m.id).all<{ file_key: string }>();
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM match_photos WHERE match_id=?').bind(m.id),
+    c.env.DB.prepare('DELETE FROM match_plans WHERE match_id=?').bind(m.id),
     c.env.DB.prepare('DELETE FROM match_players WHERE match_id=?').bind(m.id),
     c.env.DB.prepare('DELETE FROM matches WHERE id=?').bind(m.id),
   ]);

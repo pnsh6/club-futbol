@@ -13,6 +13,9 @@ import JugadorForm from './pages/JugadorForm';
 import Nomina from './pages/NominaPrint';
 import Plantel from './pages/Plantel';
 import Entrenador from './pages/Entrenador';
+import JugadorDT from './pages/entrenador/JugadorDT';
+import Planificar from './pages/entrenador/Planificar';
+import QuienVa from './pages/entrenador/QuienVa';
 import Partidos, { EditarPartido, NuevoPartido } from './pages/Partidos';
 import Partido, { MensajePartido, PlanillaPartido } from './pages/Partido';
 import './styles.css';
@@ -39,6 +42,9 @@ function App() {
           <Route path="/cuotas" element={<Navigate to="/finanzas" replace />} />
           <Route path="/deportivo" element={<Partidos />} />
           <Route path="/deportivo/entrenador" element={<Entrenador />} />
+          <Route path="/deportivo/entrenador/partidos/:id" element={<QuienVa />} />
+          <Route path="/deportivo/entrenador/partidos/:id/planificar" element={<Planificar />} />
+          <Route path="/deportivo/entrenador/jugadores/:id" element={<JugadorDT />} />
           <Route path="/deportivo/configuracion" element={<DeportivoConfig />} />
           <Route path="/deportivo/partidos/nuevo" element={<NuevoPartido />} />
           <Route path="/deportivo/partidos/:id" element={<Partido />} />

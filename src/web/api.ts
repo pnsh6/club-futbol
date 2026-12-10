@@ -1,5 +1,5 @@
 import type {
-  Category, FeeConfig, MatchDetail, MatchListItem, MatchStats, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
+  Category, CoachPlayer, MatchPlan, Squad, FeeConfig, MatchDetail, MatchListItem, MatchStats, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
 } from '../shared/types';
 import type { CallStatus } from '../shared/matches';
 import type { LeagueData } from '../shared/league';
@@ -129,6 +129,15 @@ export const api = {
     series: (categoryId: string, body: { leagueUrl: string; leagueTeam: string }) => call<{ ok: true }>('PUT', `/api/league/series/${categoryId}`, body),
     link: (body: { categoryId: string; leagueName: string; playerId: string | null }) => call<{ ok: true }>('PUT', '/api/league/names', body),
     sync: () => call<{ items: LeagueRun[] }>('POST', '/api/league/sync'),
+  },
+  coach: {
+    squad: (categoryId: string) => call<Squad>('GET', `/api/coach/squad${qs({ categoryId })}`),
+    player: (id: string) => call<CoachPlayer>('GET', `/api/coach/players/${id}`),
+    plan: (matchId: string) => call<{ plan: MatchPlan | null }>('GET', `/api/matches/${matchId}/plan`),
+    savePlan: (matchId: string, body: { lines: number[]; slots: (string | null)[]; notes: string | null }) => call<{ ok: true }>('PUT', `/api/matches/${matchId}/plan`, body),
+    formations: () => call<{ items: { id: string; lines: number[] }[] }>('GET', '/api/formations'),
+    addFormation: (lines: number[]) => call<{ id: string }>('POST', '/api/formations', { lines }),
+    removeFormation: (id: string) => call<{ ok: true }>('DELETE', `/api/formations/${id}`),
   },
   matches: {
     list: (categoryId?: string) => call<{ items: MatchListItem[] }>('GET', `/api/matches${qs({ categoryId })}`),

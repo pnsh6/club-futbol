@@ -1,39 +1,52 @@
 import { screen, within } from '@testing-library/react';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import Entrenador from '../../src/web/pages/Entrenador';
 import { mockApi, renderAt } from './mock-api';
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-10T12:00:00-03:00')); });
 
-const row = (playerId: string, name: string, position: string | null, over: any = {}) => ({
-  playerId, name, categoryName: 'Súper Senior', kind: 'plantel', status: 'por_confirmar', note: null, goalkeeper: position === 'AR', injured: false, owes: false, suspended: false,
-  attended: false, goals: 0, yellow: 0, red: false, redGames: null, yellowsAfter: 0, position, positionName: null, ...over,
+const match = (id: string, date: string, rival: string, over: any = {}) => ({
+  id, categoryId: 'cat-ss', categoryName: 'Súper Senior', date, rival, kickoffTime: '10:50', field: '7', played: false, goalsFor: null, goalsAgainst: null,
+  counts: { va: 2, no_va: 1, por_confirmar: 3, fuera: 0 }, attended: 0, yellows: 0, reds: 0, ...over,
 });
+const sp = (playerId: string, name: string, position: string, over: any = {}) => ({ playerId, name, nickname: null, position, positionName: null, injured: false, suspended: false, yellows: 0, played: 3, goals: 1, ...over });
 
-it('muestra disponibles por posición, aparte lesionados y suspendidos, y nunca las cuotas', async () => {
+it('carrusel de partidos, liga y plantel desplegable sin cuotas', async () => {
   mockApi({
-    'GET /api/categories': { items: [{ id: 'cat-super-senior', name: 'Súper Senior', active: true }] },
-    'GET /api/matches': { items: [{ id: 'm1', categoryId: 'cat-super-senior', categoryName: 'Súper Senior', date: '2026-12-12', rival: 'Judiciales', kickoffTime: '10:50', field: '7',
-      played: false, goalsFor: null, goalsAgainst: null, counts: { va: 2, no_va: 1, por_confirmar: 1, fuera: 2 }, attended: 0 }] },
-    'GET /api/matches/m1': { match: { id: 'm1' }, photos: [], rows: [
-      row('a', 'M. Barraza', 'AR', { status: 'va' }), row('b', 'E. Fuentes', 'AR', { status: 'no_va' }),
-      row('c', 'I. Rojas', 'LI', { status: 'va', owes: true }), row('d', 'P. Herrera', 'VC', { yellowsAfter: 2 }),
-      row('e', 'C. Vega', 'DFC', { suspended: true }), row('f', 'J. Ramírez', 'VO', { injured: true }),
+    'GET /api/categories': { items: [{ id: 'cat-ss', name: 'Súper Senior', active: true }] },
+    'GET /api/matches': { items: [
+      match('m0', '2026-12-05', 'Cóndores', { played: true, goalsFor: 3, goalsAgainst: 3, attended: 14, yellows: 2, reds: 0 }),
+      match('m1', '2026-12-12', 'Judiciales'),
+      match('m2', '2026-12-19', 'Halcones'),
     ] },
-    'GET /api/league': { configured: false },
+    'GET /api/matches/stats': { seasonName: '2026', team: { played: 1, won: 0, drawn: 1, lost: 0, goalsFor: 3, goalsAgainst: 3, performance: 33, cleanSheets: 0, last5: ['E'], avgPlayers: 14 }, players: [] },
+    'GET /api/league': { configured: true, url: 'x', team: 'AGUILAS SSR', fetchedAt: '2026-12-10T10:00:00Z', crests: {}, groups: [{ name: 'A', rows: [
+      { pos: 1, team: 'AGUILAS SSR', pts: 22, pj: 10, pg: 7, pe: 1, pp: 2, gf: 25, gc: 10, dg: 15, crest: null },
+      { pos: 2, team: 'JUDICIALES', pts: 20, pj: 10, pg: 6, pe: 2, pp: 2, gf: 20, gc: 12, dg: 8, crest: null },
+    ] }] },
+    'GET /api/coach/squad': { total: 10, players: [sp('a', 'M. Barraza', 'AR'), sp('b', 'I. Rojas', 'LI'), sp('c', 'C. Vega', 'DFC', { suspended: true }), sp('d', 'P. Herrera', 'VC', { yellows: 2 })] },
   });
   renderAt('/deportivo/entrenador', '/deportivo/entrenador', <Entrenador />);
-  expect(await screen.findByText('🥅 Arqueros')).toBeInTheDocument();
-  expect(screen.getByText('🥅 Arqueros').parentElement).toHaveClass('short');
-  expect(screen.getByText('1 de 2')).toBeInTheDocument();
-  expect(screen.getByText('🛡️ Defensas').closest('.cg')).toHaveTextContent('I. Rojas');
-  expect(screen.getByText('🛡️ Defensas').closest('.cg')).not.toHaveTextContent('C. Vega');
+  const played = await screen.findByRole('article', { name: /Jugado vs Cóndores 05\/12/ });
+  expect(within(played).getByText(/jugaron/)).toHaveTextContent('14 jugaron · 2 amarillas · 0 rojas');
+  expect(within(played).getByRole('link', { name: 'Ver resumen ›' })).toHaveAttribute('href', '/deportivo/partidos/m0');
+  const next = screen.getByRole('article', { name: /Próximo partido vs Judiciales 12\/12/ });
+  expect(within(next).getByText('Faltan 2 días')).toBeInTheDocument();
+  expect(within(next).getByRole('link', { name: 'Planificar partido' })).toHaveAttribute('href', '/deportivo/entrenador/partidos/m1/planificar');
+  expect(within(next).getByRole('link', { name: 'Quién va vs Judiciales' })).toHaveAttribute('href', '/deportivo/entrenador/partidos/m1');
+  const fut = screen.getByRole('article', { name: /Fecha siguiente vs Halcones 19\/12/ });
+  expect(fut).toHaveTextContent('Disponibilidad desde el lunes 14/12');
+  expect(within(fut).queryByText(/van/)).toBeNull();
+  // liga desde la tabla
+  expect(await screen.findByText('1°')).toBeInTheDocument();
+  expect(screen.getByText('73%')).toBeInTheDocument();
+  expect(screen.getByText('+15')).toBeInTheDocument();
+  // plantel
+  expect(await screen.findByText('Plantel · 4 jugadores · 1 fuera')).toBeInTheDocument();
+  const def = screen.getByText('🛡️ Defensas').closest('details')!;
+  expect(within(def).getByText('1 de 2')).toBeInTheDocument();
+  expect(within(def).getByRole('link', { name: /I\. Rojas/ })).toHaveAttribute('href', '/deportivo/entrenador/jugadores/b');
+  expect(within(def).getByText('🟥 suspendido')).toBeInTheDocument();
   expect(screen.getByLabelText('2 amarillas')).toBeInTheDocument();
-  const out = screen.getByText('Lesionados y suspendidos · 2').nextElementSibling as HTMLElement;
-  expect(within(out).getByText('C. Vega')).toBeInTheDocument();
-  expect(within(out).getByText('lesionado')).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent('💰');
-  expect(screen.queryByRole('link', { name: 'Mensaje al DT' })).toBeNull();
-  // la barra no cuenta lesionados ni suspendidos
-  expect(screen.queryByText(/♿⚒️🟥/)).toBeNull();
 });

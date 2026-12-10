@@ -106,9 +106,8 @@ function Liga({ categoryId }: { categoryId: string }) {
   const n = row ? { pj: row.pj, g: row.pg, e: row.pe, p: row.pp, gf: row.gf, gc: row.gc, pts: row.pts }
     : t && t.played ? { pj: t.played, g: t.won, e: t.drawn, p: t.lost, gf: t.goalsFor, gc: t.goalsAgainst, pts: t.won * 3 + t.drawn } : null;
   if (!n) return null;
+  const avg = (x: number) => (n.pj ? x / n.pj : 0).toLocaleString('es-CL', { maximumFractionDigits: 1 });
   const rend = n.pj ? Math.round((n.pts / (n.pj * 3)) * 100) : 0;
-  const pct = (x: number) => `${n.pj ? (x / n.pj) * 100 : 0}%`;
-  const dg = n.gf - n.gc;
   return (
     <>
       <h2 className="sec">Liga{st.data?.seasonName ? ` ${st.data.seasonName}` : ''}</h2>
@@ -132,13 +131,11 @@ function Liga({ categoryId }: { categoryId: string }) {
         <div className="liga-top">
           {row && group ? <div className="lpos"><b>{row.pos}°</b><span>de {group.rows.length}</span></div> : <div className="lpos"><b>–</b><span>sin tabla</span></div>}
           {t && t.last5.length > 0 && <div className="last5"><span className="muted small">Últimos {t.last5.length}</span><div className="form">{t.last5.map((r, i) => <span key={i} className={r} title={RESULT_LABEL[r]}>{r}</span>)}</div></div>}
-          <div className="lrend"><b>{rend}%</b><span>Rendimiento · {plural(n.pts, 'punto', 'puntos')}</span></div>
         </div>
-        <div className="wdl" aria-hidden="true"><i className="G" style={{ width: pct(n.g) }} /><i className="E" style={{ width: pct(n.e) }} /><i className="P" style={{ width: pct(n.p) }} /></div>
-        <div className="kpis">
-          <div><b>{n.pj}</b><span>Jugados</span></div><div><b>{n.g}</b><span>Ganados</span></div><div><b>{n.e}</b><span>Empatados</span></div><div><b>{n.p}</b><span>Perdidos</span></div>
-          <div><b>{n.gf}</b><span>Goles a favor</span></div><div><b>{n.gc}</b><span>En contra</span></div><div><b>{dg > 0 ? `+${dg}` : dg}</b><span>Diferencia</span></div>
-          <div><b>{n.pj ? (n.gf / n.pj).toLocaleString('es-CL', { maximumFractionDigits: 1 }) : 0}</b><span>Goles por partido</span></div>
+        <div className="kpis k3">
+          <div><b>{rend}%</b><span>Rendimiento · {plural(n.pts, 'punto', 'puntos')}</span></div>
+          <div><b>{avg(n.gf)}</b><span>Goles a favor por partido</span></div>
+          <div><b>{avg(n.gc)}</b><span>Goles en contra por partido</span></div>
         </div>
         <span className="muted small">{row ? 'Datos de la tabla de la liga' : 'Según nuestras planillas (la liga no tiene tabla)'}</span>
       </div>

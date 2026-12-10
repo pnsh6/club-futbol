@@ -722,3 +722,5 @@ button.action { font-family: inherit; cursor: pointer; }
 .tbl.lt .tteam { vertical-align: middle; }
 .tbl.lt .tcrest { width: 20px; height: 20px; margin-right: 6px; }
 .liga-top .last5 { flex-direction: column; gap: 4px; align-items: flex-start; }
+.kpis.k3 { grid-template-columns: repeat(3, 1fr); }
+.kpis.k3 span { display: block; line-height: 1.25; }

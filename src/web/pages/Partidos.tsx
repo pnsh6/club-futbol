@@ -32,7 +32,7 @@ export function countdown(today: string, date: string): string {
   return n === 1 ? 'Mañana' : `Faltan ${n} días`;
 }
 
-function Crest({ url, name, className = 'crest' }: { url: string | null; name: string; className?: string }) {
+export function Crest({ url, name, className = 'crest' }: { url: string | null; name: string; className?: string }) {
   if (url) return <img className={className} src={url} alt="" referrerPolicy="no-referrer" loading="lazy" />;
   const ini = teamKey(name).split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
   return <span className={`${className} ini`} aria-hidden="true">{ini}</span>;

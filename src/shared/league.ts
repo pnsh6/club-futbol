@@ -183,3 +183,10 @@ export function matchLeagueName(leagueName: string, players: { id: string; first
   const exact = fits.filter((p) => plain(p.lastNames).split(' ')[1]?.[0] === ini);
   return exact.length === 1 ? exact[0].id : null;
 }
+
+/** Ventana de la tabla alrededor de un equipo: 2 arriba y 2 abajo; si va 1° muestra 4 abajo, si va último 4 arriba. */
+export function tableWindow<T>(rows: T[], idx: number, size = 5): T[] {
+  if (idx < 0 || rows.length <= size) return rows.slice(0, size);
+  const start = Math.min(Math.max(idx - Math.floor(size / 2), 0), rows.length - size);
+  return rows.slice(start, start + size);
+}

@@ -11,6 +11,7 @@ import { fees } from './routes/fees';
 import { caja } from './routes/caja';
 import { matches } from './routes/matches';
 import { league } from './routes/league';
+import { coach } from './routes/coach';
 import { getLeagueSettings, syncLeague } from './league-sync';
 import { todayInChile } from '../shared/dates';
 
@@ -46,6 +47,7 @@ app.route('/api', fees);
 app.route('/api', caja);
 app.route('/api', matches);
 app.route('/api', league);
+app.route('/api', coach);
 app.all('/api/*', (c) => c.json({ error: 'no_encontrado' }, 404));
 
 /** Lectura diaria de la liga (Cron Trigger), si está activada en Deportivo > Configuración. */

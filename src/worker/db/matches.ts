@@ -24,26 +24,26 @@ export async function createMatch(db: D1Database, seasonId: string, b: NewMatch)
   return id;
 }
 
-type MatchRec = {
+export type MatchRec = {
   id: string; category_id: string; category_name: string; season_id: string; match_date: string; rival: string;
   presentation_time: string | null; kickoff_time: string | null; field: string | null; phrase: string | null;
   goals_for: number | null; goals_against: number | null; played: number; created_at: string;
 };
-type MP = {
+export type MP = {
   match_id: string; player_id: string; kind: 'plantel' | 'apoyo'; status: CallStatus; note: string | null;
   attended: number; goals: number; yellow: number; red: number; red_games: number | null;
 };
 
-const SELECT_MATCH = 'SELECT m.*, c.name AS category_name FROM matches m JOIN categories c ON c.id = m.category_id';
+export const SELECT_MATCH = 'SELECT m.*, c.name AS category_name FROM matches m JOIN categories c ON c.id = m.category_id';
 
 /** Orden cronológico estable: fecha, hora de partido, creación. */
-const chrono = (a: MatchRec, b: MatchRec) =>
+export const chrono = (a: MatchRec, b: MatchRec) =>
   a.match_date.localeCompare(b.match_date) || (a.kickoff_time ?? '').localeCompare(b.kickoff_time ?? '') || a.created_at.localeCompare(b.created_at);
 
-const toEvent = (mp: MP | undefined): CardEvent => ({ yellow: mp?.yellow ?? 0, red: Boolean(mp?.red), redGames: mp?.red_games ?? null });
+export const toEvent = (mp: MP | undefined): CardEvent => ({ yellow: mp?.yellow ?? 0, red: Boolean(mp?.red), redGames: mp?.red_games ?? null });
 
 /** Partidos jugados de una categoría/temporada, en orden, con las filas de cada uno por jugador. */
-async function playedHistory(db: D1Database, categoryId: string, seasonId: string) {
+export async function playedHistory(db: D1Database, categoryId: string, seasonId: string) {
   const { results: ms } = await db.prepare(`${SELECT_MATCH} WHERE m.category_id=? AND m.season_id=? AND m.played=1`).bind(categoryId, seasonId).all<MatchRec>();
   ms.sort(chrono);
   const { results: mps } = await db
@@ -54,7 +54,7 @@ async function playedHistory(db: D1Database, categoryId: string, seasonId: strin
 }
 
 /** Partidos jugados antes de `m` (o todos si m es null). */
-function before(h: Awaited<ReturnType<typeof playedHistory>>, m: MatchRec | null) {
+export function before(h: Awaited<ReturnType<typeof playedHistory>>, m: MatchRec | null) {
   return m ? h.matches.filter((x) => x.id !== m.id && chrono(x, m) < 0) : h.matches;
 }
 
@@ -63,7 +63,7 @@ function before(h: Awaited<ReturnType<typeof playedHistory>>, m: MatchRec | null
  * si el jugador sigue suspendido. Fechas cumplidas = partidos jugados de la categoría después del
  * último partido jugado antes de que apareciera el castigo; 900+ fechas = expulsado de la liga.
  */
-async function leagueSuspensions(db: D1Database, h: Awaited<ReturnType<typeof playedHistory>>, categoryId: string) {
+export async function leagueSuspensions(db: D1Database, h: Awaited<ReturnType<typeof playedHistory>>, categoryId: string) {
   const { results } = await db.prepare(`SELECT n.player_id, s.games, s.first_seen FROM league_sanctions s
                                         JOIN league_names n ON n.category_id = s.category_id AND n.league_name = s.league_name
                                         WHERE s.category_id=? AND n.player_id IS NOT NULL`).bind(categoryId).all<{ player_id: string; games: number; first_seen: string }>();
@@ -148,6 +148,7 @@ export async function listMatches(env: Env, today: string, categoryId: string | 
       id: m.id, categoryId: m.category_id, categoryName: m.category_name, date: m.match_date, rival: m.rival, kickoffTime: m.kickoff_time, field: m.field,
       played: Boolean(m.played), goalsFor: m.goals_for, goalsAgainst: m.goals_against,
       counts: countMarks(rows), attended: d!.rows.filter((r) => r.attended).length,
+      yellows: d!.rows.reduce((a, r) => a + r.yellow, 0), reds: d!.rows.filter((r) => r.red).length,
     });
   }
   const upcoming = items.filter((i) => !i.played).sort((a, b) => a.date.localeCompare(b.date) || (a.kickoffTime ?? '').localeCompare(b.kickoffTime ?? ''));

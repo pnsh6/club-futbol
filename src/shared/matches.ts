@@ -53,7 +53,7 @@ export function countMarks(rows: CallRow[]): { va: number; no_va: number; por_co
 export type PositionGroup = 'arqueros' | 'defensas' | 'volantes' | 'delanteros' | 'sin';
 export const GROUP_LABEL: Record<PositionGroup, string> = { arqueros: 'Arqueros', defensas: 'Defensas', volantes: 'Volantes', delanteros: 'Delanteros', sin: 'Sin posición' };
 export const GROUP_ICON: Record<PositionGroup, string> = { arqueros: '🥅', defensas: '🛡️', volantes: '🔄', delanteros: '⚽', sin: '❔' };
-const GROUP_ORDER: PositionGroup[] = ['arqueros', 'defensas', 'volantes', 'delanteros', 'sin'];
+export const GROUP_ORDER: PositionGroup[] = ['arqueros', 'defensas', 'volantes', 'delanteros', 'sin'];
 
 /** Agrupa por la posición principal de la ficha (códigos del catálogo; los nuevos se reconocen por nombre). */
 export function positionGroup(code: string | null, name?: string | null): PositionGroup {

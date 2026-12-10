@@ -718,7 +718,7 @@ button.action { font-family: inherit; cursor: pointer; }
 .btn.share { display: flex; width: 100%; margin: 6px 0 20px; }
 .tbl.lt { font-size: .78rem; }
 .tbl.lt th, .tbl.lt td { padding: 8px 2px; }
-.tbl.lt .tn { vertical-align: middle; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.tbl.lt .tn { vertical-align: middle; line-height: 1.4; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
 .tbl.lt .tteam { vertical-align: middle; }
 .tbl.lt .tcrest { width: 20px; height: 20px; margin-right: 6px; }
 .liga-top .last5 { flex-direction: column; gap: 4px; align-items: flex-start; }

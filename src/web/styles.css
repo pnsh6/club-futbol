@@ -724,3 +724,4 @@ button.action { font-family: inherit; cursor: pointer; }
 .liga-top .last5 { flex-direction: column; gap: 4px; align-items: flex-start; }
 .kpis.k3 { grid-template-columns: repeat(3, 1fr); }
 .kpis.k3 span { display: block; line-height: 1.25; }
+.liga-top .last5 { margin-left: auto; align-items: flex-end; }

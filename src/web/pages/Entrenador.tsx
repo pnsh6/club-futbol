@@ -8,7 +8,7 @@ import type { MatchListItem, SquadPlayer } from '../../shared/types';
 import { api } from '../api';
 import { CLUB } from '../club';
 import { useAsync } from '../useAsync';
-import { CAT_KEY, Crest, RESULT_LABEL, countdown } from './Partidos';
+import { CAT_KEY, Crest, countdown } from './Partidos';
 
 const ddmm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
 
@@ -111,9 +111,6 @@ function Liga({ categoryId }: { categoryId: string }) {
     <>
       <h2 className="sec">Liga{st.data?.seasonName ? ` ${st.data.seasonName}` : ''}</h2>
       <div className="panel liga">
-        <div className="liga-top">
-          {t && t.last5.length > 0 && <div className="last5"><span className="muted small">Últimos {t.last5.length}</span><div className="form">{t.last5.map((r, i) => <span key={i} className={r} title={RESULT_LABEL[r]}>{r}</span>)}</div></div>}
-        </div>
         <div className="kpis k4">
           <div><b>{row && group ? `${row.pos}°/${group.rows.length}` : '–'}</b><span>Posición</span></div>
           <div><b>{rend}%</b><span>Rendimiento</span></div>

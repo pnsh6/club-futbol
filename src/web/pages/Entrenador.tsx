@@ -114,8 +114,8 @@ function Liga({ categoryId }: { categoryId: string }) {
         <div className="kpis k4">
           <div><b>{row && group ? `${row.pos}°/${group.rows.length}` : '–'}</b><span>Posición</span></div>
           <div><b>{rend}%</b><span>Rendimiento</span></div>
-          <div><b>{avg(n.gf)}</b><span>A favor x partido</span></div>
-          <div><b>{avg(n.gc)}</b><span>En contra x partido</span></div>
+          <div><b>{avg(n.gf)}</b><span>Prom. GF</span></div>
+          <div><b>{avg(n.gc)}</b><span>Prom. GC</span></div>
         </div>
         {row && group && (
           <div className="tbl-wrap">

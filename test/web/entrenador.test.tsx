@@ -41,7 +41,7 @@ it('carrusel de partidos, liga y plantel desplegable sin cuotas', async () => {
   expect(await screen.findByText('1°/2')).toBeInTheDocument();
   expect(screen.getByText('73%')).toBeInTheDocument();
   expect(screen.getAllByText('+15')).toHaveLength(1);
-  expect(screen.getByText('En contra x partido').previousSibling).toHaveTextContent('1');
+  expect(screen.getByText('Prom. GC').previousSibling).toHaveTextContent('1');
   const tbl = screen.getByRole('table');
   expect(within(tbl).getAllByRole('row')).toHaveLength(3);
   expect(within(tbl).getByText('Águilas').closest('tr')).toHaveClass('us');

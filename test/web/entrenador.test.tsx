@@ -40,7 +40,10 @@ it('carrusel de partidos, liga y plantel desplegable sin cuotas', async () => {
   // liga desde la tabla
   expect(await screen.findByText('1°')).toBeInTheDocument();
   expect(screen.getByText('73%')).toBeInTheDocument();
-  expect(screen.getByText('+15')).toBeInTheDocument();
+  expect(screen.getAllByText('+15')).toHaveLength(2);
+  const tbl = screen.getByRole('table');
+  expect(within(tbl).getAllByRole('row')).toHaveLength(3);
+  expect(within(tbl).getByText('Águilas').closest('tr')).toHaveClass('us');
   // plantel
   expect(await screen.findByText('Plantel · 4 jugadores · 1 fuera')).toBeInTheDocument();
   const def = screen.getByText('🛡️ Defensas').closest('details')!;

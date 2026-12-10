@@ -2,13 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { todayInChile } from '../../shared/dates';
 import { availabilityOpen, mondayOf } from '../../shared/formations';
-import { crestFor, teamKey } from '../../shared/league';
+import { crestFor, tableWindow, teamKey, teamLabel } from '../../shared/league';
 import { GROUP_ICON, GROUP_LABEL, GROUP_ORDER, positionGroup, timeLabel } from '../../shared/matches';
 import type { MatchListItem, SquadPlayer } from '../../shared/types';
 import { api } from '../api';
 import { CLUB } from '../club';
 import { useAsync } from '../useAsync';
-import { CAT_KEY, Crest, countdown } from './Partidos';
+import { CAT_KEY, Crest, RESULT_LABEL, countdown } from './Partidos';
 
 const ddmm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -113,8 +113,25 @@ function Liga({ categoryId }: { categoryId: string }) {
     <>
       <h2 className="sec">Liga{st.data?.seasonName ? ` ${st.data.seasonName}` : ''}</h2>
       <div className="panel liga">
+        {row && group && (
+          <div className="tbl-wrap">
+            <table className="tbl lt">
+              <thead><tr><th>#</th><th>Club</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead>
+              <tbody>
+                {tableWindow(group.rows, group.rows.indexOf(row)).map((r) => (
+                  <tr key={r.team} className={r === row ? 'us' : ''}>
+                    <td>{r.pos}</td>
+                    <td><span className="tteam"><Crest url={r === row ? CLUB.logo : r.crest} name={r.team} className="tcrest" /><span className="tn">{r === row ? CLUB.short : teamLabel(r.team)}</span></span></td>
+                    <td>{r.pj}</td><td>{r.pg}</td><td>{r.pe}</td><td>{r.pp}</td><td>{r.gf}</td><td>{r.gc}</td><td>{r.dg > 0 ? `+${r.dg}` : r.dg}</td><td><strong>{r.pts}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         <div className="liga-top">
           {row && group ? <div className="lpos"><b>{row.pos}°</b><span>de {group.rows.length}</span></div> : <div className="lpos"><b>–</b><span>sin tabla</span></div>}
+          {t && t.last5.length > 0 && <div className="last5"><span className="muted small">Últimos {t.last5.length}</span><div className="form">{t.last5.map((r, i) => <span key={i} className={r} title={RESULT_LABEL[r]}>{r}</span>)}</div></div>}
           <div className="lrend"><b>{rend}%</b><span>Rendimiento · {plural(n.pts, 'punto', 'puntos')}</span></div>
         </div>
         <div className="wdl" aria-hidden="true"><i className="G" style={{ width: pct(n.g) }} /><i className="E" style={{ width: pct(n.e) }} /><i className="P" style={{ width: pct(n.p) }} /></div>

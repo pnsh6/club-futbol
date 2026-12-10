@@ -37,3 +37,13 @@ describe('formaciones', () => {
     expect(availabilityOpen('2026-12-14', '2026-12-19')).toBe(true);
   });
 });
+
+import { tableWindow } from '../../src/shared/league';
+it('ventana de 5 equipos alrededor del nuestro', () => {
+  const r = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  expect(tableWindow(r, 0)).toEqual([1, 2, 3, 4, 5]);
+  expect(tableWindow(r, 1)).toEqual([1, 2, 3, 4, 5]);
+  expect(tableWindow(r, 5)).toEqual([4, 5, 6, 7, 8]);
+  expect(tableWindow(r, 11)).toEqual([8, 9, 10, 11, 12]);
+  expect(tableWindow([1, 2, 3], 2)).toEqual([1, 2, 3]);
+});

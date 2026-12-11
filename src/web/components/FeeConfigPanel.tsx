@@ -76,7 +76,7 @@ export default function FeeConfigPanel({ seasonId, seasonName }: { seasonId: str
       </ul>
       <div className="actions">
         {saved && <span className="muted small">Guardado</span>}
-        <button type="button" className="btn primary" onClick={save}>Guardar cuotas</button>
+        <button data-w type="button" className="btn primary" onClick={save}>Guardar cuotas</button>
       </div>
     </div>
   );

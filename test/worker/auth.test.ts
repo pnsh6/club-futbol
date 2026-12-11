@@ -1,66 +1,85 @@
-import { Hono } from 'hono';
-import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { accessAuth, setJwksResolver } from '../../src/worker/auth';
+import { describe, expect, it } from 'vitest';
+import { api, createPlayer } from './helpers';
 
-const env = { ACCESS_TEAM_DOMAIN: 'club.cloudflareaccess.com', ACCESS_AUD: 'aud-ok' } as any;
-let privateKey: CryptoKey;
+const sid = (res: Response) => /sid=([^;]+)/.exec(res.headers.get('set-cookie') ?? '')?.[1];
 
-const app = new Hono<any>();
-app.use('/api/*', accessAuth());
-app.get('/api/me', (c) => c.json({ email: c.var.userEmail }));
-
-async function token(aud: string) {
-  return new SignJWT({ email: 'encargado@club.cl' })
-    .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
-    .setIssuer('https://club.cloudflareaccess.com')
-    .setAudience(aud)
-    .setIssuedAt()
-    .setExpirationTime('5m')
-    .sign(privateKey);
+async function newStaff(role = 'secretario', extra: Record<string, unknown> = {}) {
+  const { nextRut } = await import('./helpers');
+  const rut = nextRut();
+  const r = await api('/api/users', { method: 'POST', json: { name: 'Pablo Rojas', rut, phone: '+56911112222', role, ...extra } });
+  expect(r.status).toBe(201);
+  return { id: r.data.id as string, rut, code: r.data.code as string };
 }
 
-beforeAll(async () => {
-  const pair = await generateKeyPair('RS256', { extractable: true });
-  privateKey = pair.privateKey as CryptoKey;
-  const jwk = { ...(await exportJWK(pair.publicKey)), kid: 'k1', alg: 'RS256' };
-  setJwksResolver(() => createLocalJWKSet({ keys: [jwk] }));
-});
-afterAll(() => setJwksResolver(null));
+async function login(rut: string, secret: string, remember = false) {
+  return api('/api/auth/login', { method: 'POST', json: { rut, secret, remember }, cookie: 'x=1' });
+}
 
-describe('Cloudflare Access', () => {
-  it('sin token → 401', async () => {
-    const r = await app.request('/api/me', {}, env);
-    expect(r.status).toBe(401);
+describe('ingreso con RUT + código + clave', () => {
+  it('primer ingreso con código → crear clave → entra con la clave', async () => {
+    const u = await newStaff();
+    const first = await login(u.rut.replace('-', ''), u.code);
+    expect(first.status).toBe(200);
+    expect(first.data.needsPin).toBe(true);
+    const setup = `sid=${sid(first.res)}`;
+    // con sesión de "crear clave" no puede usar el resto
+    expect((await api('/api/players', { cookie: setup })).status).toBe(401);
+    expect((await api('/api/me', { cookie: setup })).data.needsPin).toBe(true);
+    // staff: clave fácil rechazada
+    expect((await api('/api/auth/pin', { method: 'POST', json: { pin: '1234' }, cookie: setup })).data.error).toBe('clave_facil');
+    const ok = await api('/api/auth/pin', { method: 'POST', json: { pin: '4829', remember: true }, cookie: setup });
+    expect(ok.status).toBe(200);
+    expect(ok.res.headers.get('set-cookie')).toContain('Max-Age=7776000');
+    const full = `sid=${sid(ok.res)}`;
+    const me = await api('/api/me', { cookie: full });
+    expect(me.data.me).toMatchObject({ role: 'secretario', name: 'Pablo Rojas' });
+    expect(me.data.needsPin).toBe(false);
+    // la sesión de "crear clave" ya no sirve
+    expect((await api('/api/me', { cookie: setup })).status).toBe(401);
+    // entrar otra vez con RUT con puntos + clave
+    const again = await login(u.rut.replace(/^(\d{2})(\d{3})(\d{3})/, '$1.$2.$3'), '4829');
+    expect(again.data.needsPin).toBe(false);
+    expect(again.res.headers.get('set-cookie')).toContain('HttpOnly');
+    expect(again.res.headers.get('set-cookie')).not.toContain('Max-Age');
   });
-  it('token válido → 200 con correo', async () => {
-    const r = await app.request('/api/me', { headers: { 'Cf-Access-Jwt-Assertion': await token('aud-ok') } }, env);
-    expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ email: 'encargado@club.cl' });
-  });
-  it('aud incorrecto → 401', async () => {
-    const r = await app.request('/api/me', { headers: { 'Cf-Access-Jwt-Assertion': await token('otra') } }, env);
-    expect(r.status).toBe(401);
-  });
-  it('bypass de desarrollo → 200', async () => {
-    const r = await app.request('/api/me', {}, { ...env, DEV_AUTH_BYPASS: '1' });
-    expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ email: 'dev@local' });
-  });
-  it('sin configuración de Access y sin bypass → 401', async () => {
-    const r = await app.request('/api/me', {}, { ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '' });
-    expect(r.status).toBe(401);
-  });
-});
 
-describe('modo prueba sin login', () => {
-  it('con OPEN_ACCESS=1 deja pasar sin token, pero no acepta X-Test-Today', async () => {
-    const r = await app.request('/api/me', { headers: { 'X-Test-Today': '2000-01-01' } }, { OPEN_ACCESS: '1' });
+  it('el jugador puede usar una clave fácil', async () => {
+    const pid = await createPlayer();
+    const g = await api(`/api/players/${pid}/access`, { method: 'POST' });
+    const p = await api(`/api/players/${pid}`);
+    const first = await login(p.data.player.rut, g.data.code);
+    const r = await api('/api/auth/pin', { method: 'POST', json: { pin: '1234' }, cookie: `sid=${sid(first.res)}` });
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ email: 'sin-login' });
+    expect(r.data.me).toMatchObject({ role: 'jugador', playerId: pid });
   });
-  it('sin OPEN_ACCESS ni token sigue rechazando', async () => {
-    const r = await app.request('/api/me', {}, env);
-    expect(r.status).toBe(401);
+
+  it('clave mala → 401; RUT inválido → 400', async () => {
+    const u = await newStaff();
+    expect((await login(u.rut, '999999')).status).toBe(401);
+    expect((await login('12.345.678-0', '1234')).data.error).toBe('rut_invalido');
+  });
+
+  it('salir borra la sesión', async () => {
+    const u = await newStaff();
+    const first = await login(u.rut, u.code);
+    const setup = `sid=${sid(first.res)}`;
+    const ok = await api('/api/auth/pin', { method: 'POST', json: { pin: '4829' }, cookie: setup });
+    const full = `sid=${sid(ok.res)}`;
+    expect((await api('/api/auth/logout', { method: 'POST', cookie: full })).status).toBe(200);
+    expect((await api('/api/me', { cookie: full })).status).toBe(401);
+  });
+
+  it('usuario desactivado pierde la sesión', async () => {
+    const u = await newStaff('directorio');
+    const first = await login(u.rut, u.code);
+    const ok = await api('/api/auth/pin', { method: 'POST', json: { pin: '4829' }, cookie: `sid=${sid(first.res)}` });
+    const full = `sid=${sid(ok.res)}`;
+    expect((await api('/api/players', { cookie: full })).status).toBe(200);
+    await api(`/api/users/${u.id}`, { method: 'PUT', json: { name: 'Pablo Rojas', phone: null, role: 'directorio', categoryIds: [], active: false } });
+    expect((await api('/api/players', { cookie: full })).status).toBe(401);
+  });
+
+  it('cookie inválida → 401 aunque esté el modo de pruebas', async () => {
+    expect((await api('/api/players', { cookie: 'sid=nada' })).status).toBe(401);
   });
 });

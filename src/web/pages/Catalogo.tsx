@@ -48,7 +48,7 @@ function CategoryRow({ c, season, onSaved }: { c: Category; season: number | nul
           <label>Años en el club para la antigüedad<input type="number" inputMode="numeric" value={f.seniorityYears} onChange={set('seniorityYears')} /></label>
           <label>Máximo de inscritos<input type="number" inputMode="numeric" value={f.maxPlayers} onChange={set('maxPlayers')} placeholder="Sin máximo" /></label>
           <label className="check"><input type="checkbox" checked={f.active} onChange={set('active')} /> Activa</label>
-          <div className="actions full"><button type="button" className="btn primary" onClick={save}>Guardar</button>{saved && !error && <span className="muted small">Guardado</span>}{error && <span className="field-error">{error}</span>}</div>
+          <div className="actions full" data-w><button type="button" className="btn primary" onClick={save}>Guardar</button>{saved && !error && <span className="muted small">Guardado</span>}{error && <span className="field-error">{error}</span>}</div>
         </div>
       </details>
     </li>
@@ -63,7 +63,7 @@ function PositionRow({ p, onSaved }: { p: Position; onSaved: () => void }) {
       <td>{p.code}</td>
       <td><input aria-label={`Nombre de ${p.code}`} value={name} onChange={(e) => setName(e.target.value)} /></td>
       <td><input aria-label={`Activa ${p.code}`} type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /></td>
-      <td><button type="button" className="btn" onClick={async () => { await api.positions.update(p.code, { name, active }); onSaved(); }}>Guardar</button></td>
+      <td><button data-w type="button" className="btn" onClick={async () => { await api.positions.update(p.code, { name, active }); onSaved(); }}>Guardar</button></td>
     </tr>
   );
 }
@@ -90,7 +90,7 @@ export default function Catalogo() {
         <h2>Categorías</h2>
         <p className="muted small">Las reglas se calculan por año de nacimiento según la temporada actual{season ? ` (${season})` : ''}.</p>
         <ul className="plain">{categories.items.map((c) => <CategoryRow key={c.id} c={c} season={season} onSaved={data.reload} />)}</ul>
-        <form className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.categories.create(newCat)).then(() => setNewCat({ name: '', kind: 'serie' })); }}>
+        <form data-w className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.categories.create(newCat)).then(() => setNewCat({ name: '', kind: 'serie' })); }}>
           <label>Nueva categoría<input value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} placeholder="Sub-17, Escuela…" /></label>
           <label>Tipo<select value={newCat.kind} onChange={(e) => setNewCat({ ...newCat, kind: e.target.value as CategoryKind })}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <span />
@@ -104,11 +104,11 @@ export default function Catalogo() {
           {seasons.items.map((s) => (
             <li key={s.id} className="doc">
               <strong>{s.name}</strong>
-              {s.isCurrent ? <span className="chip principal">Actual</span> : <button type="button" className="link" onClick={() => guard(() => api.seasons.makeCurrent(s.id))}>Marcar como actual</button>}
+              {s.isCurrent ? <span className="chip principal">Actual</span> : <button data-w type="button" className="link" onClick={() => guard(() => api.seasons.makeCurrent(s.id))}>Marcar como actual</button>}
             </li>
           ))}
         </ul>
-        <form className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.seasons.create(newSeason)).then(() => setNewSeason('')); }}>
+        <form data-w className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.seasons.create(newSeason)).then(() => setNewSeason('')); }}>
           <label>Nueva temporada<input value={newSeason} onChange={(e) => setNewSeason(e.target.value)} placeholder="2028" /></label>
           <span /><span />
           <button className="btn primary" disabled={!newSeason.trim()}>Agregar</button>

@@ -120,7 +120,7 @@ function Convocatoria({ d, reload }: { d: MatchDetail; reload: () => void }) {
           <div><b>{c.por_confirmar}</b><span>🔜 Faltan</span></div>
           <div><b>{c.fuera}</b><span>♿🟥 Fuera</span></div>
         </div>
-        <Link className="link" to={`/deportivo/partidos/${d.match.id}/editar`}>Editar datos del partido</Link>
+        <Link data-w className="link" to={`/deportivo/partidos/${d.match.id}/editar`}>Editar datos del partido</Link>
       </MatchHead>
       {fail && <p className="error" role="alert">{fail}</p>}
       <div className="panel">
@@ -134,7 +134,7 @@ function Convocatoria({ d, reload }: { d: MatchDetail; reload: () => void }) {
         <SupportAdder d={d} onAdded={reload} />
       </div>
       <div className="panel">
-        <Link className="btn" to={`/deportivo/partidos/${d.match.id}/planilla`}>📋 Cargar planilla (después del partido)</Link>
+        <Link data-w className="btn" to={`/deportivo/partidos/${d.match.id}/planilla`}>📋 Cargar planilla (después del partido)</Link>
       </div>
       <div className="bar">
         <Link className="btn" to={`/deportivo/partidos/${d.match.id}/mensaje`}>Ver mensaje</Link>
@@ -212,7 +212,7 @@ function Resumen({ d }: { d: MatchDetail }) {
         </div>
       )}
       <div className="bar">
-        <Link className="btn" to={`/deportivo/partidos/${m.id}/planilla`}>Editar planilla</Link>
+        <Link data-w className="btn" to={`/deportivo/partidos/${m.id}/planilla`}>Editar planilla</Link>
         <a className="btn" href={waText(summaryText(d))} target="_blank" rel="noreferrer">Compartir resumen</a>
       </div>
     </section>
@@ -340,12 +340,12 @@ export function PlanillaPartido() {
             {data.photos.map((p) => (
               <figure key={p.id}>
                 <a href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt="Foto de la planilla" /></a>
-                <button type="button" className="link danger" onClick={() => removePhoto(p.id)}>Quitar</button>
+                <button data-w type="button" className="link danger" onClick={() => removePhoto(p.id)}>Quitar</button>
               </figure>
             ))}
           </div>
         )}
-        <FileInput label="Foto de la planilla" accept="image/*" onChange={upload} text="📷 Sacar foto o subir" />
+        <span data-w><FileInput label="Foto de la planilla" accept="image/*" onChange={upload} text="📷 Sacar foto o subir" /></span>
       </div>
 
       <div className="panel">

@@ -1,7 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { ClubHeader } from './components/ClubHeader';
+import type { ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { homeFor } from '../shared/access';
+import { AuthGate, pageAllowed, useLogout, useMe } from './auth';
+import { ClubHeader, SessionFoot } from './components/ClubHeader';
+import Usuarios, { UsuarioForm, AccesoJugadores } from './pages/Usuarios';
+import Club from './pages/jugador/Club';
+import MiPerfil from './pages/jugador/MiPerfil';
 import Catalogo from './pages/Catalogo';
 import Cuotas from './pages/Cuotas';
 import DeportivoConfig from './pages/DeportivoConfig';
@@ -20,11 +26,22 @@ import Partidos, { EditarPartido, NuevoPartido } from './pages/Partidos';
 import Partido, { MensajePartido, PlanillaPartido } from './pages/Partido';
 import './styles.css';
 
-function App() {
+/** Si el perfil no puede abrir esta página, lo lleva a su inicio. */
+function Allowed({ children }: { children: ReactNode }) {
+  const me = useMe();
+  const path = useLocation().pathname;
+  if (!pageAllowed(me.role, path)) return <Navigate to={homeFor(me.role)} replace />;
+  return <>{children}</>;
+}
+
+function Shell() {
+  const logout = useLogout();
+  const me = useMe();
   return (
-    <BrowserRouter>
+    <>
       <ClubHeader />
-      <main>
+      <main className={me.role === 'directorio' ? 'solo-mira' : undefined}>
+        <Allowed>
         <Routes>
           <Route path="/" element={<Plantel />} />
           <Route path="/jugadores/nuevo" element={<JugadorForm />} />
@@ -53,8 +70,26 @@ function App() {
           <Route path="/deportivo/partidos/:id/planilla" element={<PlanillaPartido />} />
           <Route path="/importar" element={<Importar />} />
           <Route path="/nomina" element={<Nomina />} />
+          <Route path="/usuarios" element={<Usuarios />} />
+          <Route path="/usuarios/nuevo" element={<UsuarioForm />} />
+          <Route path="/usuarios/jugadores" element={<AccesoJugadores />} />
+          <Route path="/usuarios/:id" element={<UsuarioForm />} />
+          <Route path="/club" element={<Club />} />
+          <Route path="/mi-perfil" element={<MiPerfil />} />
         </Routes>
+        </Allowed>
+        <SessionFoot onLogout={logout} />
       </main>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthGate>
+        <Shell />
+      </AuthGate>
     </BrowserRouter>
   );
 }

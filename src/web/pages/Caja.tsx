@@ -47,8 +47,8 @@ export function CajaResumen() {
       </div>
 
       <div className="caja-add">
-        <Link className="btn primary" to="/finanzas/caja/gastos/nuevo">+ Gasto</Link>
-        <Link className="btn" to="/finanzas/caja/ingresos/nuevo">+ Ingreso</Link>
+        <Link data-w className="btn primary" to="/finanzas/caja/gastos/nuevo">+ Gasto</Link>
+        <Link data-w className="btn" to="/finanzas/caja/ingresos/nuevo">+ Ingreso</Link>
       </div>
 
       <section className="panel">
@@ -98,7 +98,7 @@ export function CajaResumen() {
                       <> · <button type="button" className="link danger" onClick={async () => {
                         try { await api.caja.deleteIncome(m.id!); setConfirmIncome(null); setError(''); res.reload(); } catch (e) { setError(fail(e)); }
                       }}>Sí, borrar</button><button type="button" className="link" onClick={() => setConfirmIncome(null)}>No</button></>
-                    ) : <> · <button type="button" className="link danger" onClick={() => setConfirmIncome(m.id)}>Borrar</button></>)}
+                    ) : <> · <button data-w type="button" className="link danger" onClick={() => setConfirmIncome(m.id)}>Borrar</button></>)}
                   </small>
                 </span>
                 <span className={`caja-amt ${m.amount < 0 ? 'out' : 'in'}`}>{m.amount < 0 ? `−${clp(-m.amount)}` : `+${clp(m.amount)}`}</span>
@@ -310,7 +310,7 @@ export function GastoDetalle() {
               <label>Fecha de pago<input type="date" value={paidOn} onChange={(ev) => setPaidOn(ev.target.value)} /></label>
               <FileInput label="Comprobante (opcional)" accept="image/*,application/pdf" onChange={(ev) => setFile(ev.target.files?.[0] ?? null)} />
             </div>
-            <div className="actions"><button type="button" className="btn primary" onClick={pay}>Pagar {itemName(sel.seq, sel.dueOn).toLowerCase() === 'pago' ? '' : `${itemName(sel.seq, sel.dueOn).toLowerCase()} · `}{clp(sel.amount)}</button></div>
+            <div className="actions" data-w><button type="button" className="btn primary" onClick={pay}>Pagar {itemName(sel.seq, sel.dueOn).toLowerCase() === 'pago' ? '' : `${itemName(sel.seq, sel.dueOn).toLowerCase()} · `}{clp(sel.amount)}</button></div>
           </div>
         )}
         {sel && sel.paidOn && (
@@ -321,7 +321,7 @@ export function GastoDetalle() {
                 : <FileInput label="Adjuntar comprobante" className="small caja-file" accept="image/*,application/pdf" onChange={(ev) => { const fl = ev.target.files?.[0]; if (fl) run(() => api.caja.uploadReceipt(e.id, sel.seq, fl)); }} />}
               {confirm === 'unpay'
                 ? <><button type="button" className="link danger" onClick={() => run(() => api.caja.unpayItem(e.id, sel.seq))}>Sí, anular</button><button type="button" className="link" onClick={() => setConfirm(null)}>No</button></>
-                : <button type="button" className="link danger" onClick={() => setConfirm('unpay')}>Anular pago</button>}
+                : <button data-w type="button" className="link danger" onClick={() => setConfirm('unpay')}>Anular pago</button>}
             </div>
           </div>
         )}
@@ -330,11 +330,11 @@ export function GastoDetalle() {
       <div className="actions caja-foot">
         <Link className="btn" to="/finanzas/caja">Volver</Link>
         {e.kind === 'mensual' && (e.endedOn
-          ? <button type="button" className="btn" onClick={() => run(() => api.caja.endExpense(e.id, null))}>Reanudar</button>
-          : <button type="button" className="btn" onClick={() => run(() => api.caja.endExpense(e.id, endOfMonth(today) < e.firstDue ? e.firstDue : endOfMonth(today)))}>Terminar desde el próximo {word}</button>)}
+          ? <button data-w type="button" className="btn" onClick={() => run(() => api.caja.endExpense(e.id, null))}>Reanudar</button>
+          : <button data-w type="button" className="btn" onClick={() => run(() => api.caja.endExpense(e.id, endOfMonth(today) < e.firstDue ? e.firstDue : endOfMonth(today)))}>Terminar desde el próximo {word}</button>)}
         {confirm === 'delete'
           ? <><button type="button" className="btn danger" onClick={() => run(async () => { await api.caja.deleteExpense(e.id); nav('/finanzas/caja'); })}>Sí, borrar el gasto</button><button type="button" className="btn" onClick={() => setConfirm(null)}>No</button></>
-          : <button type="button" className="btn danger" onClick={() => setConfirm('delete')}>Borrar gasto</button>}
+          : <button data-w type="button" className="btn danger" onClick={() => setConfirm('delete')}>Borrar gasto</button>}
       </div>
     </section>
   );

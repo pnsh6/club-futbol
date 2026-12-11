@@ -11,6 +11,7 @@ export type LeagueConfig = {
   names: { categoryId: string; categoryName: string; leagueName: string; playerId: string | null; auto: boolean; playerName: string | null; goals: number; yellows: number }[];
 };
 export type LeagueResponse = { configured: false } | ({ configured: true; url: string; team: string | null; fetchedAt: string } & LeagueData);
+import type { Me, Role } from '../shared/access';
 import type { CashSummary, ExpenseCategory, ExpenseKind, ExpenseView, IncomeKind } from '../shared/caja';
 
 export class ApiFailure extends Error {
@@ -28,6 +29,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   }
   const res = await fetch(path, init);
   const data: any = await res.json().catch(() => ({}));
+  if (res.status === 401 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event('club:sin-sesion'));
   if (!res.ok) throw new ApiFailure(res.status, data.error ?? 'error', data.field, data);
   return data as T;
 }
@@ -43,7 +45,31 @@ const qs = (o: Record<string, string | undefined>) => {
   return s ? `?${s}` : '';
 };
 
+export type UserView = {
+  id: string; name: string; rut: string; phone: string | null; role: Role; categoryIds: string[]; active: boolean;
+  lastLoginAt: string | null; hasPin: boolean; invitePending: boolean;
+};
+export type AccessCode = { code: string; name: string; phone: string | null };
+export type PlayerAccess = { state: 'sin_acceso' | 'pendiente' | 'activo' | 'staff'; lastLoginAt: string | null };
+export type UserInput = { name: string; rut: string; phone: string | null; role: Exclude<Role, 'jugador'>; categoryIds: string[] };
+
 export const api = {
+  auth: {
+    me: () => call<{ me: Me; needsPin: boolean }>('GET', '/api/me'),
+    login: (rut: string, secret: string, remember: boolean) => call<{ needsPin: boolean; me: Me }>('POST', '/api/auth/login', { rut, secret, remember }),
+    setPin: (pin: string, remember: boolean) => call<{ me: Me }>('POST', '/api/auth/pin', { pin, remember }),
+    logout: () => call<{ ok: true }>('POST', '/api/auth/logout'),
+  },
+  users: {
+    list: () => call<{ items: UserView[]; players: { total: number; withAccess: number } }>('GET', '/api/users'),
+    create: (b: UserInput) => call<AccessCode & { id: string }>('POST', '/api/users', b),
+    update: (id: string, b: Omit<UserInput, 'rut'> & { active: boolean }) => call<{ ok: true }>('PUT', `/api/users/${id}`, b),
+    newCode: (id: string) => call<AccessCode>('POST', `/api/users/${id}/code`),
+    playerAccess: (playerId: string) => call<PlayerAccess>('GET', `/api/players/${playerId}/access`),
+    grantPlayer: (playerId: string) => call<AccessCode>('POST', `/api/players/${playerId}/access`),
+    revokePlayer: (playerId: string) => call<{ ok: true }>('DELETE', `/api/players/${playerId}/access`),
+    grantAll: () => call<{ items: (AccessCode & { playerId: string })[] }>('POST', '/api/players/access/bulk'),
+  },
   players: {
     list: (f: ListFilters = {}) => call<{ items: PlayerListItem[] }>('GET', `/api/players${qs(f)}`),
     get: (id: string) => call<PlayerDetail>('GET', `/api/players/${id}`),
@@ -162,6 +188,19 @@ export type SheetInput = { goalsFor: number | null; goalsAgainst: number | null;
 export const ERROR_TEXT: Record<string, string> = {
   rut_invalido: 'RUT inválido',
   rut_duplicado: 'Ya existe un jugador con ese RUT',
+  credenciales: 'RUT o clave incorrectos',
+  usuario_duplicado: 'Ya existe un usuario con ese RUT',
+  bloqueado_temporal: 'Muchos intentos fallidos. Espera 15 minutos e intenta de nuevo.',
+  bloqueado: 'Tu acceso quedó bloqueado. Pide un código nuevo al secretario o a Fran.',
+  clave_facil: 'Esa clave es muy fácil de adivinar. Elige otra.',
+  falta_clave: 'Primero crea tu clave',
+  sin_permiso: 'No tienes permiso para esto',
+  categoria_requerida: 'Elige al menos una categoría',
+  rut_es_jugador: 'Ese RUT es de un jugador con acceso. Quítale el acceso desde su ficha primero.',
+  ya_es_usuario: 'Ya entra a la app con otro perfil (staff)',
+  jugador_de_baja: 'El jugador está dado de baja',
+  usuario_inactivo: 'El usuario está desactivado',
+  no_a_ti_mismo: 'No puedes desactivarte ni quitarte el perfil de super usuario',
   apoderado_requerido: 'Agrega al menos un apoderado',
   posicion_repetida: 'Una posición secundaria repite la principal',
   posicion_invalida: 'Posición desconocida',

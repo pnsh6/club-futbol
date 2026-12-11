@@ -8,6 +8,8 @@ import { api, errorText, ApiFailure } from '../api';
 import { DocumentsPanel } from '../components/DocumentsPanel';
 import FeeSummary from '../components/FeeSummary';
 import PlayerHeader from '../components/PlayerHeader';
+import AccessPanel from '../components/AccessPanel';
+import { useCan, useMe } from '../auth';
 import { whatsappUrl } from '../../shared/reminder';
 import { EditIcon, InstagramIcon, PhoneIcon, StatusIcon, WhatsAppIcon } from '../components/Icons';
 import { instagramUrl } from '../../shared/instagram';
@@ -91,6 +93,8 @@ function SportsChips({ playerId }: { playerId: string }) {
 export default function Ficha() {
   const { id = '' } = useParams();
   const [editingStatus, setEditingStatus] = useState(false);
+  const canEditPlayers = useCan('PUT', '/players/x');
+  const isAdmin = useMe().role === 'admin';
   const [tab, setTab] = useState<Tab>('Resumen');
   const res = useAsync(() => Promise.all([api.players.get(id), api.positions.list()]), [id]);
   if (res.error) return <p className="error">No se encontró el jugador.</p>;
@@ -99,13 +103,14 @@ export default function Ficha() {
   const p = d.player;
   const docAlerts = d.documents.filter((x) => x.expiry === 'vencido' || x.expiry === 'por_vencer').length;
   const showGuardians = p.age < 18 && d.guardians.length > 0;
+  const canEdit = canEditPlayers;
 
   return (
     <article className="ficha">
       <PlayerHeader
         detail={d}
         positions={positions}
-        tools={<>
+        tools={canEdit && <>
           <button type="button" className={`btn icon${editingStatus ? ' on' : ''}`} aria-label="Cambiar estado" title="Cambiar estado" aria-expanded={editingStatus} onClick={() => setEditingStatus((v) => !v)}><StatusIcon /></button>
           <Link className="btn icon primary" to={`/jugadores/${p.id}/editar`} aria-label="Editar" title="Editar"><EditIcon /></Link>
         </>}
@@ -154,6 +159,7 @@ export default function Ficha() {
             </dl>
           </section>
           <FeeSummary playerId={p.id} fee={d.fee} />
+          {isAdmin && <AccessPanel playerId={p.id} inactive={p.status === 'baja'} />}
           <section className="panel">
             <h2>Datos personales</h2>
             <dl className="facts">
@@ -161,7 +167,7 @@ export default function Ficha() {
               <Row label="Apodo" value={p.nickname} />
               <Row label="Profesión u oficio" value={p.profession} />
               <Row label="Nacionalidad" value={p.nationality} />
-              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
+              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link data-w to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
               <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
               <Row label="Dirección" value={p.address} />
             </dl>
@@ -178,7 +184,7 @@ export default function Ficha() {
                   {p.emergencyPhone && <><br /><span className="muted small">{formatPhone(p.emergencyPhone)}</span></>}</span>
                 {p.emergencyPhone && <a className="btn icon" href={`tel:${p.emergencyPhone}`} aria-label={`Llamar a ${p.emergencyName}`}><PhoneIcon /></a>}
               </div>
-            ) : <p className="muted small">Sin contacto de emergencia · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></p>}
+            ) : <p className="muted small">Sin contacto de emergencia · <Link data-w to={`/jugadores/${p.id}/editar`}>Agregar</Link></p>}
           </section>
           {showGuardians && (
             <section className="panel">
@@ -193,7 +199,7 @@ export default function Ficha() {
           <p className={`consent${p.consentImage ? ' ok' : ''}`}>
             {p.consentImage
               ? <>Uso de imagen autorizado{p.consentSignedBy ? ` · firmado por ${p.consentSignedBy}` : ''}{p.consentDate ? ` el ${formatDate(p.consentDate)}` : ''}</>
-              : <>Uso de imagen sin autorizar · <Link to={`/jugadores/${p.id}/editar`}>Registrar</Link></>}
+              : <>Uso de imagen sin autorizar · <Link data-w to={`/jugadores/${p.id}/editar`}>Registrar</Link></>}
           </p>
         </>
       )}

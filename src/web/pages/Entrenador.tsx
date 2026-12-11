@@ -8,6 +8,7 @@ import type { MatchListItem, SquadPlayer } from '../../shared/types';
 import { api } from '../api';
 import { CLUB } from '../club';
 import { useAsync } from '../useAsync';
+import { useMe } from '../auth';
 import { CAT_KEY, Crest, countdown } from './Partidos';
 
 const ddmm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
@@ -36,7 +37,8 @@ function Bar({ m }: { m: MatchListItem }) {
 /** Tarjeta del carrusel: jugado, próximo o siguiente. Todas con la misma estructura y alto. */
 function MatchCard({ m, kind, today, rivalCrest }: { m: MatchListItem; kind: 'jugado' | 'proximo' | 'futuro'; today: string; rivalCrest: string | null }) {
   const open = kind === 'proximo' || (kind === 'futuro' && availabilityOpen(today, m.date));
-  const plan = `/deportivo/entrenador/partidos/${m.id}/planificar`;
+  const canPlan = useMe().role !== 'pf';
+  const plan = canPlan ? `/deportivo/entrenador/partidos/${m.id}/planificar` : `/deportivo/entrenador/partidos/${m.id}`;
   const who = `/deportivo/entrenador/partidos/${m.id}`;
   const head = kind === 'jugado' ? 'Jugado' : kind === 'proximo' ? 'Próximo partido' : 'Fecha siguiente';
   const scored = kind === 'jugado' && m.goalsFor !== null && m.goalsAgainst !== null;
@@ -49,7 +51,7 @@ function MatchCard({ m, kind, today, rivalCrest }: { m: MatchListItem; kind: 'ju
         {kind === 'jugado' ? (
           <><span><b>{m.attended}</b> jugaron · <b>{m.yellows}</b> {m.yellows === 1 ? 'amarilla' : 'amarillas'} · <b>{m.reds}</b> {m.reds === 1 ? 'roja' : 'rojas'}</span><Link to={`/deportivo/partidos/${m.id}`}>Ver resumen ›</Link></>
         ) : open ? (
-          <><span><b>{m.counts.va}</b> van · <b>{m.counts.no_va}</b> no van · <b>{m.counts.por_confirmar}</b> por confirmar</span><Link to={plan} aria-label="Planificar partido">Planificar ›</Link></>
+          <><span><b>{m.counts.va}</b> van · <b>{m.counts.no_va}</b> no van · <b>{m.counts.por_confirmar}</b> por confirmar</span><Link to={plan} aria-label={canPlan ? 'Planificar partido' : 'Ver quién va'}>{canPlan ? 'Planificar ›' : 'Quién va ›'}</Link></>
         ) : (
           <span>Disponibilidad desde el lunes {ddmm(mondayOf(m.date))}</span>
         )}
@@ -94,7 +96,7 @@ function Carousel({ items, today, crests }: { items: MatchListItem[]; today: str
 }
 
 /** Lugar en la tabla y números de la liga (si no hay tabla, los de nuestras planillas). */
-function Liga({ categoryId }: { categoryId: string }) {
+export function Liga({ categoryId }: { categoryId: string }) {
   const lg = useAsync(() => api.league(categoryId).catch(() => null), [categoryId]);
   const st = useAsync(() => api.matches.stats(categoryId).catch(() => null), [categoryId]);
   const d = lg.data && lg.data.configured ? lg.data : null;
@@ -185,8 +187,9 @@ function Plantel({ categoryId }: { categoryId: string }) {
 
 /** Deportivo › Entrenador: carrusel de partidos, liga y plantel. Nunca muestra cuotas. */
 export default function Entrenador() {
+  const me = useMe();
   const cats = useAsync(() => api.categories.list(), []);
-  const active = (cats.data?.items ?? []).filter((c) => c.active);
+  const active = (cats.data?.items ?? []).filter((c) => c.active && (!me.categoryIds || me.categoryIds.includes(c.id)));
   const [chosen, setChosen] = useState(() => localStorage.getItem(CAT_KEY) ?? '');
   const categoryId = active.some((c) => c.id === chosen) ? chosen : (active[0]?.id ?? '');
   useEffect(() => { if (categoryId) localStorage.setItem(CAT_KEY, categoryId); }, [categoryId]);

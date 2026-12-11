@@ -122,7 +122,7 @@ function Standings({ categoryId, onCrests }: { categoryId: string; onCrests: (c:
 type Board = 'goals' | 'attended' | 'cards';
 const BOARD_LABEL: Record<Board, string> = { goals: '⚽ Goles', attended: '📋 Asistencia', cards: '🟨 Tarjetas' };
 
-function Rendimiento({ categoryId }: { categoryId: string }) {
+export function Rendimiento({ categoryId }: { categoryId: string }) {
   const st = useAsync(() => api.matches.stats(categoryId), [categoryId]);
   const [board, setBoard] = useState<Board>('goals');
   const d = st.data;
@@ -193,7 +193,7 @@ export default function Partidos() {
       </div>
       {list.error && <p className="error" role="alert">No se pudieron cargar los partidos.</p>}
       {list.data && upcoming.length === 0 && (
-        <div className="panel empty"><p>No hay próximo partido.</p><Link className="btn" to={`/deportivo/partidos/nuevo?categoria=${categoryId}`}>＋ Nuevo partido</Link></div>
+        <div className="panel empty"><p>No hay próximo partido.</p><Link data-w className="btn" to={`/deportivo/partidos/nuevo?categoria=${categoryId}`}>＋ Nuevo partido</Link></div>
       )}
       {upcoming[0] && <Hero m={upcoming[0]} today={today} rivalCrest={rivalCrest(upcoming[0].rival)} />}
       {upcoming.length > 1 && (
@@ -229,7 +229,7 @@ export default function Partidos() {
           </div>
         </>
       )}
-      {categoryId && <Link className="fab" to={`/deportivo/partidos/nuevo?categoria=${categoryId}`} aria-label="Nuevo partido">＋</Link>}
+      {categoryId && <Link data-w className="fab" to={`/deportivo/partidos/nuevo?categoria=${categoryId}`} aria-label="Nuevo partido">＋</Link>}
     </section>
   );
 }

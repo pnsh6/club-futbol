@@ -4,6 +4,13 @@ import { linesLabel, linesTotal, parseLines, validLines } from '../../shared/for
 import { coachPlayer, coachSquad, getPlan } from '../db/coach';
 import { ApiError, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
+import { requireCategory } from '../guard';
+
+async function requireMatchScope(c: any, id: string) {
+  const m = await c.env.DB.prepare('SELECT id, category_id FROM matches WHERE id=?').bind(id).first();
+  if (!m) throw new ApiError(404, 'no_encontrado');
+  requireCategory(c, m.category_id as string);
+}
 
 export const coach = new Hono<AppEnv>();
 
@@ -21,22 +28,26 @@ coach.get('/coach/squad', async (c) => {
 });
 
 coach.get('/coach/players/:id', async (c) => {
+  const cats = c.var.user.categoryIds;
+  if (cats) {
+    const { results } = await c.env.DB.prepare(`SELECT e.category_id FROM enrollments e JOIN seasons s ON s.id = e.season_id AND s.is_current = 1 WHERE e.player_id=?`)
+      .bind(c.req.param('id')).all<{ category_id: string }>();
+    if (!results.some((r) => cats.includes(r.category_id))) throw new ApiError(403, 'sin_permiso');
+  }
   const d = await coachPlayer(c.env.DB, c.var.today, c.req.param('id'));
   if (!d) throw new ApiError(404, 'no_encontrado');
   return c.json(d);
 });
 
 coach.get('/matches/:id/plan', async (c) => {
-  const m = await c.env.DB.prepare('SELECT id FROM matches WHERE id=?').bind(c.req.param('id')).first();
-  if (!m) throw new ApiError(404, 'no_encontrado');
+  await requireMatchScope(c, c.req.param('id'));
   return c.json({ plan: await getPlan(c.env.DB, c.req.param('id')) });
 });
 
 coach.put('/matches/:id/plan', async (c) => {
   const id = c.req.param('id');
   const db = c.env.DB;
-  const m = await db.prepare('SELECT id FROM matches WHERE id=?').bind(id).first();
-  if (!m) throw new ApiError(404, 'no_encontrado');
+  await requireMatchScope(c, id);
   const b = await parseBody(c, planSchema);
   if (b.slots.length !== linesTotal(b.lines)) throw new ApiError(400, 'datos_invalidos', 'slots');
   const ids = b.slots.filter((x): x is string => Boolean(x));

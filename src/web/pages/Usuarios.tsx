@@ -47,7 +47,7 @@ const when = (iso: string | null) => {
 function subtitle(u: UserView): string {
   if (!u.active) return `${ROLE_LABEL[u.role]} · sin acceso`;
   const base = u.role === 'dt' ? 'DT · ' : u.role === 'pf' ? 'PF · ' : '';
-  if (!u.hasPin) return `${base}${u.invitePending ? 'código enviado, aún no entra' : 'sin código'}`;
+  if (!u.hasPin) return `${base}${u.invitePending ? 'aún no entra' : 'sin código'}`;
   return `${base}${u.lastLoginAt ? `entró ${when(u.lastLoginAt)}` : formatRut(u.rut)}`;
 }
 

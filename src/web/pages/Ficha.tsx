@@ -167,7 +167,7 @@ export default function Ficha() {
               <Row label="Apodo" value={p.nickname} />
               <Row label="Profesión u oficio" value={p.profession} />
               <Row label="Nacionalidad" value={p.nationality} />
-              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
+              <Row label="Teléfono" value={p.phone ? <a href={`tel:${p.phone}`}>{formatPhone(p.phone)}</a> : <span className="muted">Sin registrar · <Link data-w to={`/jugadores/${p.id}/editar`}>Agregar</Link></span>} />
               <Row label="Correo" value={p.email && <a href={`mailto:${p.email}`}>{p.email}</a>} />
               <Row label="Dirección" value={p.address} />
             </dl>
@@ -184,7 +184,7 @@ export default function Ficha() {
                   {p.emergencyPhone && <><br /><span className="muted small">{formatPhone(p.emergencyPhone)}</span></>}</span>
                 {p.emergencyPhone && <a className="btn icon" href={`tel:${p.emergencyPhone}`} aria-label={`Llamar a ${p.emergencyName}`}><PhoneIcon /></a>}
               </div>
-            ) : <p className="muted small">Sin contacto de emergencia · <Link to={`/jugadores/${p.id}/editar`}>Agregar</Link></p>}
+            ) : <p className="muted small">Sin contacto de emergencia · <Link data-w to={`/jugadores/${p.id}/editar`}>Agregar</Link></p>}
           </section>
           {showGuardians && (
             <section className="panel">
@@ -199,7 +199,7 @@ export default function Ficha() {
           <p className={`consent${p.consentImage ? ' ok' : ''}`}>
             {p.consentImage
               ? <>Uso de imagen autorizado{p.consentSignedBy ? ` · firmado por ${p.consentSignedBy}` : ''}{p.consentDate ? ` el ${formatDate(p.consentDate)}` : ''}</>
-              : <>Uso de imagen sin autorizar · <Link to={`/jugadores/${p.id}/editar`}>Registrar</Link></>}
+              : <>Uso de imagen sin autorizar · <Link data-w to={`/jugadores/${p.id}/editar`}>Registrar</Link></>}
           </p>
         </>
       )}

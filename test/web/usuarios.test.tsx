@@ -19,7 +19,7 @@ describe('Usuarios', () => {
     expect(await screen.findByText('Rodrigo Díaz')).toBeInTheDocument();
     expect(screen.getByText('Cuerpo técnico')).toBeInTheDocument();
     expect(screen.getByText('Súper Senior')).toBeInTheDocument();
-    expect(screen.getByText('DT · código enviado, aún no entra')).toBeInTheDocument();
+    expect(screen.getByText('DT · aún no entra')).toBeInTheDocument();
     expect(screen.getByText('32 de 35 con acceso')).toBeInTheDocument();
   });
 

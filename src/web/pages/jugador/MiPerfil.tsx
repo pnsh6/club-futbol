@@ -30,7 +30,7 @@ export default function MiPerfil() {
               <div><b>{sp.red}</b><span>Rojas</span></div>
             </div>
             <p className="small muted" style={{ margin: 0 }}>
-              Asistencia: {sp.played} de {sp.total} partidos{sp.total ? ` (${Math.round((sp.played / sp.total) * 100)}%)` : ''} · Antigüedad en el club: {d.seniority.text}
+              Asistencia: {sp.played} de {sp.total} partidos{sp.total ? ` (${Math.round((sp.played / sp.total) * 100)}%)` : ''} · Antigüedad: {d.seniority.text}
               {sp.suspended ? ' · Suspendido para el próximo partido' : ''}
             </p>
           </div>

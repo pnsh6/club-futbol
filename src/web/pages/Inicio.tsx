@@ -1,15 +1,14 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { canUse, type Role } from '../../shared/access';
-import { crestFor, tableWindow, teamKey, teamLabel, type LeagueGroup, type LeagueRow } from '../../shared/league';
+import { crestFor, teamKey, type LeagueGroup, type LeagueRow } from '../../shared/league';
 import { todayInChile } from '../../shared/dates';
 import type { Category, MatchListItem } from '../../shared/types';
 import { api } from '../api';
 import { useMe } from '../auth';
 import { clp } from '../labels';
 import { useAsync } from '../useAsync';
-import { CLUB } from '../club';
-import { Crest, Hero } from './Partidos';
+import { Hero } from './Partidos';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -71,24 +70,11 @@ export function Carousel({ label, children, wide = false }: { label: string; chi
 type LeagueLine = { cat: Category; group: LeagueGroup; row: LeagueRow; rend: number | null };
 
 function LeagueCard({ l }: { l: LeagueLine }) {
-  const rows = tableWindow(l.group.rows, l.group.rows.indexOf(l.row));
   return (
     <Link className="kpi liga-card" to="/deportivo">
       <span>Liga · {l.cat.name}</span>
       <b>{l.row.pos}° de {l.group.rows.length}</b>
       <small className={l.rend !== null ? 'ok' : undefined}>{l.rend !== null ? `Rendimiento ${l.rend}% · ${l.row.pts} pts` : `${l.row.pts} pts`}</small>
-      <table className="mini-tbl">
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.team} className={r === l.row ? 'us' : undefined}>
-              <td>{r.pos}</td>
-              <td><span className="tteam"><Crest url={r === l.row ? CLUB.logo : r.crest} name={r.team} className="tcrest" /><span className="tn">{r === l.row ? CLUB.short : teamLabel(r.team)}</span></span></td>
-              <td>{r.pj} PJ</td>
-              <td><b>{r.pts}</b></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </Link>
   );
 }
@@ -208,11 +194,18 @@ export default function Inicio() {
     : [<Kpi key="liga" label="Liga" value="–" note="Sin tabla de posiciones" to="/deportivo" />];
   const jugC = <Carousel key="jugc" label="Jugadores activos">{jugCards}</Carousel>;
   const feeC = <Carousel key="feec" label="Cuotas del mes">{feeCards}</Carousel>;
-  const ligaC = <Carousel key="ligac" label="Liga" wide>{ligaCards}</Carousel>;
-  const wide = (el: ReactNode, key: string) => <div key={key} className="wide">{el}</div>;
+  const cj = x?.caja;
+  const cajaC = (
+    <Carousel key="cajac" label="Caja">{[
+      K.caja,
+      <Kpi key="pend" label="Por pagar" value={cj ? clp(cj.pending) : '–'} note={cj ? `Después quedan ${clp(cj.after)}` : undefined} tone={cj && cj.after < 0 ? 'bad' : undefined} to="/finanzas/caja" />,
+      <Kpi key="atr" label="Gastos atrasados" value={cj ? clp(cj.overdue) : '–'} note={cj?.overdue ? 'Revisa la caja' : 'Nada atrasado'} tone={cj?.overdue ? 'bad' : 'ok'} to="/finanzas/caja" />,
+    ]}</Carousel>
+  );
+  const ligaC = <Carousel key="ligac" label="Liga">{ligaCards}</Carousel>;
   const grid = !admin ? [feeC, K.deudores, K.caja, K.porPagar]
-    : !money ? [jugC, K.docs, wide(K.jugados, 'jw'), ligaC]
-    : [jugC, feeC, wide(K.caja, 'cw'), ligaC];
+    : !money ? [jugC, K.docs, K.jugados, ligaC]
+    : [jugC, feeC, cajaC, ligaC];
 
   const QUICK: Partial<Record<Role, [string, string, string][]>> = {
     admin: [['＋', 'Nuevo jugador', '/jugadores/nuevo'], ['$', 'Registrar pago', '/finanzas/jugadores'], ['⚽', 'Nuevo partido', '/deportivo/partidos/nuevo'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo']],

@@ -70,7 +70,7 @@ describe('inicio', () => {
     const liga = screen.getByRole('region', { name: 'Liga' });
     expect(within(liga).getByText('Liga · 1 serie')).toBeInTheDocument();
     expect(within(liga).getByText('Liga · Súper Senior').closest('a')).toHaveTextContent('2° de 3');
-    expect(within(liga).getByText('Judiciales')).toBeInTheDocument();
+    expect(liga.querySelector('table')).toBeNull();
     expect(screen.getByText('$1.240.000')).toBeInTheDocument();
     const tasks = screen.getByText('Para revisar').nextElementSibling as HTMLElement;
     expect(within(tasks).getByText('Confirmaciones del partido')).toBeInTheDocument();

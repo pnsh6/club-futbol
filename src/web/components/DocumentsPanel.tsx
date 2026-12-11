@@ -45,11 +45,11 @@ export function DocumentsPanel({ playerId, documents, onChange }: { playerId: st
           <li key={d.id} className="doc">
             <a href={d.url} target="_blank" rel="noreferrer">{DOC_LABEL[d.docType]}: {d.fileName}</a>
             {d.expiresOn && <span className={`chip expiry-${d.expiry}`}>{EXPIRY_LABEL[d.expiry]} · {formatDate(d.expiresOn)}</span>}
-            <button type="button" className="link danger" onClick={() => remove(d.id, d.fileName)} aria-label={`Quitar ${d.fileName}`}>Quitar</button>
+            <button data-w type="button" className="link danger" onClick={() => remove(d.id, d.fileName)} aria-label={`Quitar ${d.fileName}`}>Quitar</button>
           </li>
         ))}
       </ul>
-      <form className="inline-form" onSubmit={upload}>
+      <form data-w className="inline-form" onSubmit={upload}>
         <label>Tipo
           <select value={docType} onChange={(e) => setDocType(e.target.value)}>
             {Object.entries(DOC_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

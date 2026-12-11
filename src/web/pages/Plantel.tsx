@@ -28,9 +28,9 @@ export default function Plantel() {
       <header className="page-head">
         <h1>{count === undefined ? 'Jugadores' : count === 1 ? '1 jugador' : `${count} jugadores`}</h1>
         <div className="icon-actions">
-          <Link className="btn icon" to="/importar" aria-label="Importar desde Excel" title="Importar desde Excel"><ImportIcon /></Link>
+          <Link data-w className="btn icon" to="/importar" aria-label="Importar desde Excel" title="Importar desde Excel"><ImportIcon /></Link>
           <Link className="btn icon" to="/nomina" aria-label="Nómina" title="Nómina"><RosterIcon /></Link>
-          <Link className="btn icon primary" to="/jugadores/nuevo" aria-label="Nuevo jugador" title="Nuevo jugador"><AddPlayerIcon /></Link>
+          <Link data-w className="btn icon primary" to="/jugadores/nuevo" aria-label="Nuevo jugador" title="Nuevo jugador"><AddPlayerIcon /></Link>
         </div>
       </header>
 
@@ -85,7 +85,7 @@ export default function Plantel() {
       {list.data && list.data.items.length === 0 && (
         <div className="empty">
           <p>{debounced || extraCount || filters.categoryId ? 'No hay jugadores con esos filtros.' : 'Aún no hay jugadores.'}</p>
-          {!debounced && !extraCount && !filters.categoryId && <Link className="btn primary" to="/jugadores/nuevo">Agregar el primero</Link>}
+          {!debounced && !extraCount && !filters.categoryId && <Link data-w className="btn primary" to="/jugadores/nuevo">Agregar el primero</Link>}
         </div>
       )}
       <ul className="cards">

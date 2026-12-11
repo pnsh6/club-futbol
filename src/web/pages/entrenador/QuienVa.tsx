@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { GROUP_ICON, GROUP_LABEL, coachBoard, effectiveMark, groupIsShort, type CoachRow } from '../../../shared/matches';
 import { api } from '../../api';
+import { useMe } from '../../auth';
 import { useAsync } from '../../useAsync';
 
 /** Aviso corto al lado del nombre (nunca cuotas: el DT no debe verlas). */
@@ -26,6 +27,7 @@ export function Line({ r }: { r: CoachRow }) {
 
 /** Quién va a un partido, por posición; aparte lesionados y suspendidos. */
 export default function QuienVa() {
+  const me = useMe();
   const { id = '' } = useParams();
   const detail = useAsync(() => api.matches.get(id), [id]);
   const d = detail.data;
@@ -39,7 +41,7 @@ export default function QuienVa() {
         <>
           <div className="qv-head">
             <div><h1>vs {d.match.rival}</h1><span className="muted">{dd}/{mm}{d.match.field ? ` · Cancha ${d.match.field}` : ''}</span></div>
-            {!d.match.played && <Link className="btn" to={`/deportivo/entrenador/partidos/${id}/planificar`}>Planificar partido</Link>}
+            {!d.match.played && me.role !== 'pf' && <Link className="btn" to={`/deportivo/entrenador/partidos/${id}/planificar`}>Planificar partido</Link>}
           </div>
           {board.groups.length === 0 ? <div className="panel"><p className="muted">No hay jugadores disponibles.</p></div> : (
             <div className="panel coach-list">

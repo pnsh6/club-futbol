@@ -65,12 +65,12 @@ users.post('/users', async (c) => {
   if (!rut) throw new ApiError(400, 'rut_invalido', 'rut');
   const categoryIds = await checkCategories(db, b.role, b.categoryIds);
   const existing = await userByRut(db, rut);
-  if (existing) throw new ApiError(409, existing.role === 'jugador' ? 'rut_es_jugador' : 'rut_duplicado', 'rut');
+  if (existing) throw new ApiError(409, existing.role === 'jugador' ? 'rut_es_jugador' : 'usuario_duplicado', 'rut');
   let id: string;
   try {
     id = await insertUser(db, { name: b.name, rut, phone: b.phone || null, role: b.role, categoryIds });
   } catch (e) {
-    if (isUniqueViolation(e)) throw new ApiError(409, 'rut_duplicado', 'rut');
+    if (isUniqueViolation(e)) throw new ApiError(409, 'usuario_duplicado', 'rut');
     throw e;
   }
   const code = await issueInvite(db, id);

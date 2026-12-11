@@ -729,3 +729,55 @@ button.action { font-family: inherit; cursor: pointer; }
 .kpis.k4 span { display: block; line-height: 1.25; }
 .liga-top:empty { display: none; }
 .liga-top .last5 { flex-direction: row; align-items: center; gap: 10px; margin-left: 0; width: 100%; justify-content: space-between; }
+
+/* ---- Ingreso ---- */
+.login { min-height: 100vh; max-width: 420px; display: grid; align-content: center; gap: 14px; padding: 24px 18px; }
+.login h1 { text-align: center; }
+.login .sub { text-align: center; margin: -6px 0 4px; }
+.login-logo { width: 104px; height: 104px; margin: 0 auto; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(20, 40, 74, .3)); }
+.login-help { text-align: center; font-size: .82rem; margin: 4px; }
+.login form { gap: 14px; }
+.digits { position: relative; }
+.digits-input { position: absolute; opacity: 0; inset: auto 0 0 0; height: 52px; }
+.codebox { display: grid; gap: 8px; }
+.codebox span { height: 52px; border-radius: 14px; background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-border); display: grid; place-items: center;
+  font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+.digits:focus-within .codebox span.cur { border-color: var(--green); box-shadow: 0 0 0 3px rgba(138, 28, 44, .15); }
+.check-row { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.btn.wide { width: 100%; }
+.session-foot { display: flex; justify-content: center; margin: 24px auto 0; }
+.session-foot .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: var(--glass-strong);
+  border: 1px solid var(--glass-border); font-size: .85rem; color: var(--muted); }
+.session-foot .pill b { color: var(--ink); }
+
+/* Directorio: solo mira */
+.solo-mira [data-w] { display: none !important; }
+.solo-mira .st[role='group'] button, .solo-mira .fee-month, .solo-mira .add-row { pointer-events: none; }
+
+/* ---- Usuarios ---- */
+.ulist { gap: 0; padding: 0; overflow: hidden; }
+.ugroup { padding: 12px 18px 4px; font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.urow { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; margin: 0; }
+.uini { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; flex: none;
+  background: linear-gradient(180deg, #2c4a7a, #14284a); }
+.uini.main { background: linear-gradient(180deg, #a0283a, #69121f); }
+.ubody { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ubody .small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.urow .chip { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.urow .btn.done { opacity: .6; }
+.chev { color: var(--muted); font-size: 1.3rem; }
+.chip.off { background: rgba(120, 120, 120, .16); color: #555; }
+.sec-label { margin: 18px 6px 8px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.prof { gap: 8px; }
+.popt { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--glass-border); background: rgba(255, 255, 255, .45); cursor: pointer; color: var(--ink); }
+.popt.on { border: 2px solid var(--green); background: rgba(255, 255, 255, .8); }
+.popt input { accent-color: var(--green); margin-top: 3px; width: 18px; height: 18px; }
+.popt b { display: block; font-size: .95rem; }
+.popt span span { font-size: .82rem; color: var(--muted); }
+.code-card { text-align: center; justify-items: center; }
+.code-big { font-size: 2.2rem; font-weight: 800; letter-spacing: .12em; margin: 0; color: var(--green-strong); font-variant-numeric: tabular-nums; }
+.results { gap: 0; padding: 6px 18px; }
+.results li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.results li:first-child { border-top: 0; }
+.results li > span:nth-child(2) { flex: 1; }
+@media print { .session-foot { display: none; } }

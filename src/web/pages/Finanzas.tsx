@@ -97,7 +97,7 @@ export function FinanzasJugador() {
         </>}
         actionsLabel="Cobrar"
         actions={(canPay || p.phone) ? <>
-          {canPay && <button type="button" className="action primary" onClick={openPayment}><MoneyIcon /><span>Pago</span></button>}
+          {canPay && <button data-w type="button" className="action primary" onClick={openPayment}><MoneyIcon /><span>Pago</span></button>}
           {reminder && p.phone && <a className="action" href={whatsappUrl(p.phone, reminder)} target="_blank" rel="noopener noreferrer" aria-label="Recordar pago por WhatsApp"><BellIcon /><span>Recordar</span></a>}
           {p.phone && <a className="action" href={whatsappUrl(p.phone)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a>}
         </> : undefined}

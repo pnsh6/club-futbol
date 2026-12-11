@@ -1,14 +1,15 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { canUse, type Role } from '../../shared/access';
-import { crestFor, teamKey } from '../../shared/league';
+import { crestFor, tableWindow, teamKey, teamLabel, type LeagueGroup, type LeagueRow } from '../../shared/league';
 import { todayInChile } from '../../shared/dates';
-import type { MatchListItem } from '../../shared/types';
+import type { Category, MatchListItem } from '../../shared/types';
 import { api } from '../api';
 import { useMe } from '../auth';
 import { clp } from '../labels';
 import { useAsync } from '../useAsync';
-import { Hero } from './Partidos';
+import { CLUB } from '../club';
+import { Crest, Hero } from './Partidos';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -47,6 +48,51 @@ function Kpi({ label, value, note, tone, to, bar }: { label: string; value: Reac
   );
 }
 
+/** Una sola tarjeta cuyo contenido se desliza: primero el total y luego una vista por serie. */
+export function Carousel({ label, children, wide = false }: { label: string; children: ReactNode[]; wide?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const onScroll = () => {
+    const el = ref.current;
+    if (!el || !el.firstElementChild) return;
+    setAt(Math.min(children.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
+  };
+  const go = (i: number) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' }); setAt(i); };
+  return (
+    <div className={`pill-carousel${wide ? ' wide' : ''}`} role="region" aria-label={label}>
+      <div className="track" ref={ref} onScroll={onScroll}>{children}</div>
+      {children.length > 1 && (
+        <div className="cdots">{children.map((_, i) => <button key={i} type="button" className={i === at ? 'on' : undefined} aria-label={`Ver ${i + 1} de ${children.length}`} onClick={() => go(i)} />)}</div>
+      )}
+    </div>
+  );
+}
+
+type LeagueLine = { cat: Category; group: LeagueGroup; row: LeagueRow; rend: number | null };
+
+function LeagueCard({ l }: { l: LeagueLine }) {
+  const rows = tableWindow(l.group.rows, l.group.rows.indexOf(l.row));
+  return (
+    <Link className="kpi liga-card" to="/deportivo">
+      <span>Liga · {l.cat.name}</span>
+      <b>{l.row.pos}° de {l.group.rows.length}</b>
+      <small className={l.rend !== null ? 'ok' : undefined}>{l.rend !== null ? `Rendimiento ${l.rend}% · ${l.row.pts} pts` : `${l.row.pts} pts`}</small>
+      <table className="mini-tbl">
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.team} className={r === l.row ? 'us' : undefined}>
+              <td>{r.pos}</td>
+              <td><span className="tteam"><Crest url={r === l.row ? CLUB.logo : r.crest} name={r.team} className="tcrest" /><span className="tn">{r === l.row ? CLUB.short : teamLabel(r.team)}</span></span></td>
+              <td>{r.pj} PJ</td>
+              <td><b>{r.pts}</b></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Link>
+  );
+}
+
 export default function Inicio() {
   const me = useMe();
   const today = todayInChile();
@@ -54,21 +100,22 @@ export default function Inicio() {
   const { sport, money, admin, users, acts } = parts;
 
   const d = useAsync(async () => {
-    const [players, matches, seasons, caja, userList] = await Promise.all([
+    const [players, matches, seasons, caja, userList, cats] = await Promise.all([
       ok(api.players.list({ status: 'todos' })),
       sport ? ok(api.matches.list()) : null,
       money ? ok(api.seasons.list()) : null,
       money ? ok(api.caja.summary()) : null,
       users ? ok(api.users.list()) : null,
+      ok(api.categories.list()),
     ]);
+    const categories = (cats?.items ?? []).filter((c) => c.active);
     const season = seasons?.items.find((s) => s.isCurrent) ?? null;
     const month = Number(today.slice(5, 7));
     const fees = season ? await ok(api.fees.month(season.id, month)) : null;
     const items = matches?.items ?? [];
     const next = items.filter((m) => !m.played && m.date >= today).sort((a, b) => (a.date + (a.kickoffTime ?? '')).localeCompare(b.date + (b.kickoffTime ?? '')))[0] ?? null;
-    const leagueCat = next?.categoryId ?? items[0]?.categoryId ?? null;
-    const league = leagueCat ? await ok(api.league(leagueCat)) : null;
-    return { players: players?.items ?? null, matches: items, next, league, leagueCat, fees, caja, userList, month };
+    const leagues = sport ? await Promise.all(categories.map((c) => ok(api.league(c.id)))) : [];
+    return { players: players?.items ?? null, matches: items, next, categories, leagues, fees, caja, userList, month };
   }, [me.id]);
 
   const x = d.data;
@@ -81,14 +128,20 @@ export default function Inicio() {
   const noSheet = (x?.matches ?? []).filter((m) => !m.played && m.date < today).sort((a, b) => b.date.localeCompare(a.date));
   const played = (x?.matches ?? []).filter((m) => m.played);
 
-  // Liga: lugar en la tabla de la categoría del próximo partido.
-  const lg = x?.league && x.league.configured ? x.league : null;
-  const us = lg?.team ? teamKey(lg.team) : '';
-  const group = lg?.groups.find((g) => g.rows.some((r) => teamKey(r.team) === us));
-  const row = group?.rows.find((r) => teamKey(r.team) === us);
-  const rend = row && row.pj ? Math.round((row.pts / (row.pj * 3)) * 100) : null;
-  const leagueCatName = x?.matches.find((m) => m.categoryId === x.leagueCat)?.categoryName;
-  const rivalCrest = x?.next && lg ? crestFor(lg.crests, x.next.rival) : null;
+  const cats = x?.categories ?? [];
+  // Liga: lugar en la tabla de cada serie que tiene la liga configurada.
+  const leagueLines: LeagueLine[] = [];
+  cats.forEach((cat, i) => {
+    const lg = x?.leagues[i];
+    if (!lg || !lg.configured || !lg.team) return;
+    const us = teamKey(lg.team);
+    const group = lg.groups.find((g) => g.rows.some((r) => teamKey(r.team) === us));
+    const row = group?.rows.find((r) => teamKey(r.team) === us);
+    if (group && row) leagueLines.push({ cat, group, row, rend: row.pj ? Math.round((row.pts / (row.pj * 3)) * 100) : null });
+  });
+  const nextLg = x?.next ? x.leagues[cats.findIndex((c) => c.id === x.next!.categoryId)] : null;
+  const rivalCrest = x?.next && nextLg?.configured ? crestFor(nextLg.crests, x.next.rival) : null;
+  const inCat = (p: { categories: { name: string }[] }, cat: Category) => p.categories.some((c) => c.name === cat.name);
 
   // Cuotas del mes.
   const feeRows = (x?.fees?.rows ?? []).filter((r) => r.state !== 'sin_cobro');
@@ -117,18 +170,49 @@ export default function Inicio() {
     tasks.push({ key: 'acceso', icon: '🔑', title: 'Sin acceso a la app', text: `${plural(access.total - access.withAccess, 'jugador aún no recibe', 'jugadores aún no reciben')} su código`, to: '/usuarios/jugadores', action: 'Enviar' });
 
   const K = {
-    jug: <Kpi key="jug" label="Jugadores activos" value={current.length} note={injured ? plural(injured, 'lesionado', 'lesionados') : 'Nadie lesionado'} tone={injured ? 'warn' : 'ok'} to="/plantel" />,
+    jug: <Kpi key="jug" label="Jugadores activos · Total" value={current.length} note={injured ? plural(injured, 'lesionado', 'lesionados') : 'Nadie lesionado'} tone={injured ? 'warn' : 'ok'} to="/plantel" />,
     cuotas: feeRows.length
-      ? <Kpi key="cuotas" label={`Cuotas de ${MONTHS[(x?.month ?? 1) - 1]}`} value={`${feePaid} de ${feeRows.length}`} note={feeMissing ? `Faltan ${clp(feeMissing)}` : 'Todas pagadas'} tone={feeMissing ? 'bad' : 'ok'} bar={feePaid / feeRows.length} to="/finanzas" />
+      ? <Kpi key="cuotas" label={`Cuotas de ${MONTHS[(x?.month ?? 1) - 1]} · Total`} value={`${feePaid} de ${feeRows.length}`} note={feeMissing ? `Faltan ${clp(feeMissing)}` : 'Todas pagadas'} tone={feeMissing ? 'bad' : 'ok'} bar={feePaid / feeRows.length} to="/finanzas" />
       : <Kpi key="cuotas" label="Cuotas" value="–" note="Sin cuota este mes" to="/finanzas" />,
     caja: <Kpi key="caja" label="Disponible en caja" value={x?.caja ? clp(x.caja.available) : '–'} note={x?.caja ? `Por pagar ${clp(x.caja.pending)}` : undefined} to="/finanzas/caja" />,
-    liga: <Kpi key="liga" label={`Liga${leagueCatName ? ` · ${leagueCatName}` : ''}`} value={row && group ? `${row.pos}° de ${group.rows.length}` : '–'} note={rend !== null ? `Rendimiento ${rend}%` : 'Sin tabla'} tone={rend !== null ? 'ok' : undefined} to="/deportivo" />,
     deudores: <Kpi key="deudores" label="Con cuotas atrasadas" value={debtors.length} note={debt ? `Deben ${clp(debt)}` : 'Nadie debe'} tone={debt ? 'bad' : 'ok'} to="/finanzas/jugadores?deudores=1" />,
     porPagar: <Kpi key="porPagar" label="Gastos por pagar" value={x?.caja ? clp(x.caja.pending) : '–'} note={x?.caja?.overdue ? `Atrasado ${clp(x.caja.overdue)}` : 'Nada atrasado'} tone={x?.caja?.overdue ? 'bad' : 'ok'} to="/finanzas/caja" />,
     docs: <Kpi key="docs" label="Documentos" value={docs.length} note={docs.length ? 'vencidos o por vencer' : 'Todo vigente'} tone={docs.length ? 'bad' : 'ok'} to="/plantel?docs=alerta" />,
     jugados: <Kpi key="jugados" label="Partidos jugados" value={played.length} note={`${played.filter((m) => (m.goalsFor ?? 0) > (m.goalsAgainst ?? 0)).length} G · ${played.filter((m) => m.goalsFor !== null && m.goalsFor === m.goalsAgainst).length} E · ${played.filter((m) => (m.goalsFor ?? 0) < (m.goalsAgainst ?? 0)).length} P`} to="/deportivo" />,
   };
-  const kpis = !admin ? [K.cuotas, K.caja, K.deudores, K.porPagar] : !money ? [K.jug, K.liga, K.docs, K.jugados] : [K.jug, K.cuotas, K.caja, K.liga];
+  const monthName = MONTHS[(x?.month ?? 1) - 1];
+  const jugCards = [K.jug, ...cats.flatMap((cat) => {
+    const ps = current.filter((p) => inCat(p, cat));
+    if (!ps.length) return [];
+    const inj = ps.filter((p) => p.status === 'lesionado').length;
+    return [<Kpi key={cat.id} label={`Jugadores · ${cat.name}`} value={ps.length} note={inj ? plural(inj, 'lesionado', 'lesionados') : 'Nadie lesionado'} tone={inj ? 'warn' : 'ok'} to="/plantel" />];
+  })];
+  const feeCards = [K.cuotas, ...(feeRows.length ? cats.flatMap((cat) => {
+    const rs = feeRows.filter((r) => r.categoryName === cat.name);
+    if (!rs.length) return [];
+    const paid = rs.filter((r) => r.state === 'pagado').length;
+    const miss = rs.reduce((a, r) => a + r.due, 0);
+    return [<Kpi key={cat.id} label={`Cuotas de ${monthName} · ${cat.name}`} value={`${paid} de ${rs.length}`} note={miss ? `Faltan ${clp(miss)}` : 'Todas pagadas'} tone={miss ? 'bad' : 'ok'} bar={paid / rs.length} to="/finanzas" />];
+  }) : [])];
+  const best = [...leagueLines].sort((a, b) => a.row.pos / a.group.rows.length - b.row.pos / b.group.rows.length)[0];
+  const ligaCards = leagueLines.length
+    ? [
+      <Link key="all" className="kpi" to="/deportivo">
+        <span>Liga · {plural(leagueLines.length, 'serie', 'series')}</span>
+        <b>{best.row.pos}° de {best.group.rows.length}</b>
+        <small className="ok">Mejor: {best.cat.name}</small>
+        <ul className="series">{leagueLines.map((l) => <li key={l.cat.id}><span>{l.cat.name}</span><b>{l.row.pos}°/{l.group.rows.length}</b></li>)}</ul>
+      </Link>,
+      ...leagueLines.map((l) => <LeagueCard key={l.cat.id} l={l} />),
+    ]
+    : [<Kpi key="liga" label="Liga" value="–" note="Sin tabla de posiciones" to="/deportivo" />];
+  const jugC = <Carousel key="jugc" label="Jugadores activos">{jugCards}</Carousel>;
+  const feeC = <Carousel key="feec" label="Cuotas del mes">{feeCards}</Carousel>;
+  const ligaC = <Carousel key="ligac" label="Liga" wide>{ligaCards}</Carousel>;
+  const wide = (el: ReactNode, key: string) => <div key={key} className="wide">{el}</div>;
+  const grid = !admin ? [feeC, K.deudores, K.caja, K.porPagar]
+    : !money ? [jugC, K.docs, wide(K.jugados, 'jw'), ligaC]
+    : [jugC, feeC, wide(K.caja, 'cw'), ligaC];
 
   const QUICK: Partial<Record<Role, [string, string, string][]>> = {
     admin: [['＋', 'Nuevo jugador', '/jugadores/nuevo'], ['$', 'Registrar pago', '/finanzas/jugadores'], ['⚽', 'Nuevo partido', '/deportivo/partidos/nuevo'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo']],
@@ -149,7 +233,7 @@ export default function Inicio() {
         <>
           {sport && next && <Hero m={next as MatchListItem} today={today} rivalCrest={rivalCrest} actions={acts} />}
           <h2 className="sec">El club hoy</h2>
-          <div className="hkpis">{kpis}</div>
+          <div className="hkpis">{grid}</div>
           <h2 className="sec">Para revisar</h2>
           {tasks.length ? (
             <ul className="panel tasks">

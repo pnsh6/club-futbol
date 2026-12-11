@@ -829,13 +829,3 @@ button.action { font-family: inherit; cursor: pointer; }
 .kpi .series { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: .78rem; }
 .kpi .series li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
 .kpi .series li b { color: var(--green-strong); }
-.mini-tbl { width: 100%; border-collapse: collapse; font-size: .76rem; margin-top: 6px; table-layout: fixed; }
-.mini-tbl td { padding: 4px 2px; border-top: 1px solid var(--line); white-space: nowrap; }
-.mini-tbl td:first-child { width: 22px; color: var(--muted); text-align: center; }
-.mini-tbl td:last-child { text-align: right; width: 28px; }
-.mini-tbl .tteam { display: flex; align-items: center; min-width: 0; }
-.mini-tbl td:nth-child(2) { max-width: 0; width: 100%; }
-.mini-tbl .tn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mini-tbl .tcrest { width: 18px; height: 18px; margin-right: 5px; }
-.mini-tbl tr.us td { background: rgba(138, 28, 44, .10); font-weight: 800; color: var(--green-strong); }
-.mini-tbl tr.us td:first-child { border-radius: 8px 0 0 8px; } .mini-tbl tr.us td:last-child { border-radius: 0 8px 8px 0; }

@@ -26,6 +26,7 @@ export function pageAllowed(role: Role, path: string): boolean {
   if (path.startsWith('/finanzas')) return areas.includes('Finanzas');
   if (path.startsWith('/deportivo')) return areas.includes('Deportivo');
   if (path === '/club' || path === '/mi-perfil') return false;
+  if (path === '/') return true;
   if (role === 'directorio' && /(\/nuevo|\/editar|\/planilla|^\/importar)$/.test(path)) return false;
   return areas.includes('Administración');
 }

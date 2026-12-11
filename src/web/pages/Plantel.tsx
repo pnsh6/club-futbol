@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api, type ListFilters } from '../api';
 import { AddPlayerIcon, FilterIcon, ImportIcon, RosterIcon } from '../components/Icons';
 import { FEE_LABEL, STATUS_LABEL } from '../labels';
@@ -8,8 +8,9 @@ import { useAsync } from '../useAsync';
 export default function Plantel() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [filters, setFilters] = useState<ListFilters>({});
-  const [showFilters, setShowFilters] = useState(false);
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState<ListFilters>(() => (params.get('docs') === 'alerta' ? { docs: 'alerta' } : {}));
+  const [showFilters, setShowFilters] = useState(() => params.get('docs') === 'alerta');
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q), 250);
     return () => clearTimeout(t);

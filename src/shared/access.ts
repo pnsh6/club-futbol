@@ -87,7 +87,6 @@ export function canUse(role: Role, method: string, path: string): boolean {
 export function homeFor(role: Role): string {
   if (role === 'dt' || role === 'pf') return '/deportivo/entrenador';
   if (role === 'jugador') return '/club';
-  if (role === 'contador') return '/finanzas';
   return '/';
 }
 

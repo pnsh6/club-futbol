@@ -62,7 +62,9 @@ describe('inicio y menú', () => {
   it('cada perfil entra a su página', () => {
     expect(homeFor('dt')).toBe('/deportivo/entrenador');
     expect(homeFor('jugador')).toBe('/club');
-    expect(homeFor('contador')).toBe('/finanzas');
+    expect(homeFor('contador')).toBe('/');
+    expect(homeFor('admin')).toBe('/');
+    expect(homeFor('directorio')).toBe('/');
     expect(areasFor('secretario')).toEqual(['Administración', 'Deportivo']);
     expect(areasFor('pf')).toEqual([]);
   });

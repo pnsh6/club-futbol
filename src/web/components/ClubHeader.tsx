@@ -5,7 +5,8 @@ import { useMe } from '../auth';
 import { CLUB } from '../club';
 
 export function sectionFor(path: string): string {
-  if (path === '/') return 'Plantel';
+  if (path === '/') return 'Inicio';
+  if (path === '/plantel') return 'Plantel';
   if (path === '/jugadores/nuevo') return 'Nuevo jugador';
   if (/^\/jugadores\/[^/]+\/editar$/.test(path)) return 'Editar jugador';
   if (/^\/jugadores\/[^/]+$/.test(path)) return 'Ficha del jugador';
@@ -36,11 +37,12 @@ export function sectionFor(path: string): string {
   return '';
 }
 
-export const areaFor = (path: string): Area => (path.startsWith('/finanzas') ? 'Finanzas' : path.startsWith('/deportivo') ? 'Deportivo' : 'Administración');
+/** Área de la ruta; el inicio no pertenece a ninguna. */
+export const areaFor = (path: string): Area | null => (path === '/' ? null : path.startsWith('/finanzas') ? 'Finanzas' : path.startsWith('/deportivo') ? 'Deportivo' : 'Administración');
 
 const SUBMENU: Record<Area, { to: string; label: string; end?: boolean; adminOnly?: boolean }[]> = {
   Administración: [
-    { to: '/', label: 'Plantel', end: true },
+    { to: '/plantel', label: 'Plantel', end: true },
     { to: '/catalogo', label: 'Categorías' },
     { to: '/usuarios', label: 'Usuarios', adminOnly: true },
   ],
@@ -67,7 +69,7 @@ export function ClubHeader() {
     document.title = section ? `${section} · ${CLUB.name}` : CLUB.name;
   }, [section]);
   const SHORT: Partial<Record<Area, string>> = { Administración: 'Admin.' };
-  const HOME: Record<Area, string> = { Administración: '/', Finanzas: '/finanzas', Deportivo: '/deportivo' };
+  const HOME: Record<Area, string> = { Administración: '/plantel', Finanzas: '/finanzas', Deportivo: '/deportivo' };
   const top = (label: Area) => (
     <Link key={label} to={HOME[label]} className={area === label ? 'active' : undefined} aria-current={area === label ? 'page' : undefined} aria-label={label}>
       {SHORT[label] && areas.length > 2 ? <><span className="nav-long">{label}</span><span className="nav-short" aria-hidden="true">{SHORT[label]}</span></> : label}
@@ -100,21 +102,21 @@ export function ClubHeader() {
       </header>
     );
   }
-  const sub = SUBMENU[area].filter((s) => !s.adminOnly || me.role === 'admin');
+  const sub = area ? SUBMENU[area].filter((s) => !s.adminOnly || me.role === 'admin') : [];
   return (
     <>
       <header className="topbar club-header">
         {brand}
         <nav className="club-nav" aria-label="Secciones">{areas.map(top)}</nav>
       </header>
-      <nav className="segmented subnav" aria-label={area}>
+      {area && <nav className="segmented subnav" aria-label={area}>
         {sub.map((s) => (
           <NavLink key={s.to} to={s.to} end={s.end}
-            className={({ isActive }) => (isActive || (s.to === '/' && /^\/(jugadores|importar|nomina)/.test(path)) || (s.to === '/deportivo' && /^\/deportivo\/partidos/.test(path)) ? 'active' : undefined)}>
+            className={({ isActive }) => (isActive || (s.to === '/plantel' && /^\/(jugadores|importar|nomina)/.test(path)) || (s.to === '/deportivo' && /^\/deportivo\/partidos/.test(path)) ? 'active' : undefined)}>
             {s.label}
           </NavLink>
         ))}
-      </nav>
+      </nav>}
     </>
   );
 }

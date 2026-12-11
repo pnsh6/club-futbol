@@ -1,18 +1,19 @@
 /** Hash de claves y códigos (PBKDF2) y utilidades aleatorias, con WebCrypto. */
-const ITER = 100_000;
+/** Pocas iteraciones a propósito: el plan gratis de Workers da ~10 ms de CPU por llamada, y una clave de 4 números se protege con el bloqueo por intentos, no con el hash. */
+const ITER = 10_000;
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-const unhex = (s: string) => new Uint8Array((s.match(/../g) ?? []).map((h) => parseInt(h, 16)));
+const unhex = (s: string): Uint8Array<ArrayBuffer> => new Uint8Array((s.match(/../g) ?? []).map((h) => parseInt(h, 16)));
 
-async function derive(secret: string, salt: Uint8Array, iter: number): Promise<string> {
+async function derive(secret: string, salt: Uint8Array<ArrayBuffer>, iter: number): Promise<string> {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256));
 }
 
 /** "pbkdf2$iter$sal$hash" */
-export async function hashSecret(secret: string): Promise<string> {
+export async function hashSecret(secret: string, iterations = ITER): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  return `pbkdf2$${ITER}$${hex(salt)}$${await derive(secret, salt, ITER)}`;
+  return `pbkdf2$${iterations}$${hex(salt)}$${await derive(secret, salt, iterations)}`;
 }
 
 export async function verifySecret(secret: string, stored: string | null): Promise<boolean> {

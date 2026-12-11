@@ -17,7 +17,7 @@
 - Claves fáciles permitidas solo a `jugador`.
 - Bloqueo: 5 fallos seguidos → 15 min; 10 fallos seguidos → bloqueado hasta nuevo código.
 - Cookie `sid`: `HttpOnly; Secure; SameSite=Lax; Path=/`; con recordar 90 días (Max-Age), sin recordar cookie de sesión y expira en BD a las 12 h.
-- Hash: PBKDF2-SHA256, 100 000 iteraciones, sal de 16 bytes; token de sesión de 32 bytes guardado como SHA-256.
+- Hash: PBKDF2-SHA256, 10 000 iteraciones para la clave (límite de CPU del plan gratis de Workers), 1 para el código de invitación, sal de 16 bytes; token de sesión de 32 bytes guardado como SHA-256.
 - DT/PF/jugador nunca reciben cuotas (`fee`, `owes`) ni contacto de otros jugadores.
 - Textos en español de Chile, estilo de botones único de la app.
 

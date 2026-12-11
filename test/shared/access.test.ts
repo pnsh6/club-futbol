@@ -45,7 +45,7 @@ describe('canUse', () => {
     expect(canUse('dt', 'GET', '/files/caja/a')).toBe(false);
   });
   it('jugador: su perfil y estadísticas del club', () => {
-    expect(canUse('jugador', 'GET', '/me/profile')).toBe(true);
+    expect(canUse('jugador', 'GET', '/me')).toBe(true);
     expect(canUse('jugador', 'GET', '/matches')).toBe(true);
     expect(canUse('jugador', 'GET', '/matches/stats')).toBe(true);
     expect(canUse('jugador', 'GET', '/league')).toBe(true);

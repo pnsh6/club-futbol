@@ -47,7 +47,8 @@ export async function dropSessions(db: D1Database, userId: string) {
 export async function issueInvite(db: D1Database, userId: string, now = Date.now()): Promise<string> {
   const code = randomDigits(6);
   await db.prepare('UPDATE users SET invite_hash=?, invite_expires_at=?, pin_hash=NULL, failed_count=0, locked_until=NULL, updated_at=? WHERE id=?')
-    .bind(await hashSecret(code), iso(now + INVITE_DAYS * 86400_000), nowIso(), userId).run();
+    // Código de un solo uso y corta vida: hash liviano (permite dar acceso a todo el plantel en una llamada).
+    .bind(await hashSecret(code, 1), iso(now + INVITE_DAYS * 86400_000), nowIso(), userId).run();
   await dropSessions(db, userId);
   return code;
 }

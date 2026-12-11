@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import type { PlayerDetail } from '../../shared/types';
 import { playerCreateSchema, playerFieldsSchema, statusChangeSchema } from '../../shared/schemas';
 import { validatePlayerInput } from '../../shared/validation';
 import { getPlayerDetail, guardianInserts, insertPlayerStatements, listPlayers, playerColumns, validPositionCodes, withFees } from '../db/players';
@@ -38,6 +39,7 @@ players.get('/players/:id', async (c) => {
   const detail = await getPlayerDetail(c.env.DB, c.req.param('id'), c.var.today);
   if (!detail) throw new ApiError(404, 'no_encontrado');
   detail.fee = (await getFeeProvider(c.env, c.var.today).getMany([detail.player.id])).get(detail.player.id) ?? { status: 'sin_informacion' };
+  if (c.var.user.role === 'contador') return c.json(forAccountant(detail));
   return c.json(detail);
 });
 
@@ -78,6 +80,11 @@ players.post('/players/:id/status', async (c) => {
       if (b.date < open.joined_on) throw new ApiError(400, 'fecha_invalida', 'date');
       stmts.push(db.prepare('UPDATE club_periods SET left_on=?, leave_reason=? WHERE id=?').bind(b.date, b.leaveReason, open.id));
     }
+    // Dado de baja: pierde el acceso a la app.
+    stmts.push(
+      db.prepare(`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE player_id=? AND role='jugador')`).bind(id),
+      db.prepare(`UPDATE users SET active=0, updated_at=? WHERE player_id=? AND role='jugador'`).bind(nowIso(), id),
+    );
   } else if (!open) {
     if (last?.d && b.date < last.d) throw new ApiError(400, 'fecha_invalida', 'date');
     stmts.push(db.prepare('INSERT INTO club_periods (id, player_id, joined_on) VALUES (?,?,?)').bind(uuid(), id, b.date));
@@ -89,3 +96,13 @@ players.post('/players/:id/status', async (c) => {
   await db.batch(stmts);
   return c.json({ ok: true });
 });
+
+/** El contador ve nombre, RUT, categoría y contacto; sin salud, seguro, emergencia ni documentos. */
+function forAccountant(d: PlayerDetail): PlayerDetail {
+  const p = d.player as any;
+  const hidden = ['healthProvider', 'healthProviderName', 'bloodType', 'insuranceCompany', 'insurancePolicy', 'insuranceCoverage', 'insuranceValidUntil',
+    'allergies', 'emergencyName', 'emergencyPhone', 'emergencyRelation', 'address', 'profession', 'heightCm', 'weightKg'];
+  const player = { ...p, hasInsurance: false };
+  for (const k of hidden) player[k] = null;
+  return { ...d, player, documents: [] };
+}

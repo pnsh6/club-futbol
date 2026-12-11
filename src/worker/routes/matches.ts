@@ -5,6 +5,7 @@ import { fileUrl } from '../db/players';
 import { ApiError, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
 import { MB, readFile } from './files';
+import { hidesFees, requireCategory } from '../guard';
 
 export const matches = new Hono<AppEnv>();
 
@@ -37,6 +38,8 @@ matches.post('/matches', async (c) => {
 matches.get('/matches/:id', async (c) => {
   const d = await loadMatchDetail(c.env, c.var.today, c.req.param('id'));
   if (!d) throw new ApiError(404, 'no_encontrado');
+  requireCategory(c, d.match.categoryId);
+  if (hidesFees(c)) d.rows = d.rows.map((r) => ({ ...r, owes: false }));
   return c.json(d);
 });
 

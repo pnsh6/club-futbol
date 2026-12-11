@@ -14,8 +14,6 @@ export default defineConfig({
               bindings: {
                 TEST_MIGRATIONS: await readD1Migrations('./migrations'),
                 DEV_AUTH_BYPASS: '1',
-                ACCESS_TEAM_DOMAIN: 'test.cloudflareaccess.com',
-                ACCESS_AUD: 'test-aud',
               },
             },
           })),

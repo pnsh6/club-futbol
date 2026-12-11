@@ -73,7 +73,7 @@ const RULES: Rule[] = [
   { m: 'GET', re: /^\/files\/documents\//, roles: READ_ADMIN },
   { m: 'GET', re: /^\/files\/caja\//, roles: MONEY_READ },
   // Propio
-  { m: 'GET', re: /^\/me(\/profile)?$/, roles: EVERYONE },
+  { m: 'GET', re: /^\/me$/, roles: EVERYONE },
 ];
 
 /** ¿Puede este perfil usar la ruta? `path` sin el prefijo /api. El super usuario puede todo. */

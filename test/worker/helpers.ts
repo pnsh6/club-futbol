@@ -2,9 +2,17 @@ import { SELF } from 'cloudflare:test';
 
 export const TODAY = '2026-12-07';
 
-export async function api(path: string, init: RequestInit & { json?: unknown; today?: string } = {}) {
+export type As = { role: string; categories?: string[]; player?: string };
+
+export async function api(path: string, init: RequestInit & { json?: unknown; today?: string; as?: As; cookie?: string } = {}) {
   const headers = new Headers(init.headers);
   headers.set('X-Test-Today', init.today ?? TODAY);
+  if (init.as) {
+    headers.set('X-Test-Role', init.as.role);
+    if (init.as.categories) headers.set('X-Test-Categories', init.as.categories.join(','));
+    if (init.as.player) headers.set('X-Test-Player', init.as.player);
+  }
+  if (init.cookie) headers.set('Cookie', init.cookie);
   let body = init.body;
   if (init.json !== undefined) {
     headers.set('content-type', 'application/json');

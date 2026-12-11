@@ -1,5 +1,9 @@
 import { Hono } from 'hono';
-import { accessAuth } from './auth';
+import { sessionAuth } from './auth';
+import { guard } from './guard';
+import { auth } from './routes/auth';
+import { users } from './routes/users';
+import type { Me } from '../shared/access';
 import { ApiError } from './http';
 import { catalog } from './routes/catalog';
 import { players } from './routes/players';
@@ -20,13 +24,9 @@ export type Env = {
   /** Opcional hasta activar R2 en la cuenta. */
   FILES?: R2Bucket;
   ASSETS: Fetcher;
-  ACCESS_TEAM_DOMAIN: string;
-  ACCESS_AUD: string;
-  /** '1' = modo prueba sin login (temporal). */
-  OPEN_ACCESS?: string;
   DEV_AUTH_BYPASS?: string;
 };
-export type AppEnv = { Bindings: Env; Variables: { userEmail: string; today: string } };
+export type AppEnv = { Bindings: Env; Variables: { userEmail: string; today: string; user: Me; setup: boolean } };
 
 const app = new Hono<AppEnv>();
 
@@ -36,7 +36,10 @@ app.onError((err, c) => {
   return c.json({ error: 'error_interno' }, 500);
 });
 
-app.use('/api/*', accessAuth());
+app.use('/api/*', sessionAuth());
+app.use('/api/*', guard());
+app.route('/api', auth);
+app.route('/api', users);
 app.route('/api', catalog);
 app.route('/api', players);
 app.route('/api', enrollments);

@@ -21,7 +21,8 @@ describe('header del club', () => {
     expect(screen.getByRole('navigation', { name: 'Deportivo' })).toHaveTextContent('Partidos');
   });
   it('nombra la sección según la ruta', () => {
-    expect(sectionFor('/')).toBe('Plantel');
+    expect(sectionFor('/')).toBe('Inicio');
+    expect(sectionFor('/plantel')).toBe('Plantel');
     expect(sectionFor('/jugadores/nuevo')).toBe('Nuevo jugador');
     expect(sectionFor('/jugadores/abc')).toBe('Ficha del jugador');
     expect(sectionFor('/jugadores/abc/editar')).toBe('Editar jugador');
@@ -37,7 +38,7 @@ describe('header del club', () => {
     expect(sectionFor('/finanzas/caja/gastos/abc')).toBe('Gasto');
   });
   it('separa Administración y Finanzas, cada una con su submenú', () => {
-    const { unmount } = render(<MemoryRouter initialEntries={['/']}><ClubHeader /></MemoryRouter>);
+    const { unmount } = render(<MemoryRouter initialEntries={['/plantel']}><ClubHeader /></MemoryRouter>);
     const main = screen.getByRole('navigation', { name: 'Secciones' });
     expect(main).toHaveTextContent('Administración');
     expect(main).toHaveTextContent('Finanzas');

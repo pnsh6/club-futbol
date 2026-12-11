@@ -40,7 +40,7 @@ export default function Importar() {
     setMessage('');
     try {
       const r = await api.import.run(rows, false);
-      if (r.ok) navigate('/');
+      if (r.ok) navigate('/plantel');
       else setCheck(r);
     } catch {
       setMessage('No se pudo importar. Revisa el archivo e intenta de nuevo.');

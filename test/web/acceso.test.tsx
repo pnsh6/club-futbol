@@ -7,7 +7,7 @@ import { ClubHeader } from '../../src/web/components/ClubHeader';
 import { mockApi } from './mock-api';
 
 const me = (role: Me['role'], extra: Partial<Me> = {}): Me => ({ id: 'u', name: 'Rodrigo Díaz', role, categoryIds: null, playerId: null, ...extra });
-const header = (m: Me, path = '/') => render(<MemoryRouter initialEntries={[path]}><WithMe me={m}><ClubHeader /></WithMe></MemoryRouter>);
+const header = (m: Me, path = '/plantel') => render(<MemoryRouter initialEntries={[path]}><WithMe me={m}><ClubHeader /></WithMe></MemoryRouter>);
 
 describe('ingreso', () => {
   it('sin sesión muestra el ingreso; con código pide crear la clave y luego entra', async () => {
@@ -97,7 +97,9 @@ describe('páginas permitidas', () => {
     expect(pageAllowed('pf', '/deportivo/entrenador/partidos/x/planificar')).toBe(false);
     expect(pageAllowed('dt', '/')).toBe(false);
     expect(pageAllowed('contador', '/finanzas/caja')).toBe(true);
-    expect(pageAllowed('contador', '/')).toBe(false);
+    expect(pageAllowed('contador', '/')).toBe(true);
+    expect(pageAllowed('contador', '/plantel')).toBe(false);
+    expect(pageAllowed('directorio', '/')).toBe(true);
     expect(pageAllowed('secretario', '/finanzas')).toBe(false);
     expect(pageAllowed('secretario', '/usuarios')).toBe(false);
     expect(pageAllowed('secretario', '/deportivo/configuracion')).toBe(false);

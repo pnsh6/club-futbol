@@ -18,6 +18,7 @@ import Importar from './pages/Importar';
 import JugadorForm from './pages/JugadorForm';
 import Nomina from './pages/NominaPrint';
 import Plantel from './pages/Plantel';
+import Inicio from './pages/Inicio';
 import Entrenador from './pages/Entrenador';
 import JugadorDT from './pages/entrenador/JugadorDT';
 import Planificar from './pages/entrenador/Planificar';
@@ -43,7 +44,8 @@ function Shell() {
       <main className={me.role === 'directorio' ? 'solo-mira' : undefined}>
         <Allowed>
         <Routes>
-          <Route path="/" element={<Plantel />} />
+          <Route path="/" element={<Inicio />} />
+          <Route path="/plantel" element={<Plantel />} />
           <Route path="/jugadores/nuevo" element={<JugadorForm />} />
           <Route path="/jugadores/:id" element={<Ficha />} />
           <Route path="/jugadores/:id/editar" element={<JugadorForm />} />

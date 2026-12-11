@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { todayInChile } from '../../shared/dates';
 import { api } from '../api';
 import FeeConfigPanel from '../components/FeeConfigPanel';
@@ -16,7 +16,8 @@ import { useAsync } from '../useAsync';
 export function FinanzasJugadores() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [onlyDebtors, setOnlyDebtors] = useState(false);
+  const [params] = useSearchParams();
+  const [onlyDebtors, setOnlyDebtors] = useState(() => params.get('deudores') === '1');
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q), 250);
     return () => clearTimeout(t);

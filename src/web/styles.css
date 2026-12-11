@@ -813,3 +813,25 @@ button.action { font-family: inherit; cursor: pointer; }
 .quick a i { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-style: normal; font-size: 1.4rem; background: var(--glass-strong);
   border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); color: var(--green-strong); font-weight: 700; }
 .solo-mira .quick { display: none; }
+/* Carruseles de la home: total y luego una tarjeta por serie */
+.carousel { display: grid; gap: 6px; }
+.carousel .track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: -12px -14px; padding: 12px 14px; scroll-padding: 0 14px; }
+.carousel .track::-webkit-scrollbar { display: none; }
+.carousel .track > .kpi { flex: 0 0 72%; scroll-snap-align: start; }
+@media (min-width: 760px) { .carousel .track > .kpi { flex-basis: calc((100% - 20px) / 3); } }
+.cdots { display: flex; justify-content: center; gap: 6px; }
+.cdots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(29, 15, 18, .2); transition: width .2s ease; }
+.cdots i.on { width: 18px; background: var(--green); }
+.hkpis.one { grid-template-columns: 1fr; }
+.kpi .series { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: .84rem; }
+.kpi .series li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
+.kpi .series li b { color: var(--green-strong); }
+.mini-tbl { width: 100%; border-collapse: collapse; font-size: .8rem; margin-top: 8px; }
+.mini-tbl td { padding: 5px 2px; border-top: 1px solid var(--line); white-space: nowrap; }
+.mini-tbl td:first-child { width: 22px; color: var(--muted); text-align: center; }
+.mini-tbl td:nth-child(3) { color: var(--muted); text-align: right; font-size: .74rem; }
+.mini-tbl td:last-child { text-align: right; width: 28px; }
+.mini-tbl .tteam { display: flex; align-items: center; min-width: 0; }
+.mini-tbl .tn { overflow: hidden; text-overflow: ellipsis; max-width: 9.5rem; }
+.mini-tbl tr.us td { background: rgba(138, 28, 44, .10); font-weight: 800; color: var(--green-strong); }
+.mini-tbl tr.us td:first-child { border-radius: 8px 0 0 8px; } .mini-tbl tr.us td:last-child { border-radius: 0 8px 8px 0; }

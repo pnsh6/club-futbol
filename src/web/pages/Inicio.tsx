@@ -48,21 +48,21 @@ function Kpi({ label, value, note, tone, to, bar }: { label: string; value: Reac
   );
 }
 
-/** Fila deslizable de tarjetas: la primera es el total y luego una por serie. */
-export function Carousel({ label, children }: { label: string; children: ReactNode[] }) {
+/** Una sola tarjeta cuyo contenido se desliza: primero el total y luego una vista por serie. */
+export function Carousel({ label, children, wide = false }: { label: string; children: ReactNode[]; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const onScroll = () => {
     const el = ref.current;
     if (!el || !el.firstElementChild) return;
-    const w = (el.firstElementChild as HTMLElement).offsetWidth + 10;
-    setAt(Math.min(children.length - 1, Math.round(el.scrollLeft / w)));
+    setAt(Math.min(children.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
   };
+  const go = (i: number) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' }); setAt(i); };
   return (
-    <div className="carousel" role="region" aria-label={label}>
+    <div className={`pill-carousel${wide ? ' wide' : ''}`} role="region" aria-label={label}>
       <div className="track" ref={ref} onScroll={onScroll}>{children}</div>
       {children.length > 1 && (
-        <div className="cdots" aria-hidden="true">{children.map((_, i) => <i key={i} className={i === at ? 'on' : undefined} />)}</div>
+        <div className="cdots">{children.map((_, i) => <button key={i} type="button" className={i === at ? 'on' : undefined} aria-label={`Ver ${i + 1} de ${children.length}`} onClick={() => go(i)} />)}</div>
       )}
     </div>
   );
@@ -206,7 +206,13 @@ export default function Inicio() {
       ...leagueLines.map((l) => <LeagueCard key={l.cat.id} l={l} />),
     ]
     : [<Kpi key="liga" label="Liga" value="–" note="Sin tabla de posiciones" to="/deportivo" />];
-  const grid = !admin ? [K.caja, K.deudores, K.porPagar] : !money ? [K.docs, K.jugados] : [K.caja];
+  const jugC = <Carousel key="jugc" label="Jugadores activos">{jugCards}</Carousel>;
+  const feeC = <Carousel key="feec" label="Cuotas del mes">{feeCards}</Carousel>;
+  const ligaC = <Carousel key="ligac" label="Liga" wide>{ligaCards}</Carousel>;
+  const wide = (el: ReactNode, key: string) => <div key={key} className="wide">{el}</div>;
+  const grid = !admin ? [feeC, K.deudores, K.caja, K.porPagar]
+    : !money ? [jugC, K.docs, wide(K.jugados, 'jw'), ligaC]
+    : [jugC, feeC, wide(K.caja, 'cw'), ligaC];
 
   const QUICK: Partial<Record<Role, [string, string, string][]>> = {
     admin: [['＋', 'Nuevo jugador', '/jugadores/nuevo'], ['$', 'Registrar pago', '/finanzas/jugadores'], ['⚽', 'Nuevo partido', '/deportivo/partidos/nuevo'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo']],
@@ -227,10 +233,7 @@ export default function Inicio() {
         <>
           {sport && next && <Hero m={next as MatchListItem} today={today} rivalCrest={rivalCrest} actions={acts} />}
           <h2 className="sec">El club hoy</h2>
-          {admin && <Carousel label="Jugadores activos">{jugCards}</Carousel>}
-          {money && <Carousel label="Cuotas del mes">{feeCards}</Carousel>}
-          {sport && <Carousel label="Liga">{ligaCards}</Carousel>}
-          <div className={`hkpis${grid.length === 1 ? ' one' : ''}`}>{grid}</div>
+          <div className="hkpis">{grid}</div>
           <h2 className="sec">Para revisar</h2>
           {tasks.length ? (
             <ul className="panel tasks">

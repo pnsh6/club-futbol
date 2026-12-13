@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { callUpdateSchema, matchCreateSchema, matchFieldsSchema, sheetSchema, supportSchema } from '../../shared/schemas';
+import { callUpdateSchema, matchCreateSchema, matchFieldsSchema, selfCallSchema, sheetSchema, supportSchema } from '../../shared/schemas';
 import { createMatch, getMatch, listMatches, loadMatchDetail, matchStats, playerSports } from '../db/matches';
 import { fileUrl } from '../db/players';
 import { ApiError, nowIso, parseBody, uuid } from '../http';
@@ -62,6 +62,32 @@ matches.delete('/matches/:id', async (c) => {
   ]);
   if (c.env.FILES) for (const r of results) await c.env.FILES.delete(r.file_key);
   return c.json({ ok: true });
+});
+
+/** Respuesta propia del jugador: su estado en la convocatoria y si todavía puede cambiarlo. */
+async function myCall(c: any) {
+  const me = c.var.user;
+  if (!me?.playerId) throw new ApiError(403, 'sin_permiso');
+  const m = await getMatch(c.env.DB, c.req.param('id'));
+  if (!m) throw new ApiError(404, 'no_encontrado');
+  const detail = await loadMatchDetail(c.env, c.var.today, m.id);
+  const row = detail?.rows.find((r) => r.playerId === me.playerId);
+  if (!detail || !row) throw new ApiError(404, 'no_convocado');
+  const blocked = row.suspended ? 'suspendido' : row.injured ? 'lesionado' : null;
+  return { m: detail.match, row, open: !detail.match.played && detail.match.date >= c.var.today && !blocked, blocked, me };
+}
+
+matches.get('/matches/:id/yo', async (c) => {
+  const { row, open, blocked } = await myCall(c);
+  return c.json({ status: row.status, open, blocked });
+});
+
+matches.put('/matches/:id/yo', async (c) => {
+  const b = await parseBody(c, selfCallSchema);
+  const { m, open, me } = await myCall(c);
+  if (!open) throw new ApiError(400, 'respuesta_cerrada');
+  await c.env.DB.prepare('UPDATE match_players SET status=? WHERE match_id=? AND player_id=?').bind(b.status, m.id, me.playerId).run();
+  return c.json({ ok: true, status: b.status });
 });
 
 matches.put('/matches/:id/players/:playerId', async (c) => {

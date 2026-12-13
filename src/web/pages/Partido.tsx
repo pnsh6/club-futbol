@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { countMarks, dtMessage, matchDayLabel, orderRows, timeLabel, type CallStatus } from '../../shared/matches';
+import { askMessage, countMarks, dtMessage, matchDayLabel, orderRows, timeLabel, type CallStatus } from '../../shared/matches';
 import type { MatchDetail, MatchRow, PlayerListItem } from '../../shared/types';
 import { api, errorText } from '../api';
 import { CLUB } from '../club';
@@ -140,6 +140,9 @@ function Convocatoria({ d, reload }: { d: MatchDetail; reload: () => void }) {
       <div className="bar">
         <Link className="btn" to={`/deportivo/partidos/${d.match.id}/mensaje`}>Ver mensaje</Link>
         <a className="btn" href={waText(message)} target="_blank" rel="noreferrer">WhatsApp</a>
+      </div>
+      <div className="bar">
+        <a data-w className="btn wide" href={waText(askMessage(d.match, CLUB.short, `${window.location.origin}/club`))} target="_blank" rel="noreferrer">Pedir confirmación al plantel</a>
       </div>
     </section>
   );

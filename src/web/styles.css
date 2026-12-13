@@ -879,3 +879,15 @@ button.action { font-family: inherit; cursor: pointer; }
 .quick button i { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-style: normal; font-size: 1.4rem; background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); color: var(--green-strong); font-weight: 700; }
 .pay-sheet, .fees-card { scroll-margin-top: 90px; }
 .fee-summary-card .fee-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+
+/* Jugador: ¿vas al partido? */
+.answer-box { display: grid; gap: 8px; }
+.answer-box .ask { margin: 2px 0 0; text-align: center; font-weight: 700; font-size: 1.05rem; }
+.vg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vg button { min-height: 52px; border-radius: 18px; font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+.vg .si { background: #fff; color: #0a5c37; border: 0; }
+.vg .no { background: rgba(255, 255, 255, .14); color: #fff; border: 1px solid rgba(255, 255, 255, .45); }
+.vg button:disabled { opacity: .6; }
+.answered { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .95); color: #0a5c37; font-weight: 700; margin: 0; }
+.answered.off { color: var(--warning); }
+.answered button { margin-left: auto; background: none; border: 0; color: var(--green-strong); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }

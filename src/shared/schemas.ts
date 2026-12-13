@@ -181,6 +181,9 @@ export const matchFieldsSchema = z.object({
   phrase: optShort,
 });
 export const matchCreateSchema = matchFieldsSchema.extend({ categoryId: z.string().min(1) });
+/** Lo que responde el propio jugador. */
+export const selfCallSchema = z.object({ status: z.enum(['va', 'no_va', 'trabajo']) });
+
 export const callUpdateSchema = z.object({
   status: z.enum(['va', 'no_va', 'por_confirmar', 'trabajo']).optional(),
   note: z.string().trim().max(80).nullish().transform((v) => (v === undefined ? undefined : v ? v : null)),

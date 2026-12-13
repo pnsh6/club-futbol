@@ -64,6 +64,9 @@ const RULES: Rule[] = [
   { m: 'W', re: new RegExp(`^/matches(/${ID}(/(players/${ID}|sheet|photos|support))?)?$`), roles: ADMIN_SEC },
   { m: 'W', re: new RegExp(`^/match-photos/${ID}$`), roles: ADMIN_SEC },
   { m: 'GET', re: /^\/league$/, roles: EVERYONE },
+  // El jugador responde si va a un partido de su categoría.
+  { m: 'GET', re: new RegExp(`^/matches/${ID}/yo$`), roles: ['jugador'] },
+  { m: 'W', re: new RegExp(`^/matches/${ID}/yo$`), roles: ['jugador'] },
   // Entrenador
   { m: 'GET', re: new RegExp(`^/(coach/squad|coach/players/${ID}|formations|matches/${ID}/plan)$`), roles: SPORT_READ },
   { m: 'W', re: new RegExp(`^/(matches/${ID}/plan|formations(/${ID})?)$`), roles: ['admin', 'dt'] },

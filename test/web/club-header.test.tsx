@@ -72,4 +72,16 @@ describe('header del club', () => {
     expect(within(more).getByRole('link', { name: /Entrenador/ })).toHaveAttribute('href', '/deportivo/entrenador');
     expect(within(more).getByRole('link', { name: /Usuarios y accesos/ })).toBeInTheDocument();
   });
+  it('la barra de abajo se achica al bajar y vuelve al subir', async () => {
+    render(<MemoryRouter initialEntries={['/plantel']}><ClubHeader /></MemoryRouter>);
+    const bar = screen.getByRole('navigation', { name: 'Menú principal' });
+    const scroll = async (y: number) => { Object.defineProperty(window, 'scrollY', { value: y, configurable: true }); fireEvent.scroll(window); await new Promise((r) => setTimeout(r, 30)); };
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 5000, configurable: true });
+    await scroll(100);
+    await scroll(300);
+    expect(bar).toHaveClass('mini');
+    await scroll(200);
+    expect(bar).not.toHaveClass('mini');
+    await scroll(0);
+  });
 });

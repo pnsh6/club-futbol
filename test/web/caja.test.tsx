@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import { CajaResumen, GastoDetalle, NuevoGasto, OpeningPanel } from '../../src/web/pages/Caja';
+import { CajaResumen, GastoDetalle, GastosPendientes, NuevoGasto, OpeningPanel } from '../../src/web/pages/Caja';
 import { mockApi, renderAt } from './mock-api';
 
 const summary = (over: any = {}) => ({
@@ -147,4 +147,18 @@ it('guarda el saldo inicial', async () => {
   await userEvent.type(d, '2026-11-01');
   await userEvent.click(screen.getByRole('button', { name: 'Guardar saldo' }));
   await waitFor(() => expect(sent).toEqual({ amount: 1000000, asOf: '2026-11-01' }));
+});
+
+it('gastos por pagar: lista exacta con Pagar en cada fila', async () => {
+  const paid: string[] = [];
+  const m = (seq: number, dueOn: string) => ({ expenseId: 'arb', description: 'Arbitrajes', categoryName: 'Liga', kind: 'mensual', seq, of: null, dueOn, amount: 40000, overdue: true });
+  mockApi({
+    'GET /api/caja/summary': summary({ upcoming: [m(3, '2026-03-30'), m(4, '2026-04-30'), { ...m(12, '2027-01-30'), overdue: false }] }),
+    'POST /api/caja/expenses/:id/payments/:seq': (u: URL) => { paid.push(u.pathname); return { id: 'arb', items: [] }; },
+  });
+  renderAt('/finanzas/caja/pendientes', '/finanzas/caja/pendientes', <GastosPendientes />);
+  expect(await screen.findByRole('heading', { name: '2 gastos atrasados' })).toBeInTheDocument();
+  expect(screen.getByText('Suman $80.000')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Pagar Arbitrajes · marzo' }));
+  await waitFor(() => expect(paid).toEqual(['/api/caja/expenses/arb/payments/3']));
 });

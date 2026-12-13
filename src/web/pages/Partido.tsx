@@ -10,10 +10,10 @@ import { RESULT_CLASS, RESULT_LABEL, scoreOf } from './Partidos';
 import { useToast } from '../toast';
 
 const BUTTONS: { status: CallStatus; label: string }[] = [
-  { status: 'va', label: '✅ Va' },
-  { status: 'no_va', label: '❌ No' },
-  { status: 'por_confirmar', label: '🔜 ?' },
-  { status: 'trabajo', label: '⚒️ Trab.' },
+  { status: 'va', label: 'Va' },
+  { status: 'no_va', label: 'No va' },
+  { status: 'por_confirmar', label: 'Por confirmar' },
+  { status: 'trabajo', label: 'Trabaja' },
 ];
 
 const waText = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -88,7 +88,7 @@ function CallList({ rows, matchId, onChange, removable }: { rows: MatchRow[]; ma
           ) : (
             <div className="st" role="group" aria-label={`Estado de ${r.name}`}>
               {BUTTONS.map((b) => (
-                <button key={b.status} type="button" aria-pressed={r.status === b.status} onClick={() => onChange(r.playerId, b.status)} data-match={matchId}>{b.label}</button>
+                <button key={b.status} type="button" aria-pressed={r.status === b.status} onClick={() => onChange(r.playerId, b.status)} data-match={matchId}><i className={`dot ${b.status}`} aria-hidden="true" />{b.label}</button>
               ))}
             </div>
           )}
@@ -116,10 +116,10 @@ function Convocatoria({ d, reload }: { d: MatchDetail; reload: () => void }) {
     <section className="partido">
       <MatchHead d={d}>
         <div className="counts">
-          <div><b>{c.va}</b><span>✅ Van</span></div>
-          <div><b>{c.no_va}</b><span>❌ No van</span></div>
-          <div><b>{c.por_confirmar}</b><span>🔜 Faltan</span></div>
-          <div><b>{c.fuera}</b><span>♿🟥 Fuera</span></div>
+          <div><b>{c.va}</b><span><i className="dot va" aria-hidden="true" />Van</span></div>
+          <div><b>{c.no_va}</b><span><i className="dot no_va" aria-hidden="true" />No van</span></div>
+          <div><b>{c.por_confirmar}</b><span><i className="dot por_confirmar" aria-hidden="true" />Faltan</span></div>
+          <div><b>{c.fuera}</b><span><i className="dot fuera" aria-hidden="true" />Fuera</span></div>
         </div>
         <Link data-w className="link" to={`/deportivo/partidos/${d.match.id}/editar`}>Editar datos del partido</Link>
       </MatchHead>

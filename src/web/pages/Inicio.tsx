@@ -10,6 +10,17 @@ import { clp, dayDate } from '../labels';
 import { useAsync } from '../useAsync';
 import { Hero } from './Partidos';
 import { QuienPago } from '../components/QuienPago';
+import { BallIcon, BankIcon, BellIcon, CashIcon, ChatIcon, ClockIcon, DocIcon, EyeIcon, KeyIcon, PlusIcon, ReceiptIcon } from '../components/Icons';
+import { useToast } from '../toast';
+
+/** Avisos pospuestos: clave → fecha (yyyy-mm-dd) desde la que vuelven a aparecer. */
+const SNOOZE = 'club.snooze';
+const snoozed = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(SNOOZE) ?? '{}'); } catch { return {}; } };
+const setSnooze = (key: string, until: string | null) => {
+  const all = snoozed();
+  if (until) all[key] = until; else delete all[key];
+  localStorage.setItem(SNOOZE, JSON.stringify(all));
+};
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -35,7 +46,7 @@ export function homeParts(role: Role) {
   };
 }
 
-type Task = { key: string; icon: string; title: string; text: string; to: string; action: string };
+type Task = { key: string; icon: ReactNode; title: string; text: string; to: string; action: string };
 
 function Kpi({ label, value, note, tone, to, bar }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'ok' | 'bad' | 'warn'; to: string; bar?: number }) {
   return (
@@ -85,6 +96,8 @@ export default function Inicio() {
   const today = todayInChile();
   const parts = homeParts(me.role);
   const [paying, setPaying] = useState(false);
+  const [, setTick] = useState(0);
+  const toast = useToast();
   const { sport, money, admin, users, acts } = parts;
 
   const d = useAsync(async () => {
@@ -142,20 +155,22 @@ export default function Inicio() {
   const next = x?.next ?? null;
   const tasks: Task[] = [];
   if (sport && next && next.counts.por_confirmar > 0)
-    tasks.push({ key: 'conf', icon: '📲', title: 'Confirmaciones del partido', text: `${plural(next.counts.por_confirmar, 'jugador sin responder', 'jugadores sin responder')} · ${next.rival} ${ddmm(next.date)}`, to: `/deportivo/partidos/${next.id}`, action: 'Revisar' });
+    tasks.push({ key: 'conf', icon: <ChatIcon />, title: 'Confirmaciones del partido', text: `${plural(next.counts.por_confirmar, 'jugador sin responder', 'jugadores sin responder')} · ${next.rival} ${ddmm(next.date)}`, to: `/deportivo/partidos/${next.id}`, action: 'Revisar' });
   if (admin && docs.length)
-    tasks.push({ key: 'docs', icon: '📄', title: 'Documentos vencidos o por vencer', text: `${docs[0].shortName}${docs.length > 1 ? ` y ${plural(docs.length - 1, 'más', 'más')}` : ''}`, to: '/plantel?docs=alerta', action: 'Revisar' });
+    tasks.push({ key: 'docs', icon: <DocIcon />, title: 'Documentos vencidos o por vencer', text: `${docs[0].shortName}${docs.length > 1 ? ` y ${plural(docs.length - 1, 'más', 'más')}` : ''}`, to: '/plantel?docs=alerta', action: 'Revisar' });
   if (sport && noSheet.length)
-    tasks.push({ key: 'planilla', icon: '🧾', title: noSheet.length === 1 ? 'Planilla sin subir' : `${noSheet.length} planillas sin subir`, text: `vs ${noSheet[0].rival} · ${ddmm(noSheet[0].date)}`, to: `/deportivo/partidos/${noSheet[0].id}${me.role === 'directorio' ? '' : '/planilla'}`, action: 'Subir' });
+    tasks.push({ key: 'planilla', icon: <ReceiptIcon />, title: noSheet.length === 1 ? 'Planilla sin subir' : `${noSheet.length} planillas sin subir`, text: `vs ${noSheet[0].rival} · ${ddmm(noSheet[0].date)}`, to: `/deportivo/partidos/${noSheet[0].id}${me.role === 'directorio' ? '' : '/planilla'}`, action: 'Subir' });
   if (money && debtors.length)
-    tasks.push({ key: 'cuotas', icon: '💰', title: 'Cuotas atrasadas', text: `${plural(debtors.length, 'jugador debe', 'jugadores deben')} · ${clp(debt)}`, to: '/finanzas/jugadores?deudores=1', action: 'Recordar' });
+    tasks.push({ key: 'cuotas', icon: <CashIcon />, title: 'Cuotas atrasadas', text: `${plural(debtors.length, 'jugador debe', 'jugadores deben')} · ${clp(debt)}`, to: '/finanzas/jugadores?deudores=1', action: 'Recordar' });
   if (money && dueSoon.length) {
     const u = dueSoon[0];
-    tasks.push({ key: 'gasto', icon: '🏦', title: u.overdue ? (dueSoon.length > 1 ? 'Gastos atrasados' : 'Gasto atrasado') : 'Gasto por pagar', text: `${u.description}${u.of ? ` · cuota ${u.seq} de ${u.of}` : ''} · ${clp(u.amount)} · ${u.overdue ? 'venció' : 'vence'} ${ddmm(u.dueOn)}${dueSoon.length > 1 ? ` · y ${dueSoon.length - 1} más` : ''}`, to: `/finanzas/caja/gastos/${u.expenseId}`, action: 'Pagar' });
+    const many = dueSoon.length > 1;
+    const sum = dueSoon.reduce((a, g) => a + g.amount, 0);
+    tasks.push({ key: 'gasto', icon: <BankIcon />, title: many ? `${dueSoon.length} ${dueSoon.every((g) => g.overdue) ? 'gastos atrasados' : 'gastos por pagar'}` : u.overdue ? 'Gasto atrasado' : 'Gasto por pagar', text: many ? `Suman ${clp(sum)} · el más antiguo venció ${ddmm(u.dueOn)}` : `${u.description}${u.of ? ` · cuota ${u.seq} de ${u.of}` : ''} · ${clp(u.amount)} · ${u.overdue ? 'venció' : 'vence'} ${ddmm(u.dueOn)}`, to: many ? '/finanzas/caja/pendientes' : `/finanzas/caja/gastos/${u.expenseId}`, action: many ? 'Ver y pagar' : 'Pagar' });
   }
   const access = x?.userList?.players;
   if (users && access && access.total > access.withAccess)
-    tasks.push({ key: 'acceso', icon: '🔑', title: 'Sin acceso a la app', text: `${plural(access.total - access.withAccess, 'jugador aún no recibe', 'jugadores aún no reciben')} su código`, to: '/usuarios/jugadores', action: 'Enviar' });
+    tasks.push({ key: 'acceso', icon: <KeyIcon />, title: 'Sin acceso a la app', text: `${plural(access.total - access.withAccess, 'jugador aún no recibe', 'jugadores aún no reciben')} su código`, to: '/usuarios/jugadores', action: 'Enviar' });
 
   const K = {
     jug: <Kpi key="jug" label="Jugadores activos · Total" value={current.length} note={injured ? plural(injured, 'lesionado', 'lesionados') : 'Nadie lesionado'} tone={injured ? 'warn' : 'ok'} to="/plantel" />,
@@ -209,10 +224,19 @@ export default function Inicio() {
     : !money ? [jugC, K.docs, K.jugados, ligaC]
     : [jugC, feeC, cajaC, ligaC];
 
-  const QUICK: Partial<Record<Role, [string, string, string][]>> = {
-    admin: [['＋', 'Nuevo jugador', '/jugadores/nuevo'], ['$', 'Registrar pago', '#pagar'], ['⚽', 'Nuevo partido', '/deportivo/partidos/nuevo'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo']],
-    secretario: [['＋', 'Nuevo jugador', '/jugadores/nuevo'], ['⚽', 'Nuevo partido', '/deportivo/partidos/nuevo'], ['💬', 'Mensaje al DT', next ? `/deportivo/partidos/${next.id}/mensaje` : '/deportivo'], ['📋', 'Nómina', '/nomina']],
-    contador: [['$', 'Registrar pago', '#pagar'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo'], ['↘', 'Nuevo ingreso', '/finanzas/caja/ingresos/nuevo'], ['🔔', 'Recordar cuotas', '/finanzas/jugadores?deudores=1']],
+  const later = snoozed();
+  const shown = tasks.filter((t) => !(later[t.key] && later[t.key] > today));
+  const hidden = tasks.length - shown.length;
+  const snooze = (t: Task) => {
+    const until = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10);
+    setSnooze(t.key, until);
+    setTick((n) => n + 1);
+    toast(`Te lo recuerdo el ${ddmm(until)}`, { undo: () => { setSnooze(t.key, null); setTick((n) => n + 1); } });
+  };
+  const QUICK: Partial<Record<Role, [ReactNode, string, string][]>> = {
+    admin: [[<PlusIcon />, 'Nuevo jugador', '/jugadores/nuevo'], [<CashIcon />, 'Registrar pago', '#pagar'], [<BallIcon />, 'Nuevo partido', '/deportivo/partidos/nuevo'], [<ReceiptIcon />, 'Nuevo gasto', '/finanzas/caja/gastos/nuevo']],
+    secretario: [[<PlusIcon />, 'Nuevo jugador', '/jugadores/nuevo'], [<BallIcon />, 'Nuevo partido', '/deportivo/partidos/nuevo'], [<ChatIcon />, 'Mensaje al DT', next ? `/deportivo/partidos/${next.id}/mensaje` : '/deportivo'], [<DocIcon />, 'Nómina', '/nomina']],
+    contador: [[<CashIcon />, 'Registrar pago', '#pagar'], [<ReceiptIcon />, 'Nuevo gasto', '/finanzas/caja/gastos/nuevo'], [<BankIcon />, 'Nuevo ingreso', '/finanzas/caja/ingresos/nuevo'], [<BellIcon />, 'Recordar cuotas', '/finanzas/jugadores?deudores=1']],
   };
   const quick = acts ? QUICK[me.role] : undefined;
 
@@ -221,7 +245,7 @@ export default function Inicio() {
       <div className="hello">
         <h1>Hola, {me.name.split(' ')[0]}</h1>
         <p>{longDate(today)}</p>
-        {me.role === 'directorio' && <span className="badge-ro">👁 Solo lectura</span>}
+        {me.role === 'directorio' && <span className="badge-ro"><EyeIcon /> Solo lectura</span>}
       </div>
       {d.loading && !x && <p className="muted">Cargando…</p>}
       {x && (
@@ -230,21 +254,23 @@ export default function Inicio() {
           <h2 className="sec">El club hoy</h2>
           <div className="hkpis">{grid}</div>
           <h2 className="sec">Para revisar</h2>
-          {tasks.length ? (
+          {shown.length ? (
             <ul className="panel tasks">
-              {tasks.map((t) => (
+              {shown.map((t) => (
                 <li key={t.key}>
                   <Link to={t.to} className="task">
                     <span className="ic" aria-hidden="true">{t.icon}</span>
                     <span className="tx"><b>{t.title}</b><span>{t.text}</span></span>
                     <span className="go">{acts ? t.action : 'Ver'}</span>
                   </Link>
+                  <button type="button" className="later" aria-label={`Recordar «${t.title}» en 7 días`} title="Recordar en 7 días" onClick={() => snooze(t)}><ClockIcon /></button>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="panel"><p className="muted">Todo al día. No hay nada pendiente. 🎉</p></div>
+            <div className="panel"><p className="muted">Todo al día. No hay nada pendiente.</p></div>
           )}
+          {hidden > 0 && <p className="muted small later-note">{hidden === 1 ? '1 aviso pospuesto' : `${hidden} avisos pospuestos`} · <button type="button" className="link" onClick={() => { localStorage.removeItem(SNOOZE); setTick((n) => n + 1); }}>Mostrar</button></p>}
           {quick && (
             <>
               <h2 className="sec">Accesos rápidos</h2>

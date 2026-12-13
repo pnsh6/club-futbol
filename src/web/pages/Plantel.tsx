@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { api, type ListFilters } from '../api';
 import { AddPlayerIcon, FilterIcon, ImportIcon, RosterIcon } from '../components/Icons';
 import { FEE_LABEL, STATUS_LABEL } from '../labels';
@@ -10,6 +10,7 @@ export default function Plantel() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [params] = useSearchParams();
+  const path = useLocation().pathname;
   const [filters, setFilters] = useState<ListFilters>(() => (params.get('docs') === 'alerta' ? { docs: 'alerta' } : {}));
   const [showFilters, setShowFilters] = useState(() => params.get('docs') === 'alerta');
   useEffect(() => {
@@ -90,7 +91,7 @@ export default function Plantel() {
           const extra = p.categories.length - (principal ? 1 : 0);
           return (
             <li key={p.id}>
-              <Link to={`/jugadores/${p.id}`} className="card">
+              <Link to={`/jugadores/${p.id}`} className={`card${path.startsWith(`/jugadores/${p.id}`) ? ' current' : ''}`}>
                 {p.photoUrl ? <img className="avatar" src={p.photoUrl} alt="" /> : <span className="avatar placeholder" aria-hidden="true">{p.fullName[0]}</span>}
                 <span className="card-body">
                   <strong title={p.fullName}>{p.shortName}</strong>

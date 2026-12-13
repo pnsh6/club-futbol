@@ -22,7 +22,11 @@ it('lista jugadores con su condición de cuotas y filtra deudores', async () => 
   expect(within(list).getByRole('link', { name: /Beto Soto/ })).toHaveAttribute('href', '/finanzas/jugadores/b');
   expect(within(list).getByText('Debe $30.000')).toBeInTheDocument();
   expect(within(list).getByText('Al día')).toBeInTheDocument();
-  await userEvent.click(screen.getByLabelText('Con deuda'));
+  // más deuda primero, luego A–Z
+  expect(within(list).getAllByRole('link')[0]).toHaveTextContent('Beto Soto');
+  await userEvent.click(screen.getByRole('radio', { name: 'A–Z' }));
+  expect(within(screen.getByRole('list', { name: 'Jugadores' })).getAllByRole('link')[0]).toHaveTextContent('Ana Rojas');
+  await userEvent.click(screen.getByRole('radio', { name: 'Con deuda' }));
   await waitFor(() => expect(calls.at(-1)).toContain('fee=atrasado'));
   await waitFor(() => expect(within(screen.getByRole('list', { name: 'Jugadores' })).getAllByRole('link')).toHaveLength(1));
 });

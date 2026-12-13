@@ -24,6 +24,7 @@ export function sectionFor(path: string): string {
   if (path === '/finanzas/jugadores') return 'Pagos por jugador';
   if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return 'Pagos del jugador';
   if (path === '/finanzas/caja') return 'Caja del club';
+  if (path === '/finanzas/caja/pendientes') return 'Gastos por pagar';
   if (path === '/finanzas/caja/gastos/nuevo') return 'Nuevo gasto';
   if (path === '/finanzas/caja/ingresos/nuevo') return 'Nuevo ingreso';
   if (/^\/finanzas\/caja\/gastos\/[^/]+$/.test(path)) return 'Gasto';
@@ -66,7 +67,8 @@ const SUBMENU: Record<Area, { to: string; label: string; end?: boolean; adminOnl
 export function ClubHeader() {
   const path = useLocation().pathname;
   const me = useMe();
-  const section = sectionFor(path);
+  const coachRole = me.role === 'dt' || me.role === 'pf';
+  const section = coachRole && path === '/deportivo/entrenador' ? 'Mi plantel' : sectionFor(path);
   const area = areaFor(path);
   const areas = areasFor(me.role);
   useEffect(() => {
@@ -82,7 +84,7 @@ export function ClubHeader() {
       <img className="club-logo" src={CLUB.logo} alt={`Escudo de ${CLUB.name}`} />
       <span className="club-text">
         <span className="club-name">{CLUB.name}</span>
-        {section && <h2 className="club-section">{section}</h2>}
+        {section && <h2 className="club-section">{section}{me.role === 'directorio' && <span className="ro-tag"> · Solo lectura</span>}</h2>}
       </span>
     </Link>
   );
@@ -90,16 +92,12 @@ export function ClubHeader() {
     return (
       <header className="topbar club-header">
         {brand}
-        <nav className="club-nav" aria-label="Secciones">
-          {me.role === 'jugador' ? (
-            <>
-              <NavLink to="/club">Club</NavLink>
-              <NavLink to="/mi-perfil">Mi perfil</NavLink>
-            </>
-          ) : (
-            <NavLink to="/deportivo/entrenador" end={false}>{me.name.split(' ')[0]}</NavLink>
-          )}
-        </nav>
+        {me.role === 'jugador' && (
+          <nav className="club-nav" aria-label="Secciones">
+            <NavLink to="/club">Club</NavLink>
+            <NavLink to="/mi-perfil">Mi perfil</NavLink>
+          </nav>
+        )}
         <MeButton />
       </header>
     );
@@ -130,6 +128,7 @@ export function backFor(path: string): { to: string; label: string } | null {
   let m: RegExpExecArray | null;
   if ((m = /^\/jugadores\/([^/]+)\/editar$/.exec(path))) return { to: `/jugadores/${m[1]}`, label: 'Ficha' };
   if (/^\/jugadores\/[^/]+$/.test(path) || /^\/(importar|nomina)$/.test(path)) return { to: '/plantel', label: 'Plantel' };
+  if (path === '/finanzas/caja/pendientes') return { to: '/', label: 'Inicio' };
   if (/^\/usuarios\/.+/.test(path)) return { to: '/usuarios', label: 'Usuarios' };
   if (path === '/usuarios') return { to: '/', label: 'Inicio' };
   if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return { to: '/finanzas/jugadores', label: 'Jugadores' };

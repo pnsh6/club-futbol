@@ -151,11 +151,37 @@ function SearchButton() {
 
 type Item = { to: string; label: string; icon: ReactNode; on: boolean };
 
+/** true mientras se baja por la página (la barra se achica); vuelve a false al subir o al llegar arriba. */
+export function useScrollMini(): boolean {
+  const [mini, setMini] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const dy = y - last;
+        const bottom = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+        if (y < 60) setMini(false);
+        else if (dy > 8 && !bottom) setMini(true);
+        else if (dy < -8) setMini(false);
+        if (Math.abs(dy) > 8 || y < 60) last = y;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, []);
+  return mini;
+}
+
 /** Barra de abajo en el celular (en el computador queda el menú de arriba). Cada perfil ve solo lo suyo. */
 function BottomNav({ area }: { area: Area | null }) {
   const me = useMe();
   const path = useLocation().pathname;
   const [more, setMore] = useState(false);
+  const mini = useScrollMini();
   const areas = areasFor(me.role);
   const items: Item[] = [{ to: '/', label: 'Inicio', icon: <HomeIcon />, on: path === '/' }];
   if (me.role === 'contador') {
@@ -177,11 +203,14 @@ function BottomNav({ area }: { area: Area | null }) {
     { to: '/usuarios', label: 'Usuarios y accesos', icon: <KeyIcon /> },
   ].filter((x) => me.role !== 'contador' && pageAllowed(me.role, x.to));
   const moreOn = extra.some((x) => path.startsWith(x.to));
+  const count = items.length + (extra.length > 0 ? 1 : 0);
+  const at = more || moreOn ? items.length : items.findIndex((i) => i.on);
   return (
     <>
-      <nav className="bnav" aria-label="Menú principal">
+      <nav className={`bnav${mini ? ' mini' : ''}`} aria-label="Menú principal" style={{ '--n': count } as React.CSSProperties}>
+        {at >= 0 && <span className="bnav-pill" aria-hidden="true" style={{ '--i': at } as React.CSSProperties} />}
         {items.map((i) => (
-          <Link key={i.to} to={i.to} className={i.on ? 'on' : undefined} aria-current={i.on ? 'page' : undefined}>{i.icon}<span>{i.label}</span></Link>
+          <Link key={i.to} to={i.to} className={i.on ? 'on' : undefined} aria-current={i.on ? 'page' : undefined} onClick={() => { if (i.on) window.scrollTo?.({ top: 0, behavior: 'smooth' }); }}>{i.icon}<span>{i.label}</span></Link>
         ))}
         {extra.length > 0 && (
           <button type="button" className={more || moreOn ? 'on' : undefined} onClick={() => setMore(true)}><MoreIcon /><span>Más</span></button>

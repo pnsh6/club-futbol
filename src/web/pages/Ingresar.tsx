@@ -3,6 +3,7 @@ import type { Me } from '../../shared/access';
 import { formatRut } from '../../shared/rut';
 import { api, ApiFailure, errorText } from '../api';
 import { CLUB } from '../club';
+import { Ocupado } from '../components/Cargando';
 
 /** Casillas de dígitos (clave de 4 o código de 6) sobre un solo input numérico. */
 function DigitBoxes({ value, onChange, length, max = length, label, autoFocus }: { value: string; onChange: (v: string) => void; length: number; max?: number; label: string; autoFocus?: boolean }) {
@@ -60,7 +61,7 @@ export default function Ingresar({ onDone }: { onDone: (needsPin: boolean, me: M
         <DigitBoxes label={firstTime ? 'Código de 6 números' : 'Clave'} value={secret} onChange={setSecret} length={firstTime ? 6 : 4} max={6} />
         <label className="check-row"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Recordarme en este teléfono</label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn wide" disabled={busy || !rut || (secret.length !== 4 && secret.length !== 6)}>Entrar</button>
+        <button className="btn wide" disabled={busy || !rut || (secret.length !== 4 && secret.length !== 6)}><Ocupado si={busy} texto="Entrando…">Entrar</Ocupado></button>
       </form>
       <p className="login-help muted">¿Primera vez? Entra con el código que te llegó por WhatsApp.<br />¿Olvidaste tu clave? Pide un código nuevo al secretario o a Fran.</p>
     </main>
@@ -99,7 +100,7 @@ export function CrearClave({ me, onDone }: { me: Me; onDone: (me: Me) => void })
         <DigitBoxes label="Repítela" value={again} onChange={setAgain} length={4} />
         {me.role !== 'jugador' && <p className="small muted">No sirven claves fáciles como 1234, 0000 o 1111.</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn wide" disabled={busy || pin.length !== 4 || again.length !== 4}>Guardar y entrar</button>
+        <button className="btn wide" disabled={busy || pin.length !== 4 || again.length !== 4}><Ocupado si={busy} texto="Guardando…">Guardar y entrar</Ocupado></button>
       </form>
     </main>
   );

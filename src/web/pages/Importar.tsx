@@ -5,6 +5,7 @@ import type { ImportResult, ImportRow } from '../../shared/types';
 import { api, errorText } from '../api';
 import { downloadTemplate, readImportFile } from '../lib/xlsx';
 import { useAsync } from '../useAsync';
+import { Cargando, Ocupado } from '../components/Cargando';
 
 const FIELD_LABEL: Record<string, string> = {
   rut: 'RUT', firstNames: 'Nombres', lastNames: 'Apellidos', birthDate: 'Fecha de nacimiento', joinedOn: 'Fecha de ingreso',
@@ -56,6 +57,7 @@ export default function Importar() {
         <p>Descarga la plantilla, completa una fila por jugador y súbela. Antes de guardar se revisa todo; si una fila tiene errores, no se importa nada.</p>
         <div className="actions"><button type="button" className="btn" onClick={() => downloadTemplate()}>Descargar plantilla</button></div>
         <FileInput label="Archivo Excel" accept=".xlsx" onChange={onFile} disabled={busy} />
+        {busy && !check && <Cargando chico texto="Revisando el archivo…" />}
         {message && <p className="error">{message}</p>}
       </div>
       {check && (
@@ -73,7 +75,7 @@ export default function Importar() {
             <tbody>{rows.map((r, i) => <tr key={i}><td>{r.sourceRow ?? i + 2}</td><td>{r.rut}</td><td>{r.firstNames} {r.lastNames}</td><td>{r.birthDate}</td><td>{r.joinedOn}</td></tr>)}</tbody>
           </table>
           <div className="actions">
-            <button type="button" className="btn primary" disabled={busy || check.errors.length > 0 || rows.length === 0} onClick={doImport}>Importar {rows.length} jugadores</button>
+            <button type="button" className="btn primary" disabled={busy || check.errors.length > 0 || rows.length === 0} onClick={doImport}><Ocupado si={busy} texto="Importando…">Importar {rows.length} jugadores</Ocupado></button>
           </div>
         </div>
       )}

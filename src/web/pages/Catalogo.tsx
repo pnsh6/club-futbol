@@ -4,6 +4,7 @@ import { ApiFailure, api, errorText } from '../api';
 import { KIND_LABEL } from '../labels';
 import { describeRule, seasonYear } from '../../shared/eligibility';
 import { useAsync } from '../useAsync';
+import { Cargando } from '../components/Cargando';
 
 function CategoryRow({ c, season, onSaved }: { c: Category; season: number | null; onSaved: () => void }) {
   const num = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
@@ -73,7 +74,7 @@ export default function Catalogo() {
   const [newCat, setNewCat] = useState({ name: '', kind: 'serie' as CategoryKind });
   const [newSeason, setNewSeason] = useState('');
   const [error, setError] = useState('');
-  if (!data.data) return <p className="muted">Cargando…</p>;
+  if (!data.data) return <Cargando />;
   const [categories, seasons, positions] = data.data;
   const current = seasons.items.find((s) => s.isCurrent);
   const season = seasonYear(current?.name);

@@ -7,6 +7,7 @@ import { clp, STATUS_LABEL } from '../labels';
 import { useAsync } from '../useAsync';
 import { SearchIcon } from './Icons';
 import { Sheet } from './Sheet';
+import { Cargando } from './Cargando';
 
 /** Buscador de jugadores desde cualquier pantalla: lleva a la ficha o a los pagos, según lo que el perfil puede ver. */
 export function Buscador({ onClose }: { onClose: () => void }) {
@@ -26,7 +27,7 @@ export function Buscador({ onClose }: { onClose: () => void }) {
         <input type="search" aria-label="Buscar jugador" placeholder="Nombre o RUT" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
       </label>
       <div className="pick-list">
-        {!list.data && !list.error && <p className="muted">Cargando…</p>}
+        {!list.data && !list.error && <Cargando chico />}
         {list.error && <p className="error" role="alert">No se pudo cargar el plantel.</p>}
         {list.data && needle && items.length === 0 && <p className="muted">Nadie con «{q}».</p>}
         {list.data && !needle && <p className="muted small">Escribe parte del nombre o del RUT.</p>}

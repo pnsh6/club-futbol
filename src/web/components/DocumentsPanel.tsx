@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { DocumentView } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
 import { DOC_LABEL, EXPIRY_LABEL, formatDate } from '../labels';
+import { Ocupado } from './Cargando';
 
 export function DocumentsPanel({ playerId, documents, onChange }: { playerId: string; documents: DocumentView[]; onChange: () => void }) {
   const [docType, setDocType] = useState('certificado_medico');
@@ -57,7 +58,7 @@ export function DocumentsPanel({ playerId, documents, onChange }: { playerId: st
         </label>
         <label>Vence (opcional)<input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} /></label>
         <FileInput label="Archivo" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <button className="btn" disabled={!file || busy}>Subir documento</button>
+        <button className="btn" disabled={!file || busy}><Ocupado si={busy} texto="Subiendo…">Subir documento</Ocupado></button>
       </form>
       {error && <p className="error">{error}</p>}
     </section>

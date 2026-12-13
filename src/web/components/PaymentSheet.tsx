@@ -5,6 +5,7 @@ import { ApiFailure, api, failureText } from '../api';
 import { METHOD_LABEL, clp } from '../labels';
 import MoneyInput from './MoneyInput';
 import { useToast } from '../toast';
+import { Ocupado } from './Cargando';
 
 const openOf = (s: PlayerSeasonFees) => openMonths([s]);
 const overdueOf = (s: PlayerSeasonFees) => (s.months ?? []).filter((m) => m.state === 'vencido').map((m) => m.month);
@@ -143,7 +144,7 @@ export default function PaymentSheet({ playerId, seasons, today, onDone, onCance
       <label>Nota<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" /></label>
       <div className="actions">
         <button type="button" className="btn" onClick={onCancel}>Cancelar</button>
-        <button className="btn primary" disabled={!canSave}>Guardar pago</button>
+        <button className="btn primary" disabled={!canSave}><Ocupado si={busy} texto="Guardando…">Guardar pago</Ocupado></button>
       </div>
     </form>
   );

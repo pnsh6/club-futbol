@@ -13,6 +13,7 @@ import { dayDate } from '../labels';
 import { BallIcon } from '../components/Icons';
 import { Crest, countdown } from './Partidos';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
+import { Cargando } from '../components/Cargando';
 
 const ddmm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
 
@@ -109,7 +110,7 @@ export function Liga({ categoryId }: { categoryId: string }) {
   const t = st.data?.team;
   const n = row ? { pj: row.pj, g: row.pg, e: row.pe, p: row.pp, gf: row.gf, gc: row.gc, pts: row.pts }
     : t && t.played ? { pj: t.played, g: t.won, e: t.drawn, p: t.lost, gf: t.goalsFor, gc: t.goalsAgainst, pts: t.won * 3 + t.drawn } : null;
-  if (!n) return null;
+  if (!n) return lg.loading || st.loading ? <Cargando chico texto="Cargando liga…" /> : null;
   const avg = (x: number) => (n.pj ? x / n.pj : 0).toLocaleString('es-CL', { maximumFractionDigits: 1 });
   const rend = n.pj ? Math.round((n.pts / (n.pj * 3)) * 100) : 0;
   return (
@@ -155,7 +156,7 @@ function condition(p: SquadPlayer) {
 function Plantel({ categoryId }: { categoryId: string }) {
   const sq = useAsync(() => api.coach.squad(categoryId), [categoryId]);
   if (sq.error) return <p className="error" role="alert">No se pudo cargar el plantel.</p>;
-  if (!sq.data) return null;
+  if (!sq.data) return <Cargando texto="Cargando plantel…" />;
   const groups = GROUP_ORDER.map((g) => ({ g, list: sq.data!.players.filter((p) => positionGroup(p.position, p.positionName) === g) })).filter((x) => x.list.length);
   const n = sq.data.players.length;
   const out = sq.data.players.filter((p) => p.injured || p.suspended).length;
@@ -223,6 +224,7 @@ export default function Entrenador() {
     <section className="partidos coach">
       <CategoryTabs cats={active} value={categoryId} onChange={setChosen} />
       {list.error && <p className="error" role="alert">No se pudieron cargar los partidos.</p>}
+      {!list.data && !list.error && <Cargando chico texto="Cargando partidos…" />}
       {list.data && (coach ? <Carousel items={list.data.items} today={todayInChile()} crests={crests} /> : <NextLine items={list.data.items} />)}
       {categoryId && coach && <Liga categoryId={categoryId} />}
       {categoryId && <Plantel categoryId={categoryId} />}

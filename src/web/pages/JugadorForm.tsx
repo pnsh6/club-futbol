@@ -14,6 +14,7 @@ import { GuardiansEditor, type GuardianDraft } from '../components/GuardiansEdit
 import { PitchSelector } from '../components/PitchSelector';
 import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
 import { useToast } from '../toast';
+import { Cargando, Ocupado } from '../components/Cargando';
 
 type Form = Record<string, string> & { hasInsurance: string; consentHealth: string; consentImage: string };
 
@@ -174,7 +175,7 @@ export default function JugadorForm() {
     }
   }
 
-  if (!catalog) return <p className="muted">Cargando…</p>;
+  if (!catalog) return <Cargando />;
   const current = catalog.seasons.find((s) => s.isCurrent);
 
   return (
@@ -281,7 +282,7 @@ export default function JugadorForm() {
       {errors.general && <p className="error" role="alert">{errors.general}</p>}
       <div className="sticky-actions">
         <button type="button" className="btn" onClick={() => navigate(-1)}>Cancelar</button>
-        <button className="btn primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+        <button className="btn primary" disabled={saving}><Ocupado si={saving} texto="Guardando…">Guardar</Ocupado></button>
       </div>
     </form>
   );

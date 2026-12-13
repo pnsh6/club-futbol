@@ -6,6 +6,7 @@ import { useLogout, useMe } from '../auth';
 import { useToast } from '../toast';
 import { LockIcon, LogoutIcon, UsersIcon } from './Icons';
 import { Sheet } from './Sheet';
+import { Ocupado } from './Cargando';
 
 const only4 = (v: string) => v.replace(/\D/g, '').slice(0, 4);
 
@@ -40,7 +41,7 @@ function ChangePin({ onDone }: { onDone: () => void }) {
       {field('Clave nueva (4 números)', pin, setPin)}
       {field('Repite la clave nueva', rep, setRep)}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn wide" disabled={busy || cur.length < 4 || pin.length < 4 || rep.length < 4}>Cambiar clave</button>
+      <button className="btn wide" disabled={busy || cur.length < 4 || pin.length < 4 || rep.length < 4}><Ocupado si={busy} texto="Cambiando…">Cambiar clave</Ocupado></button>
     </form>
   );
 }

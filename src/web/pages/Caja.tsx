@@ -9,6 +9,7 @@ import MoneyInput from '../components/MoneyInput';
 import { clp, dayDate, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
 import { useToast } from '../toast';
+import { BalonGira, Cargando, Ocupado } from '../components/Cargando';
 
 const KIND_LABEL: Record<ExpenseKind, string> = { una_vez: 'Una vez', mensual: 'Mensual', cuotas: 'En cuotas' };
 const INCOME_KIND: Record<IncomeKind, string> = { auspicio: 'Auspicio', rifa: 'Rifa', aporte: 'Aporte', otro: 'Otro' };
@@ -31,7 +32,7 @@ export function CajaResumen() {
   const [confirmIncome, setConfirmIncome] = useState<string | null>(null);
   const [error, setError] = useState('');
   if (res.error && !res.data) return <p className="error" role="alert">No se pudo cargar la caja.</p>;
-  if (!res.data) return <p className="muted">Cargando…</p>;
+  if (!res.data) return <Cargando />;
   const s = res.data;
   const shift = (n: number) => setMonth(addMonths(`${month}-01`, n).slice(0, 7));
 
@@ -233,7 +234,7 @@ export function NuevoGasto() {
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <Link className="btn" to="/finanzas/caja">Cancelar</Link>
-        <button className="btn primary" disabled={!valid || saving}>Guardar gasto</button>
+        <button className="btn primary" disabled={!valid || saving}><Ocupado si={saving} texto="Guardando…">Guardar gasto</Ocupado></button>
       </div>
     </form>
   );
@@ -254,7 +255,7 @@ export function GastoDetalle() {
   const [error, setError] = useState('');
   const e = data && data.id === id ? data : res.data;
   if (res.error && !e) return <p className="error">No se encontró el gasto.</p>;
-  if (!e) return <p className="muted">Cargando…</p>;
+  if (!e) return <Cargando />;
 
   const run = async (fn: () => Promise<ExpenseView | unknown>) => {
     try {
@@ -393,7 +394,7 @@ export function OpeningPanel() {
   const res = useAsync(() => api.caja.opening(), []);
   const [f, setF] = useState<{ amount: string; asOf: string } | null>(null);
   const [msg, setMsg] = useState('');
-  if (!res.data) return null;
+  if (!res.data) return res.loading ? <Cargando chico /> : null;
   const cur = f ?? { amount: res.data.opening ? String(Math.abs(res.data.opening.amount)) : '', asOf: res.data.opening?.asOf ?? todayInChile() };
   return (
     <form className="panel caja-form" onSubmit={async (e) => {
@@ -473,7 +474,7 @@ export function GastosPendientes() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   if (res.error && !res.data) return <p className="error" role="alert">No se pudo cargar la caja.</p>;
-  if (!res.data) return <p className="muted">Cargando…</p>;
+  if (!res.data) return <Cargando />;
   const week = addDays(today, 7);
   const items = res.data.upcoming.filter((u) => u.overdue || u.dueOn <= week);
   const overdue = items.filter((u) => u.overdue);
@@ -504,7 +505,7 @@ export function GastosPendientes() {
                   <small>{u.overdue ? 'Venció' : 'Vence'} {dayDate(u.dueOn)}</small>
                 </Link>
                 <span className={u.overdue ? 'caja-amt out' : 'caja-amt'}>{clp(u.amount)}</span>
-                <button data-w type="button" className="btn sm" disabled={!!busy} onClick={() => pay(u)} aria-label={`Pagar ${itemLabel(u)}`}>{busy === `${u.expenseId}-${u.seq}` ? '…' : 'Pagar'}</button>
+                <button data-w type="button" className="btn sm" disabled={!!busy} onClick={() => pay(u)} aria-label={`Pagar ${itemLabel(u)}`}>{busy === `${u.expenseId}-${u.seq}` ? <BalonGira /> : 'Pagar'}</button>
               </li>
             ))}
           </ul>

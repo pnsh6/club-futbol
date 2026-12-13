@@ -9,7 +9,7 @@ import { IdCardIcon, MoneyIcon, BellIcon, WhatsAppIcon } from '../components/Ico
 import PlayerHeader from '../components/PlayerHeader';
 import { CLUB } from '../club';
 import { overdueReminder, whatsappUrl } from '../../shared/reminder';
-import { clp, formatDate } from '../labels';
+import { clp, dayDate } from '../labels';
 import { useAsync } from '../useAsync';
 
 /** Finanzas > Jugadores: condición de cuotas de cada jugador, con acceso a sus pagos. */
@@ -32,7 +32,7 @@ export function FinanzasJugadores() {
         <input type="search" aria-label="Buscar" placeholder="Buscar por nombre o RUT" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="panel">
-        <label className="check"><input type="checkbox" checked={onlyDebtors} onChange={(e) => setOnlyDebtors(e.target.checked)} /> Solo deudores</label>
+        <label className="check"><input type="checkbox" checked={onlyDebtors} onChange={(e) => setOnlyDebtors(e.target.checked)} /> Con deuda</label>
         {list.data && items.length === 0 ? (
           <p className="muted">{onlyDebtors ? 'Nadie tiene cuotas atrasadas.' : 'No hay jugadores.'}</p>
         ) : (
@@ -64,6 +64,16 @@ export function FinanzasJugador() {
   const detail = useAsync(() => Promise.all([api.players.get(id), api.positions.list()]), [id]);
   const fees = useAsync(() => api.fees.playerFees(id), [id]);
   const [paying, setPaying] = useState(false);
+  const [params, setParams] = useSearchParams();
+  // ?pagar=1 (desde la ficha o "Registrar pago" del inicio): abre la hoja de pago al cargar.
+  useEffect(() => {
+    if (params.get('pagar') !== '1' || !fees.data) return;
+    setParams({}, { replace: true });
+    if (fees.data.seasons.some((s) => (s.months ?? []).some((m) => m.state === 'vencido' || m.state === 'pendiente'))) {
+      setPaying(true);
+      setTimeout(() => document.querySelector('.pay-sheet')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 50);
+    }
+  }, [fees.data]);
   if (detail.error) return <p className="error">No se encontró el jugador.</p>;
   if (!detail.data) return <p className="muted">Cargando…</p>;
   const [d, { items: positions }] = detail.data;
@@ -93,7 +103,7 @@ export function FinanzasJugador() {
             : f.status.status === 'al_dia' ? <span className="chip fee-al_dia">Al día</span>
             : <span className="chip">Sin información</span>}
           {monthly !== null && <span className="chip">{current?.override ? 'Cuota diferenciada' : 'Cuota'} {clp(monthly)}/mes</span>}
-          {lastPayment && <span className="chip">Último pago {formatDate(lastPayment)}</span>}
+          {lastPayment && <span className="chip">Último pago {dayDate(lastPayment)}</span>}
           {months.length > 0 && <span className="chip">{paidCount} de {months.length} pagadas</span>}
         </>}
         actionsLabel="Cobrar"
@@ -113,7 +123,7 @@ export function FinanzasConfiguracion() {
   const seasons = useAsync(() => api.seasons.list(), []);
   if (!seasons.data) return <p className="muted">Cargando…</p>;
   const current = seasons.data.items.find((s) => s.isCurrent);
-  if (!current) return <p className="muted">No hay una temporada actual. Márcala en Administración &gt; Categorías.</p>;
+  if (!current) return <p className="muted">No hay una temporada actual. Márcala en Plantel › Categorías.</p>;
   return (
     <>
       <OpeningPanel />

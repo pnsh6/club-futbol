@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { ClubHeader, areaFor, sectionFor } from '../../src/web/components/ClubHeader';
@@ -37,13 +37,13 @@ describe('header del club', () => {
     expect(sectionFor('/finanzas/caja/gastos/nuevo')).toBe('Nuevo gasto');
     expect(sectionFor('/finanzas/caja/gastos/abc')).toBe('Gasto');
   });
-  it('separa Administración y Finanzas, cada una con su submenú', () => {
+  it('separa Plantel y Finanzas, cada una con su submenú', () => {
     const { unmount } = render(<MemoryRouter initialEntries={['/plantel']}><ClubHeader /></MemoryRouter>);
     const main = screen.getByRole('navigation', { name: 'Secciones' });
-    expect(main).toHaveTextContent('Administración');
+    expect(main).toHaveTextContent('Plantel');
     expect(main).toHaveTextContent('Finanzas');
-    expect(screen.getByRole('link', { name: 'Administración' })).toHaveAttribute('aria-current', 'page');
-    const sub = screen.getByRole('navigation', { name: 'Administración' });
+    expect(within(main).getByRole('link', { name: 'Plantel' })).toHaveAttribute('aria-current', 'page');
+    const sub = screen.getByRole('navigation', { name: 'Plantel' });
     expect(sub).toHaveTextContent('Plantel');
     expect(sub).toHaveTextContent('Categorías');
     expect(sub).not.toHaveTextContent('Cuotas');

@@ -2,9 +2,10 @@ import { Link, useParams } from 'react-router';
 import { STATUS_MARK } from '../../../shared/matches';
 import { shortName } from '../../../shared/names';
 import { api } from '../../api';
+import { dayDate } from '../../labels';
 import { useAsync } from '../../useAsync';
 
-const ddmm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
+const ddmm = (date: string) => dayDate(date);
 const CALL_LABEL = { va: 'va', no_va: 'no va', por_confirmar: 'por confirmar', trabajo: 'trabaja' } as const;
 const EVENT_ICON = { roja: '🟥', amarillas: '🟨', liga: '⚖️', lesion: '♿' } as const;
 
@@ -12,7 +13,7 @@ const EVENT_ICON = { roja: '🟥', amarillas: '🟨', liga: '⚖️', lesion: '�
 export default function JugadorDT() {
   const { id = '' } = useParams();
   const q = useAsync(() => api.coach.player(id), [id]);
-  if (q.error) return <section><Link to="/deportivo/entrenador" className="back">‹ Entrenador</Link><p className="error" role="alert">No se pudo cargar el jugador.</p></section>;
+  if (q.error) return <section><p className="error" role="alert">No se pudo cargar el jugador.</p></section>;
   const d = q.data;
   if (!d) return null;
   const p = d.player, c = d.condition, s = d.season;
@@ -23,7 +24,7 @@ export default function JugadorDT() {
         : { cls: 'ok', text: '✅ Disponible' };
   return (
     <section className="partidos coach jdt">
-      <Link to="/deportivo/entrenador" className="back">‹ Entrenador</Link>
+      
       <header className="panel ficha-head">
         {p.photoUrl ? <img className="photo" src={p.photoUrl} alt={`Foto de ${p.firstNames}`} /> : <span className="photo placeholder" aria-hidden="true">{p.firstNames?.[0]}</span>}
         <div className="ficha-id">

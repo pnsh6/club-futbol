@@ -4,6 +4,7 @@ import { MAX_LINES, MAX_PER_LINE, PRESETS, TEAM_SIZE, formationName, linesLabel,
 import { GROUP_LABEL, positionGroup } from '../../../shared/matches';
 import type { MatchRow } from '../../../shared/types';
 import { api } from '../../api';
+import { dayDate } from '../../labels';
 import { useAsync } from '../../useAsync';
 
 const DEFAULT: Lines = [1, 4, 4, 2];
@@ -44,7 +45,7 @@ export default function Planificar() {
   }, [lines, slots, notes, id]);
 
   const d = detail.data;
-  if (detail.error) return <section><Link to="/deportivo/entrenador" className="back">‹ Entrenador</Link><p className="error" role="alert">No se pudo cargar el partido.</p></section>;
+  if (detail.error) return <section><p className="error" role="alert">No se pudo cargar el partido.</p></section>;
   if (!d || !lines) return null;
   const rows = d.rows;
   const byId = new Map(rows.map((r) => [r.playerId, r]));
@@ -56,7 +57,6 @@ export default function Planificar() {
   const total = linesTotal(lines);
   const valid = validLines(lines);
   const pos = slotPositions(lines);
-  const [, mm, dd] = d.match.date.split('-');
 
   const change = (fn: () => void) => { dirty.current = true; fn(); };
   const setFormation = (l: Lines) => change(() => { setLines(l); setSlots((s) => resizeSlots(s, linesTotal(l)).slots); });
@@ -72,9 +72,9 @@ export default function Planificar() {
 
   return (
     <section className="partidos coach plan">
-      <Link to="/deportivo/entrenador" className="back">‹ Entrenador</Link>
+      
       <div className="qv-head">
-        <div><h1>Planificar vs {d.match.rival}</h1><span className="muted">{dd}/{mm} · {rows.filter((r) => canPlay(r) && r.status === 'va').length} confirmados</span></div>
+        <div><h1>Planificar vs {d.match.rival}</h1><span className="muted">{dayDate(d.match.date)} · {rows.filter((r) => canPlay(r) && r.status === 'va').length} confirmados</span></div>
         <span className="muted small" role="status">{state === 'guardando' ? 'Guardando…' : state === 'guardado' ? 'Guardado' : state === 'error' ? 'No se pudo guardar' : ''}</span>
       </div>
 

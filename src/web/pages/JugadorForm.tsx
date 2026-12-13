@@ -13,6 +13,7 @@ import { normalizeInstagram } from '../../shared/instagram';
 import { GuardiansEditor, type GuardianDraft } from '../components/GuardiansEditor';
 import { PitchSelector } from '../components/PitchSelector';
 import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
+import { useToast } from '../toast';
 
 type Form = Record<string, string> & { hasInsurance: string; consentHealth: string; consentImage: string };
 
@@ -41,6 +42,7 @@ const orNull = (s: string) => (s.trim() ? s.trim() : null);
 const numOrNull = (s: string) => (s.trim() ? Number(s) : null);
 
 export default function JugadorForm() {
+  const toast = useToast();
   const { id } = useParams();
   const editing = !!id;
   const navigate = useNavigate();
@@ -155,6 +157,7 @@ export default function JugadorForm() {
       if (season) await api.players.setEnrollments(playerId, { seasonId: season.id, items: toEnrollmentItems(enrollment) });
       stage = 'foto';
       if (photo) await api.players.uploadPhoto(playerId, photo);
+      toast(editing ? 'Cambios guardados' : 'Jugador agregado');
       navigate(`/jugadores/${playerId}`);
     } catch (x) {
       if (createdId) {

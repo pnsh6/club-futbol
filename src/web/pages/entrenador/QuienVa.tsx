@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { GROUP_ICON, GROUP_LABEL, coachBoard, effectiveMark, groupIsShort, type CoachRow } from '../../../shared/matches';
 import { api } from '../../api';
+import { dayDate } from '../../labels';
 import { useMe } from '../../auth';
 import { useAsync } from '../../useAsync';
 
@@ -32,15 +33,14 @@ export default function QuienVa() {
   const detail = useAsync(() => api.matches.get(id), [id]);
   const d = detail.data;
   const board = d ? coachBoard(d.rows) : null;
-  const [, mm, dd] = (d?.match.date ?? '--').split('-');
   return (
     <section className="partidos coach">
-      <Link to="/deportivo/entrenador" className="back">‹ Entrenador</Link>
+      
       {detail.error && <p className="error" role="alert">No se pudo cargar la convocatoria.</p>}
       {d && board && (
         <>
           <div className="qv-head">
-            <div><h1>vs {d.match.rival}</h1><span className="muted">{dd}/{mm}{d.match.field ? ` · Cancha ${d.match.field}` : ''}</span></div>
+            <div><h1>vs {d.match.rival}</h1><span className="muted">{dayDate(d.match.date)}{d.match.field ? ` · Cancha ${d.match.field}` : ''}</span></div>
             {!d.match.played && me.role !== 'pf' && <Link className="btn" to={`/deportivo/entrenador/partidos/${id}/planificar`}>Planificar partido</Link>}
           </div>
           {board.groups.length === 0 ? <div className="panel"><p className="muted">No hay jugadores disponibles.</p></div> : (

@@ -25,7 +25,7 @@ it('muestra antigüedad, cuotas, posiciones y oculta apoderados si no hay', asyn
   mockApi({ 'GET /api/players/:id': detail(), 'GET /api/positions': { items: POSITIONS } });
   renderAt('/jugadores/p1', '/jugadores/:id', <Ficha />);
   expect(await screen.findByText('4 años y 8 meses en el club, en 2 períodos')).toBeInTheDocument();
-  expect(screen.getByText('Cuotas: sin información')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Cuotas: sin información/ })).toHaveAttribute('href', '/finanzas/jugadores/p1');
   expect(screen.queryByRole('tab', { name: 'Cuotas' })).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Cuotas' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Registrar pago' })).not.toBeInTheDocument();

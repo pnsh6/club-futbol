@@ -30,6 +30,6 @@ describe('Excel', () => {
     });
     expect(sheet[0][0]).toBe('Nómina Primera adulta · Temporada 2027');
     expect(sheet[2]).toEqual(['N° inscripción', 'Nombre', 'RUT', 'Fecha de nacimiento', 'Tipo']);
-    expect(sheet[3]).toEqual([9, 'Ana Zapata', '12.345.678-5', '10-04-1998', 'Principal']);
+    expect(sheet[3]).toEqual([9, 'Ana Zapata', '12.345.678-5', '10/04/1998', 'Principal']);
   });
 });

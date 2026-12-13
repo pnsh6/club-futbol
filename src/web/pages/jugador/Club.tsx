@@ -1,13 +1,14 @@
 import { todayInChile } from '../../../shared/dates';
 import type { MatchListItem } from '../../../shared/types';
 import { api } from '../../api';
+import { dayDate } from '../../labels';
 import { useMe } from '../../auth';
 import { useAsync } from '../../useAsync';
 import { Liga } from '../Entrenador';
 import { CLUB } from '../../club';
 import { Hero, RESULT_CLASS, RESULT_LABEL, Rendimiento, scoreOf } from '../Partidos';
 
-const ddmm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
+const ddmm = (date: string) => dayDate(date);
 
 /** Inicio del jugador: próximo partido, liga, rendimiento y últimos resultados de su categoría principal. */
 export default function Club() {

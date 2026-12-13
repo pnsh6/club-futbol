@@ -31,7 +31,7 @@ it('muestra disponible, por pagar, movimientos y gastos', async () => {
   const up = screen.getByRole('list', { name: 'Por pagar' });
   expect(within(up).getByRole('link', { name: /Liga 2026 · cuota 5 de 6/ })).toHaveAttribute('href', '/finanzas/caja/gastos/liga');
   expect(within(up).getByText(/Redes sociales · diciembre/)).toBeInTheDocument();
-  expect(within(up).getByText('Venció 30-11-2026')).toBeInTheDocument();
+  expect(within(up).getByText('Venció lun 30/11')).toBeInTheDocument();
   const mv = screen.getByRole('list', { name: 'Movimientos' });
   expect(within(mv).getByText('+$150.000')).toBeInTheDocument();
   expect(within(mv).getByText('−$40.000')).toBeInTheDocument();
@@ -65,7 +65,7 @@ it('crea un gasto en cuotas con vista previa de fechas', async () => {
   const date = screen.getByLabelText('Primera cuota vence');
   await userEvent.clear(date);
   await userEvent.type(date, '2026-07-30');
-  expect(screen.getByText(/6 cuotas de \$120\.000: 30-07, 30-08, 30-09, 30-10, 30-11, 30-12/)).toBeInTheDocument();
+  expect(screen.getByText(/6 cuotas de \$120\.000: 30\/07, 30\/08, 30\/09, 30\/10, 30\/11, 30\/12/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Guardar gasto' }));
   await waitFor(() => expect(sent).not.toBeNull());
   expect(sent).toEqual({ description: 'Inscripción liga 2026', categoryId: 'liga', kind: 'cuotas', amount: 720000, installments: 6, firstDue: '2026-07-30', paidOn: null, paidCount: 0, note: null });

@@ -59,6 +59,7 @@ export const api = {
     login: (rut: string, secret: string, remember: boolean) => call<{ needsPin: boolean; me: Me }>('POST', '/api/auth/login', { rut, secret, remember }),
     setPin: (pin: string, remember: boolean) => call<{ me: Me }>('POST', '/api/auth/pin', { pin, remember }),
     logout: () => call<{ ok: true }>('POST', '/api/auth/logout'),
+    changePin: (current: string, pin: string) => call<{ ok: true }>('POST', '/api/auth/cambiar-clave', { current, pin }),
   },
   users: {
     list: () => call<{ items: UserView[]; players: { total: number; withAccess: number } }>('GET', '/api/users'),
@@ -193,6 +194,8 @@ export const ERROR_TEXT: Record<string, string> = {
   bloqueado_temporal: 'Muchos intentos fallidos. Espera 15 minutos e intenta de nuevo.',
   bloqueado: 'Tu acceso quedó bloqueado. Pide un código nuevo al secretario o a Fran.',
   clave_facil: 'Esa clave es muy fácil de adivinar. Elige otra.',
+  clave_actual: 'La clave actual no es correcta.',
+  clave_igual: 'La clave nueva es igual a la actual.',
   falta_clave: 'Primero crea tu clave',
   sin_permiso: 'No tienes permiso para esto',
   categoria_requerida: 'Elige al menos una categoría',

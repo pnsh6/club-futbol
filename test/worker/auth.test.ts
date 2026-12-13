@@ -83,3 +83,22 @@ describe('ingreso con RUT + código + clave', () => {
     expect((await api('/api/players', { cookie: 'sid=nada' })).status).toBe(401);
   });
 });
+
+describe('cambiar mi clave', () => {
+  it('pide la clave actual, rechaza fácil o igual y luego entra con la nueva', async () => {
+    const u = await newStaff();
+    const first = await login(u.rut, u.code);
+    const setup = `sid=${sid(first.res)}`;
+    // durante "crear clave" no se puede usar
+    expect((await api('/api/auth/cambiar-clave', { method: 'POST', json: { current: '0000', pin: '4829' }, cookie: setup })).status).toBe(401);
+    const ok = await api('/api/auth/pin', { method: 'POST', json: { pin: '4829' }, cookie: setup });
+    const full = `sid=${sid(ok.res)}`;
+    const change = (current: string, pin: string) => api('/api/auth/cambiar-clave', { method: 'POST', json: { current, pin }, cookie: full });
+    expect((await change('1111', '5837')).data.error).toBe('clave_actual');
+    expect((await change('4829', '4829')).data.error).toBe('clave_igual');
+    expect((await change('4829', '1234')).data.error).toBe('clave_facil');
+    expect((await change('4829', '5837')).status).toBe(200);
+    expect((await login(u.rut, '4829')).status).toBe(401);
+    expect((await login(u.rut, '5837')).status).toBe(200);
+  });
+});

@@ -46,6 +46,23 @@ auth.post('/auth/pin', async (c) => {
   return c.json({ me: await toMe(c.env.DB, user) });
 });
 
+const changeSchema = z.object({ current: z.string().regex(/^\d{4}$/), pin: z.string().regex(/^\d{4}$/) });
+
+/** Cambiar la propia clave: pide la actual (cuenta como intento de ingreso, con el mismo bloqueo). */
+auth.post('/auth/cambiar-clave', async (c) => {
+  const b = await parseBody(c, changeSchema);
+  const me = c.var.user;
+  if (!me || c.var.setup) throw new ApiError(401, 'no_autorizado');
+  const user = await userById(c.env.DB, me.id);
+  if (!user) throw new ApiError(401, 'no_autorizado');
+  const r = await checkLogin(c.env.DB, user.rut, b.current);
+  if (!r.ok) throw new ApiError(r.error === 'credenciales' ? 400 : 423, r.error === 'credenciales' ? 'clave_actual' : r.error, 'current', r.until ? { until: r.until } : undefined);
+  if (b.pin === b.current) throw new ApiError(400, 'clave_igual', 'pin');
+  if (me.role !== 'jugador' && isEasyPin(b.pin)) throw new ApiError(400, 'clave_facil', 'pin');
+  await setPin(c.env.DB, user.id, b.pin);
+  return c.json({ ok: true });
+});
+
 auth.post('/auth/logout', async (c) => {
   const token = getCookie(c, COOKIE);
   if (token) await endSession(c.env.DB, token);

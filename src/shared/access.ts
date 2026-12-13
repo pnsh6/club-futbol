@@ -90,12 +90,12 @@ export function homeFor(role: Role): string {
   return '/';
 }
 
-export type Area = 'Administración' | 'Finanzas' | 'Deportivo';
+export type Area = 'Plantel' | 'Finanzas' | 'Deportivo';
 /** Áreas del menú superior por perfil (DT, PF y jugador no tienen menú de áreas). */
 export function areasFor(role: Role): Area[] {
   switch (role) {
-    case 'admin': case 'directorio': return ['Administración', 'Finanzas', 'Deportivo'];
-    case 'secretario': return ['Administración', 'Deportivo'];
+    case 'admin': case 'directorio': return ['Plantel', 'Finanzas', 'Deportivo'];
+    case 'secretario': return ['Plantel', 'Deportivo'];
     case 'contador': return ['Finanzas'];
     default: return [];
   }

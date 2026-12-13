@@ -65,7 +65,7 @@ describe('inicio y menú', () => {
     expect(homeFor('contador')).toBe('/');
     expect(homeFor('admin')).toBe('/');
     expect(homeFor('directorio')).toBe('/');
-    expect(areasFor('secretario')).toEqual(['Administración', 'Deportivo']);
+    expect(areasFor('secretario')).toEqual(['Plantel', 'Deportivo']);
     expect(areasFor('pf')).toEqual([]);
   });
 });

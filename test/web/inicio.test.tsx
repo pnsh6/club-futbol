@@ -68,7 +68,7 @@ describe('inicio', () => {
     expect(screen.getByText('Cuotas de diciembre · Súper Senior').closest('a')).toHaveTextContent('1 de 1');
     expect(screen.getByText('Cuotas de diciembre · Dorados').closest('a')).toHaveTextContent('Faltan $20.000');
     const liga = screen.getByRole('region', { name: 'Liga' });
-    expect(within(liga).getByText('Liga · 1 serie')).toBeInTheDocument();
+    expect(within(liga).getByText('Liga · 1 categoría')).toBeInTheDocument();
     expect(within(liga).getByText('Liga · Súper Senior').closest('a')).toHaveTextContent('2° de 3');
     expect(liga.querySelector('table')).toBeNull();
     expect(screen.getByText('$1.240.000')).toBeInTheDocument();

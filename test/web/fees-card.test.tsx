@@ -31,7 +31,7 @@ it('muestra la temporada actual, la deuda anterior y los meses', async () => {
   expect(buttons[0]).toHaveClass('pagado');
   expect(buttons[1]).toHaveClass('sin_cobro');
   expect(buttons[2]).toHaveClass('vencido');
-  expect(screen.getByText(/03-03-2026 · \$15\.000 · Transferencia · Mar/)).toBeInTheDocument();
+  expect(screen.getByText(/mar 03\/03 · \$15\.000 · Transferencia · Mar/)).toBeInTheDocument();
 });
 
 it('registra un pago por monto y lo reparte desde el mes más antiguo, con abono', async () => {
@@ -96,7 +96,7 @@ it('muestra los meses abonados y el abono en la lista de pagos', async () => {
   render(<FeesCard playerId="p1" today="2026-06-04" />);
   const grid = await screen.findByRole('group', { name: 'Meses 2026' });
   expect(within(grid).getByRole('button', { name: 'Jun: Abonado, falta $10.000' })).toHaveClass('abonado');
-  expect(screen.getByText(/02-06-2026 · \$5\.000 · Efectivo · Jun \(abono\)/)).toBeInTheDocument();
+  expect(screen.getByText(/mar 02\/06 · \$5\.000 · Efectivo · Jun \(abono\)/)).toBeInTheDocument();
 });
 
 it('marca un mes sin cobro con motivo y lo quita', async () => {

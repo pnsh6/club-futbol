@@ -28,7 +28,7 @@ export function pageAllowed(role: Role, path: string): boolean {
   if (path === '/club' || path === '/mi-perfil') return false;
   if (path === '/') return true;
   if (role === 'directorio' && /(\/nuevo|\/editar|\/planilla|^\/importar)$/.test(path)) return false;
-  return areas.includes('Administración');
+  return areas.includes('Plantel');
 }
 
 type State = { kind: 'cargando' } | { kind: 'fuera' } | { kind: 'clave'; me: Me } | { kind: 'dentro'; me: Me } | { kind: 'error' };

@@ -1,4 +1,6 @@
+import { Link } from 'react-router';
 import { MONTH_SHORT } from '../../shared/fees';
+import { useCan } from '../auth';
 import type { FeeStatus } from '../../shared/types';
 import { api } from '../api';
 import { FEE_LABEL, clp } from '../labels';
@@ -6,8 +8,9 @@ import { useAsync } from '../useAsync';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Resumen de cuotas para la ficha (Administración): condición, cuotas pagadas / con abono / sin pagar, pagado y deuda. Sin acciones. */
-export default function FeeSummary({ playerId, fee }: { playerId: string; fee: FeeStatus }) {
+/** Resumen de cuotas para la ficha (Plantel): condición, cuotas pagadas / con abono / sin pagar, pagado y deuda. Con `links`, lleva a los pagos y a registrar uno. */
+export default function FeeSummary({ playerId, fee, links = false }: { playerId: string; fee: FeeStatus; links?: boolean }) {
+  const canPay = useCan('POST', `/players/${playerId}/payments`);
   const res = useAsync(() => api.fees.playerFees(playerId), [playerId]);
   const f = res.data;
   const current = f?.seasons[f.seasons.length - 1];
@@ -25,7 +28,8 @@ export default function FeeSummary({ playerId, fee }: { playerId: string; fee: F
     <section className="panel fee-summary-card">
       <div className="fee-head">
         <h2>Cuotas{current ? ` ${current.seasonName}` : ''}</h2>
-        <span className={`chip fee-${fee.status}`}>{label[0].toUpperCase() + label.slice(1)}</span>
+        {links ? <Link className="link strong" to={`/finanzas/jugadores/${playerId}`}>Ver pagos ›</Link>
+          : <span className={`chip fee-${fee.status}`}>{label[0].toUpperCase() + label.slice(1)}</span>}
       </div>
       {current && current.months && (
         <>
@@ -40,6 +44,7 @@ export default function FeeSummary({ playerId, fee }: { playerId: string; fee: F
           </dl>
         </>
       )}
+      {links && canPay && (unpaid > 0 || partial.length > 0) && <Link className="btn wide" to={`/finanzas/jugadores/${playerId}?pagar=1`}>$ Registrar pago</Link>}
     </section>
   );
 }

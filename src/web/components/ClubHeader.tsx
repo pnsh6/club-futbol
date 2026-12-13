@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { areasFor, homeFor, type Area } from '../../shared/access';
 import { useMe } from '../auth';
 import { CLUB } from '../club';
+import { MeButton } from './MeMenu';
 
 export function sectionFor(path: string): string {
   if (path === '/') return 'Inicio';
@@ -26,8 +27,9 @@ export function sectionFor(path: string): string {
   if (path.startsWith('/finanzas/configuracion')) return 'Ajustes';
   if (path === '/deportivo' || path === '/deportivo/') return 'Partidos';
   if (path === '/deportivo/entrenador') return 'Entrenador';
+  if (path.startsWith('/deportivo/configuracion')) return 'Ajustes';
   if (/^\/deportivo\/entrenador\/partidos\/[^/]+\/planificar$/.test(path)) return 'Planificar partido';
-  if (/^\/deportivo\/entrenador\/partidos\/[^/]+$/.test(path)) return 'Quién va';
+  if (/^\/deportivo\/entrenador\/partidos\/[^/]+$/.test(path)) return 'Convocatoria';
   if (/^\/deportivo\/entrenador\/jugadores\/[^/]+$/.test(path)) return 'Jugador';
   if (path === '/deportivo/partidos/nuevo') return 'Nuevo partido';
   if (/^\/deportivo\/partidos\/[^/]+\/editar$/.test(path)) return 'Editar partido';
@@ -38,13 +40,12 @@ export function sectionFor(path: string): string {
 }
 
 /** Área de la ruta; el inicio no pertenece a ninguna. */
-export const areaFor = (path: string): Area | null => (path === '/' ? null : path.startsWith('/finanzas') ? 'Finanzas' : path.startsWith('/deportivo') ? 'Deportivo' : 'Administración');
+export const areaFor = (path: string): Area | null => (path === '/' || path.startsWith('/usuarios') ? null : path.startsWith('/finanzas') ? 'Finanzas' : path.startsWith('/deportivo') ? 'Deportivo' : 'Plantel');
 
 const SUBMENU: Record<Area, { to: string; label: string; end?: boolean; adminOnly?: boolean }[]> = {
-  Administración: [
+  Plantel: [
     { to: '/plantel', label: 'Plantel', end: true },
     { to: '/catalogo', label: 'Categorías' },
-    { to: '/usuarios', label: 'Usuarios', adminOnly: true },
   ],
   Finanzas: [
     { to: '/finanzas', label: 'Cuotas', end: true },
@@ -55,7 +56,7 @@ const SUBMENU: Record<Area, { to: string; label: string; end?: boolean; adminOnl
   Deportivo: [
     { to: '/deportivo', label: 'Partidos', end: true },
     { to: '/deportivo/entrenador', label: 'Entrenador' },
-    { to: '/deportivo/configuracion', label: 'Configuración', adminOnly: true },
+    { to: '/deportivo/configuracion', label: 'Ajustes', adminOnly: true },
   ],
 };
 
@@ -68,12 +69,9 @@ export function ClubHeader() {
   useEffect(() => {
     document.title = section ? `${section} · ${CLUB.name}` : CLUB.name;
   }, [section]);
-  const SHORT: Partial<Record<Area, string>> = { Administración: 'Admin.' };
-  const HOME: Record<Area, string> = { Administración: '/plantel', Finanzas: '/finanzas', Deportivo: '/deportivo' };
+  const HOME: Record<Area, string> = { Plantel: '/plantel', Finanzas: '/finanzas', Deportivo: '/deportivo' };
   const top = (label: Area) => (
-    <Link key={label} to={HOME[label]} className={area === label ? 'active' : undefined} aria-current={area === label ? 'page' : undefined} aria-label={label}>
-      {SHORT[label] && areas.length > 2 ? <><span className="nav-long">{label}</span><span className="nav-short" aria-hidden="true">{SHORT[label]}</span></> : label}
-    </Link>
+    <Link key={label} to={HOME[label]} className={area === label ? 'active' : undefined} aria-current={area === label ? 'page' : undefined}>{label}</Link>
   );
   const coach = me.role === 'dt' || me.role === 'pf';
   const brand = (
@@ -99,6 +97,7 @@ export function ClubHeader() {
             <NavLink to="/deportivo/entrenador" end={false}>{me.name.split(' ')[0]}</NavLink>
           )}
         </nav>
+        <MeButton />
       </header>
     );
   }
@@ -108,6 +107,7 @@ export function ClubHeader() {
       <header className="topbar club-header">
         {brand}
         <nav className="club-nav" aria-label="Secciones">{areas.map(top)}</nav>
+        <MeButton />
       </header>
       {area && <nav className="segmented subnav" aria-label={area}>
         {sub.map((s) => (
@@ -121,12 +121,17 @@ export function ClubHeader() {
   );
 }
 
-/** Pie con quién entró y botón para salir. */
-export function SessionFoot({ onLogout }: { onLogout: () => void }) {
-  const me = useMe();
-  return (
-    <footer className="session-foot">
-      <span className="pill">Entraste como <b>{me.name}</b> · <button className="link" onClick={onLogout}>Salir</button></span>
-    </footer>
-  );
+/** Adónde lleva el "‹ Volver" de cada pantalla de detalle (null = pantalla principal, sin volver). */
+export function backFor(path: string): { to: string; label: string } | null {
+  let m: RegExpExecArray | null;
+  if ((m = /^\/jugadores\/([^/]+)\/editar$/.exec(path))) return { to: `/jugadores/${m[1]}`, label: 'Ficha' };
+  if (/^\/jugadores\/[^/]+$/.test(path) || /^\/(importar|nomina)$/.test(path)) return { to: '/plantel', label: 'Plantel' };
+  if (/^\/usuarios\/.+/.test(path)) return { to: '/usuarios', label: 'Usuarios' };
+  if (path === '/usuarios') return { to: '/', label: 'Inicio' };
+  if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return { to: '/finanzas/jugadores', label: 'Jugadores' };
+  if (/^\/finanzas\/caja\/.+/.test(path)) return { to: '/finanzas/caja', label: 'Caja' };
+  if ((m = /^\/deportivo\/partidos\/([^/]+)\/(editar|mensaje|planilla)$/.exec(path))) return { to: `/deportivo/partidos/${m[1]}`, label: 'Partido' };
+  if (/^\/deportivo\/partidos\/[^/]+$/.test(path)) return { to: '/deportivo', label: 'Partidos' };
+  if (/^\/deportivo\/entrenador\/.+/.test(path)) return { to: '/deportivo/entrenador', label: 'Entrenador' };
+  return null;
 }

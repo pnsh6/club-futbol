@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { homeFor } from '../shared/access';
-import { AuthGate, pageAllowed, useLogout, useMe } from './auth';
-import { ClubHeader, SessionFoot } from './components/ClubHeader';
+import { AuthGate, pageAllowed, useMe } from './auth';
+import { BackLink } from './components/BackLink';
+import { ClubHeader, backFor } from './components/ClubHeader';
+import { ToastProvider } from './toast';
 import Usuarios, { UsuarioForm, AccesoJugadores } from './pages/Usuarios';
 import Club from './pages/jugador/Club';
 import MiPerfil from './pages/jugador/MiPerfil';
@@ -36,12 +38,13 @@ function Allowed({ children }: { children: ReactNode }) {
 }
 
 function Shell() {
-  const logout = useLogout();
   const me = useMe();
+  const back = backFor(useLocation().pathname);
   return (
     <>
       <ClubHeader />
       <main className={me.role === 'directorio' ? 'solo-mira' : undefined}>
+        {back && <BackLink to={back.to} label={back.label} />}
         <Allowed>
         <Routes>
           <Route path="/" element={<Inicio />} />
@@ -80,7 +83,6 @@ function Shell() {
           <Route path="/mi-perfil" element={<MiPerfil />} />
         </Routes>
         </Allowed>
-        <SessionFoot onLogout={logout} />
       </main>
     </>
   );
@@ -89,9 +91,11 @@ function Shell() {
 function App() {
   return (
     <BrowserRouter>
-      <AuthGate>
-        <Shell />
-      </AuthGate>
+      <ToastProvider>
+        <AuthGate>
+          <Shell />
+        </AuthGate>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

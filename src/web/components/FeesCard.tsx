@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MONTH_SHORT } from '../../shared/fees';
 import type { PlayerFees, PlayerSeasonFees } from '../../shared/types';
 import { ApiFailure, api, errorText } from '../api';
-import { METHOD_LABEL, MONTH_STATE_LABEL, clp, formatDate } from '../labels';
+import { METHOD_LABEL, MONTH_STATE_LABEL, clp, dayDate, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
 import MoneyInput from './MoneyInput';
 import PaymentSheet from './PaymentSheet';
@@ -148,7 +148,7 @@ export function FeesPanel({ playerId, today, res, paying, setPaying, onChanged }
           <ul className="plain payments-list">
             {f.payments.map((p) => (
               <li key={p.id}>
-                <span>{formatDate(p.paidOn)} · {clp(p.amount)} · {METHOD_LABEL[p.method]} · {p.allocations.map((a) => `${MONTH_SHORT[a.month]}${a.seasonId !== current.seasonId ? ` ${a.seasonName}` : ''}${a.full ? '' : ' (abono)'}`).join(', ')}{p.note ? ` · ${p.note}` : ''}</span>
+                <span>{dayDate(p.paidOn)} · {clp(p.amount)} · {METHOD_LABEL[p.method]} · {p.allocations.map((a) => `${MONTH_SHORT[a.month]}${a.seasonId !== current.seasonId ? ` ${a.seasonName}` : ''}${a.full ? '' : ' (abono)'}`).join(', ')}{p.note ? ` · ${p.note}` : ''}</span>
                 {confirmId === p.id ? (
                   <span>
                     <button type="button" className="link danger" onClick={() => act(() => api.fees.deletePayment(p.id))}>Sí, anular</button>

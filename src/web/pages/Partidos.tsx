@@ -7,6 +7,7 @@ import { CLUB } from '../club';
 import type { MatchListItem } from '../../shared/types';
 import { api, errorText, type MatchInput } from '../api';
 import { useAsync } from '../useAsync';
+import { useToast } from '../toast';
 
 export const CAT_KEY = 'deportivo.categoryId';
 
@@ -76,7 +77,7 @@ function Standings({ categoryId, onCrests }: { categoryId: string; onCrests: (c:
   if (lg.error) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted">No se pudo leer la tabla de la liga. Intenta más tarde.</p></div></>);
   const d = lg.data;
   if (!d) return null;
-  if (!d.configured) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted small">Para ver la tabla, agrega la página de la liga de esta categoría en <Link to="/deportivo/configuracion">Deportivo › Configuración</Link>.</p></div></>);
+  if (!d.configured) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted small">Para ver la tabla, agrega la página de la liga de esta categoría en <Link to="/deportivo/configuracion">Deportivo › Ajustes</Link>.</p></div></>);
   const us = d.team ? teamKey(d.team) : '';
   const groups = d.groups.filter((g) => g.rows.length > 0);
   if (groups.length === 0) return (<><h2 className="sec">Tabla de posiciones <a href={d.url} target="_blank" rel="noreferrer">Ver en la liga</a></h2><div className="panel"><p className="muted">La liga todavía no publica la tabla.</p></div></>);
@@ -301,6 +302,7 @@ const toInput = (f: FormState): MatchInput => ({
 
 export function NuevoPartido() {
   const nav = useNavigate();
+  const toast = useToast();
   const pre = new URLSearchParams(window.location.search).get('categoria') ?? localStorage.getItem(CAT_KEY) ?? '';
   return (
     <section>
@@ -309,6 +311,7 @@ export function NuevoPartido() {
         initial={{ categoryId: pre, date: todayInChile(), rival: '', field: '', presentationTime: '', kickoffTime: '', phrase: '' }}
         onSubmit={async (f) => {
           const { id } = await api.matches.create({ categoryId: f.categoryId, ...toInput(f) });
+          toast('Partido creado');
           nav(`/deportivo/partidos/${id}`, { replace: true });
         }}
       />
@@ -319,6 +322,7 @@ export function NuevoPartido() {
 export function EditarPartido() {
   const { id = '' } = useParams();
   const nav = useNavigate();
+  const toast = useToast();
   const d = useAsync(() => api.matches.get(id), [id]);
   if (d.error) return <p className="error" role="alert">No se pudo cargar el partido.</p>;
   if (!d.data) return <p className="muted">Cargando…</p>;
@@ -329,7 +333,7 @@ export function EditarPartido() {
         lockCategory
         submitText="Guardar cambios"
         initial={{ categoryId: m.categoryId, date: m.date, rival: m.rival, field: m.field ?? '', presentationTime: m.presentationTime ?? '', kickoffTime: m.kickoffTime ?? '', phrase: m.phrase ?? '' }}
-        onSubmit={async (f) => { await api.matches.update(id, toInput(f)); nav(`/deportivo/partidos/${id}`, { replace: true }); }}
+        onSubmit={async (f) => { await api.matches.update(id, toInput(f)); toast('Cambios guardados'); nav(`/deportivo/partidos/${id}`, { replace: true }); }}
       />
     </section>
   );

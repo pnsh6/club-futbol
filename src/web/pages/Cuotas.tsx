@@ -32,7 +32,7 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
 
   if (base.error) return <p className="error" role="alert">No se pudieron cargar las cuotas.</p>;
   if (!base.data) return <p className="muted">Cargando…</p>;
-  if (!season) return <p className="muted">No hay una temporada actual. Márcala en Administración &gt; Categorías.</p>;
+  if (!season) return <p className="muted">No hay una temporada actual. Márcala en Plantel › Categorías.</p>;
   const year = seasonYear(season.name) ?? '';
   const rows = (data?.rows ?? []).filter((r) => !onlyDebtors || r.state === 'vencido');
 
@@ -66,7 +66,7 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
               {base.data[1].items.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
-          <label className="check"><input type="checkbox" checked={onlyDebtors} onChange={(e) => setOnlyDebtors(e.target.checked)} /> Solo deudores</label>
+          <label className="check"><input type="checkbox" checked={onlyDebtors} onChange={(e) => setOnlyDebtors(e.target.checked)} /> Con deuda</label>
         </div>
         {data && rows.length === 0 ? (
           <p className="muted">{onlyDebtors ? 'Nadie debe cuota este mes.' : 'No hay jugadores con cuota en este mes.'}</p>

@@ -1,3 +1,4 @@
+import { todayInChile } from '../shared/dates';
 export const STATUS_LABEL: Record<string, string> = { activo: 'Activo', lesionado: 'Lesionado', prestamo: 'A préstamo', baja: 'De baja' };
 export const FEE_LABEL: Record<string, string> = { al_dia: 'al día', atrasado: 'atrasado', sin_informacion: 'sin información' };
 export const LEAVE_LABEL: Record<string, string> = { fin_contrato: 'Fin de contrato', traspaso: 'Traspaso', retiro: 'Retiro', otro: 'Otro' };
@@ -13,8 +14,18 @@ export const clp = (n: number) => `$${n.toLocaleString('es-CL')}`;
 export const MONTH_STATE_LABEL: Record<string, string> = { pagado: 'Pagado', abonado: 'Abonado', sin_cobro: 'Sin cobro', pendiente: 'Pendiente', vencido: 'Vencido' };
 export const METHOD_LABEL: Record<string, string> = { transferencia: 'Transferencia', efectivo: 'Efectivo', otro: 'Otro' };
 
+/** Fecha completa: 30/11/2026 (nacimientos, documentos, historial). */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const [y, m, d] = iso.slice(0, 10).split('-');
-  return `${d}-${m}-${y}`;
+  return `${d}/${m}/${y}`;
+}
+
+const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+/** Fecha en listas: "sáb 12/12"; con año solo si no es el del día de hoy ("sáb 12/12/2025"). */
+export function dayDate(iso: string | null | undefined, today = todayInChile()): string {
+  if (!iso) return '—';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  const dow = DOW[new Date(Date.UTC(+y, +m - 1, +d)).getUTCDay()];
+  return `${dow} ${d}/${m}${y === today.slice(0, 4) ? '' : `/${y}`}`;
 }

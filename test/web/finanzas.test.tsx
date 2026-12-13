@@ -22,7 +22,7 @@ it('lista jugadores con su condición de cuotas y filtra deudores', async () => 
   expect(within(list).getByRole('link', { name: /Beto Soto/ })).toHaveAttribute('href', '/finanzas/jugadores/b');
   expect(within(list).getByText('Debe $30.000')).toBeInTheDocument();
   expect(within(list).getByText('Al día')).toBeInTheDocument();
-  await userEvent.click(screen.getByLabelText('Solo deudores'));
+  await userEvent.click(screen.getByLabelText('Con deuda'));
   await waitFor(() => expect(calls.at(-1)).toContain('fee=atrasado'));
   await waitFor(() => expect(within(screen.getByRole('list', { name: 'Jugadores' })).getAllByRole('link')).toHaveLength(1));
 });
@@ -75,7 +75,7 @@ it('muestra la cabecera común con datos de dinero y los botones de cobro', asyn
   expect(screen.getByText('Senior #9 · Delantero centro · 30 años')).toBeInTheDocument();
   expect(await screen.findByText('Debe $20.000')).toBeInTheDocument();
   expect(screen.getByText('Cuota $15.000/mes')).toBeInTheDocument();
-  expect(screen.getByText('Último pago 20-11-2026')).toBeInTheDocument();
+  expect(screen.getByText('Último pago vie 20/11')).toBeInTheDocument();
   expect(screen.getByText('1 de 3 pagadas')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Ver ficha' })).toHaveAttribute('href', '/jugadores/p1');
   expect(screen.queryByRole('link', { name: 'Editar' })).toBeNull();

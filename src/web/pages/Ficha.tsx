@@ -9,13 +9,14 @@ import { DocumentsPanel } from '../components/DocumentsPanel';
 import FeeSummary from '../components/FeeSummary';
 import PlayerHeader from '../components/PlayerHeader';
 import AccessPanel from '../components/AccessPanel';
-import { useCan, useMe } from '../auth';
+import { pageAllowed, useCan, useMe } from '../auth';
 import { whatsappUrl } from '../../shared/reminder';
 import { EditIcon, InstagramIcon, PhoneIcon, StatusIcon, WhatsAppIcon } from '../components/Icons';
 import { instagramUrl } from '../../shared/instagram';
 import { PitchView } from '../components/PitchView';
-import { FEE_LABEL, FOOT_LABEL, HEALTH_LABEL, LEAVE_LABEL, STATUS_LABEL, formatDate } from '../labels';
+import { clp, FEE_LABEL, FOOT_LABEL, HEALTH_LABEL, LEAVE_LABEL, STATUS_LABEL, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
+import { useToast } from '../toast';
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   if (value === null || value === undefined || value === '' || value === false || value === 0) return null;
@@ -36,12 +37,14 @@ function StatusForm({ detail, onDone }: { detail: PlayerDetail; onDone: () => vo
   const [note, setNote] = useState('');
   const [leaveReason, setLeaveReason] = useState('');
   const [error, setError] = useState('');
+  const toast = useToast();
   const reentry = detail.player.status === 'baja' && status !== 'baja';
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     try {
       await api.players.setStatus(detail.player.id, { status, date, note: note || null, leaveReason: status === 'baja' ? leaveReason || null : null });
+      toast(`Estado: ${STATUS_LABEL[status].toLowerCase()}`);
       onDone();
     } catch (err) {
       setError(err instanceof ApiFailure ? errorText(err.code) : 'Error');
@@ -94,7 +97,9 @@ export default function Ficha() {
   const { id = '' } = useParams();
   const [editingStatus, setEditingStatus] = useState(false);
   const canEditPlayers = useCan('PUT', '/players/x');
-  const isAdmin = useMe().role === 'admin';
+  const me = useMe();
+  const isAdmin = me.role === 'admin';
+  const seesPayments = pageAllowed(me.role, '/finanzas/jugadores/x');
   const [tab, setTab] = useState<Tab>('Resumen');
   const res = useAsync(() => Promise.all([api.players.get(id), api.positions.list()]), [id]);
   if (res.error) return <p className="error">No se encontró el jugador.</p>;
@@ -116,7 +121,12 @@ export default function Ficha() {
         </>}
         facts={<>
           <span className={`chip status-${p.status}`}>{STATUS_LABEL[p.status]}</span>
-          <span className={`chip fee-${d.fee.status}`}>Cuotas: {FEE_LABEL[d.fee.status]}{d.fee.amountDue ? ` · debe $${d.fee.amountDue.toLocaleString('es-CL')}` : ''}</span>
+          {(() => {
+            const text = d.fee.status === 'atrasado' && d.fee.amountDue ? `Debe ${clp(d.fee.amountDue)}` : `Cuotas: ${FEE_LABEL[d.fee.status]}`;
+            return seesPayments
+              ? <Link className={`chip fee-${d.fee.status} chip-link`} to={`/finanzas/jugadores/${p.id}`}>{text} ›</Link>
+              : <span className={`chip fee-${d.fee.status}`}>{text}</span>;
+          })()}
           <span className="chip">{d.seniority.text}</span>
           <SportsChips playerId={p.id} />
           {docAlerts > 0 && <span className="chip warning">{docAlerts === 1 ? '1 documento por revisar' : `${docAlerts} documentos por revisar`}</span>}
@@ -158,7 +168,7 @@ export default function Ficha() {
               <Row label="Estatura y peso" value={[p.heightCm && `${p.heightCm} cm`, p.weightKg && `${p.weightKg} kg`].filter(Boolean).join(' · ')} />
             </dl>
           </section>
-          <FeeSummary playerId={p.id} fee={d.fee} />
+          <FeeSummary playerId={p.id} fee={d.fee} links={seesPayments} />
           {isAdmin && <AccessPanel playerId={p.id} inactive={p.status === 'baja'} />}
           <section className="panel">
             <h2>Datos personales</h2>

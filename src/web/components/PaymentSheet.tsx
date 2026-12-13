@@ -4,6 +4,7 @@ import type { PaymentMethod, PlayerSeasonFees } from '../../shared/types';
 import { ApiFailure, api, failureText } from '../api';
 import { METHOD_LABEL, clp } from '../labels';
 import MoneyInput from './MoneyInput';
+import { useToast } from '../toast';
 
 const openOf = (s: PlayerSeasonFees) => openMonths([s]);
 const overdueOf = (s: PlayerSeasonFees) => (s.months ?? []).filter((m) => m.state === 'vencido').map((m) => m.month);
@@ -33,6 +34,7 @@ export default function PaymentSheet({ playerId, seasons, today, onDone, onCance
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   const target: OpenMonth[] = mode === 'auto' ? allOpen : (season ? openOf(season).filter((m) => selected.includes(m.month)) : []);
   const suggested = mode === 'auto' ? (overdueTotal || allOpen[0]?.due || 0) : sumDue(target);
@@ -67,7 +69,8 @@ export default function PaymentSheet({ playerId, seasons, today, onDone, onCance
     setBusy(true);
     try {
       const common = { paidOn, amount: value, method, note: note.trim() || null };
-      await api.fees.pay(playerId, mode === 'auto' ? common : { ...common, seasonId, months: selected });
+      const r = await api.fees.pay(playerId, mode === 'auto' ? common : { ...common, seasonId, months: selected });
+      toast(`Pago de ${clp(value)} registrado`, { undo: async () => { await api.fees.deletePayment(r.id); onDone(); } });
       onDone();
     } catch (err) {
       setError(err instanceof ApiFailure ? failureText(err) : 'Error');

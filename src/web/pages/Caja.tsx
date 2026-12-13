@@ -6,8 +6,9 @@ import { todayInChile } from '../../shared/dates';
 import { MONTH_LONG } from '../../shared/fees';
 import { ApiFailure, api, errorText } from '../api';
 import MoneyInput from '../components/MoneyInput';
-import { clp, formatDate } from '../labels';
+import { clp, dayDate, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
+import { useToast } from '../toast';
 
 const KIND_LABEL: Record<ExpenseKind, string> = { una_vez: 'Una vez', mensual: 'Mensual', cuotas: 'En cuotas' };
 const INCOME_KIND: Record<IncomeKind, string> = { auspicio: 'Auspicio', rifa: 'Rifa', aporte: 'Aporte', otro: 'Otro' };
@@ -67,7 +68,7 @@ export function CajaResumen() {
               <li key={`${u.expenseId}-${u.seq}`}>
                 <Link to={`/finanzas/caja/gastos/${u.expenseId}`} className="caja-t">
                   {itemLabel(u)}
-                  <small>{u.overdue ? 'Venció' : 'Vence'} {formatDate(u.dueOn)}</small>
+                  <small>{u.overdue ? 'Venció' : 'Vence'} {dayDate(u.dueOn)}</small>
                 </Link>
                 {u.overdue ? <span className="chip danger">{clp(u.amount)}</span> : <span className="caja-amt">{clp(u.amount)}</span>}
               </li>
@@ -92,7 +93,7 @@ export function CajaResumen() {
                 <span className="caja-t">
                   {m.expenseId ? <Link to={`/finanzas/caja/gastos/${m.expenseId}`}>{m.description}</Link> : m.description}
                   <small>
-                    {m.kind === 'cuotas' ? m.detail : `${formatDate(m.date)} · ${m.detail}`}
+                    {m.kind === 'cuotas' ? m.detail : `${dayDate(m.date)} · ${m.detail}`}
                     {m.receiptUrl && <> · <a href={m.receiptUrl} target="_blank" rel="noreferrer">comprobante</a></>}
                     {m.kind === 'ingreso' && m.id && (confirmIncome === m.id ? (
                       <> · <button type="button" className="link danger" onClick={async () => {
@@ -130,6 +131,7 @@ export function CajaResumen() {
 
 /** Formulario de nuevo gasto: una vez, mensual o en cuotas. */
 export function NuevoGasto() {
+  const toast = useToast();
   const today = todayInChile();
   const nav = useNavigate();
   const cats = useAsync(() => api.caja.categories(), []);
@@ -164,6 +166,7 @@ export function NuevoGasto() {
         paidOn: f.kind === 'una_vez' && f.alreadyPaid ? f.paidOn : null, paidCount, note: f.note.trim() || null,
       });
       if (file) await api.caja.uploadDocument(id, file).catch(() => undefined);
+      toast('Gasto registrado');
       nav(`/finanzas/caja/gastos/${id}`);
     } catch (err) {
       setError(fail(err));
@@ -238,6 +241,7 @@ export function NuevoGasto() {
 
 /** Detalle de un gasto: cuotas o meses, pagar, comprobantes, terminar y borrar. */
 export function GastoDetalle() {
+  const toast = useToast();
   const { id = '' } = useParams();
   const today = todayInChile();
   const nav = useNavigate();
@@ -270,6 +274,8 @@ export function GastoDetalle() {
     if (!sel) return;
     await run(async () => {
       const r = await api.caja.payItem(e.id, sel.seq, paidOn);
+      const seq = sel.seq;
+      toast(`Pago de ${clp(sel.amount)} registrado`, { undo: async () => setData(await api.caja.unpayItem(e.id, seq)) });
       if (file) await api.caja.uploadReceipt(e.id, sel.seq, file).then(() => api.caja.expense(e.id)).then(setData).catch(() => undefined);
       setPicked(null);
       return file ? undefined : r;
@@ -333,7 +339,7 @@ export function GastoDetalle() {
           ? <button data-w type="button" className="btn" onClick={() => run(() => api.caja.endExpense(e.id, null))}>Reanudar</button>
           : <button data-w type="button" className="btn" onClick={() => run(() => api.caja.endExpense(e.id, endOfMonth(today) < e.firstDue ? e.firstDue : endOfMonth(today)))}>Terminar desde el próximo {word}</button>)}
         {confirm === 'delete'
-          ? <><button type="button" className="btn danger" onClick={() => run(async () => { await api.caja.deleteExpense(e.id); nav('/finanzas/caja'); })}>Sí, borrar el gasto</button><button type="button" className="btn" onClick={() => setConfirm(null)}>No</button></>
+          ? <><button type="button" className="btn danger" onClick={() => run(async () => { await api.caja.deleteExpense(e.id); toast('Gasto borrado'); nav('/finanzas/caja'); })}>Sí, borrar el gasto</button><button type="button" className="btn" onClick={() => setConfirm(null)}>No</button></>
           : <button data-w type="button" className="btn danger" onClick={() => setConfirm('delete')}>Borrar gasto</button>}
       </div>
     </section>
@@ -342,6 +348,7 @@ export function GastoDetalle() {
 
 /** Otro ingreso: auspicio, rifa, aporte u otro. */
 export function NuevoIngreso() {
+  const toast = useToast();
   const today = todayInChile();
   const nav = useNavigate();
   const [f, setF] = useState({ receivedOn: today, amount: '', kind: 'auspicio' as IncomeKind, description: '' });
@@ -354,6 +361,7 @@ export function NuevoIngreso() {
     try {
       const { id } = await api.caja.createIncome({ receivedOn: f.receivedOn, amount: Number(f.amount), kind: f.kind, description: f.description.trim() });
       if (file) await api.caja.uploadIncomeReceipt(id, file).catch(() => undefined);
+      toast('Ingreso registrado');
       nav('/finanzas/caja');
     } catch (err) { setError(fail(err)); }
   };

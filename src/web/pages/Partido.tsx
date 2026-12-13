@@ -7,6 +7,7 @@ import { CLUB } from '../club';
 import FileInput from '../components/FileInput';
 import { useAsync } from '../useAsync';
 import { RESULT_CLASS, RESULT_LABEL, scoreOf } from './Partidos';
+import { useToast } from '../toast';
 
 const BUTTONS: { status: CallStatus; label: string }[] = [
   { status: 'va', label: '✅ Va' },
@@ -263,6 +264,7 @@ function Stepper({ label, value, max, onChange }: { label: string; value: number
 }
 
 export function PlanillaPartido() {
+  const toast = useToast();
   const { id, data, error, reload } = useMatch();
   const nav = useNavigate();
   const [lines, setLines] = useState<SheetLine[] | null>(null);
@@ -315,6 +317,7 @@ export function PlanillaPartido() {
         goalsFor: num(gf), goalsAgainst: num(ga),
         players: lines.filter((l) => l.attended).map((l) => ({ playerId: l.playerId, goals: l.goals, yellow: l.yellow, red: l.red, redGames: l.red && l.redGames ? Number(l.redGames) : null })),
       });
+      toast('Planilla guardada');
       nav(`/deportivo/partidos/${id}`, { replace: true });
     } catch (err: any) { setFail(errorText(err?.code ?? 'error')); setBusy(false); }
   };

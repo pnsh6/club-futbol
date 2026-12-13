@@ -61,18 +61,23 @@ describe('ingreso', () => {
 });
 
 describe('menú por perfil', () => {
-  it('super usuario: 3 áreas y Usuarios', () => {
+  it('super usuario: 3 áreas y Usuarios en su menú personal', async () => {
     header(me('admin'));
     expect(screen.getByRole('navigation', { name: 'Secciones' }).querySelectorAll('a')).toHaveLength(3);
-    expect(screen.getByRole('link', { name: 'Usuarios' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Menú de/ }));
+    expect(screen.getByRole('link', { name: /Usuarios y accesos/ })).toHaveAttribute('href', '/usuarios');
+    expect(screen.getByRole('button', { name: /Cambiar mi clave/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Salir/ })).toBeInTheDocument();
   });
-  it('secretario: Administración y Deportivo, sin Usuarios', () => {
+  it('secretario: Plantel y Deportivo, sin Usuarios', () => {
     header(me('secretario'));
     const nav = screen.getByRole('navigation', { name: 'Secciones' });
-    expect(nav).toHaveTextContent('Administración');
+    expect(nav).toHaveTextContent('Plantel');
     expect(nav).toHaveTextContent('Deportivo');
     expect(nav).not.toHaveTextContent('Finanzas');
-    expect(screen.queryByRole('link', { name: 'Usuarios' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Menú de/ }));
+    expect(screen.queryByRole('link', { name: /Usuarios/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Cambiar mi clave/ })).toBeInTheDocument();
   });
   it('contador: solo Finanzas', () => {
     header(me('contador'), '/finanzas');

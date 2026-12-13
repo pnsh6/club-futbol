@@ -6,9 +6,10 @@ import { todayInChile } from '../../shared/dates';
 import type { Category, MatchListItem } from '../../shared/types';
 import { api } from '../api';
 import { useMe } from '../auth';
-import { clp } from '../labels';
+import { clp, dayDate } from '../labels';
 import { useAsync } from '../useAsync';
 import { Hero } from './Partidos';
+import { QuienPago } from '../components/QuienPago';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -18,7 +19,7 @@ export function longDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} de ${MONTHS[m - 1]}`;
 }
-const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const ddmm = (iso: string) => dayDate(iso);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const ok = <T,>(p: Promise<T>) => p.catch(() => null);
 
@@ -83,6 +84,7 @@ export default function Inicio() {
   const me = useMe();
   const today = todayInChile();
   const parts = homeParts(me.role);
+  const [paying, setPaying] = useState(false);
   const { sport, money, admin, users, acts } = parts;
 
   const d = useAsync(async () => {
@@ -184,7 +186,7 @@ export default function Inicio() {
   const ligaCards = leagueLines.length
     ? [
       <Link key="all" className="kpi" to="/deportivo">
-        <span>Liga · {plural(leagueLines.length, 'serie', 'series')}</span>
+        <span>Liga · {plural(leagueLines.length, 'categoría', 'categorías')}</span>
         <b>{best.row.pos}° de {best.group.rows.length}</b>
         <small className="ok">Mejor: {best.cat.name}</small>
         <ul className="series">{leagueLines.map((l) => <li key={l.cat.id}><span>{l.cat.name}</span><b>{l.row.pos}°/{l.group.rows.length}</b></li>)}</ul>
@@ -208,9 +210,9 @@ export default function Inicio() {
     : [jugC, feeC, cajaC, ligaC];
 
   const QUICK: Partial<Record<Role, [string, string, string][]>> = {
-    admin: [['＋', 'Nuevo jugador', '/jugadores/nuevo'], ['$', 'Registrar pago', '/finanzas/jugadores'], ['⚽', 'Nuevo partido', '/deportivo/partidos/nuevo'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo']],
+    admin: [['＋', 'Nuevo jugador', '/jugadores/nuevo'], ['$', 'Registrar pago', '#pagar'], ['⚽', 'Nuevo partido', '/deportivo/partidos/nuevo'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo']],
     secretario: [['＋', 'Nuevo jugador', '/jugadores/nuevo'], ['⚽', 'Nuevo partido', '/deportivo/partidos/nuevo'], ['💬', 'Mensaje al DT', next ? `/deportivo/partidos/${next.id}/mensaje` : '/deportivo'], ['📋', 'Nómina', '/nomina']],
-    contador: [['$', 'Registrar pago', '/finanzas/jugadores'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo'], ['↘', 'Nuevo ingreso', '/finanzas/caja/ingresos/nuevo'], ['🔔', 'Recordar cuotas', '/finanzas/jugadores?deudores=1']],
+    contador: [['$', 'Registrar pago', '#pagar'], ['🧾', 'Nuevo gasto', '/finanzas/caja/gastos/nuevo'], ['↘', 'Nuevo ingreso', '/finanzas/caja/ingresos/nuevo'], ['🔔', 'Recordar cuotas', '/finanzas/jugadores?deudores=1']],
   };
   const quick = acts ? QUICK[me.role] : undefined;
 
@@ -247,12 +249,15 @@ export default function Inicio() {
             <>
               <h2 className="sec">Accesos rápidos</h2>
               <nav className="quick" aria-label="Accesos rápidos">
-                {quick.map(([i, l, to]) => <Link key={l} to={to}><i aria-hidden="true">{i}</i>{l}</Link>)}
+                {quick.map(([i, l, to]) => to === '#pagar'
+                  ? <button key={l} type="button" onClick={() => setPaying(true)}><i aria-hidden="true">{i}</i>{l}</button>
+                  : <Link key={l} to={to}><i aria-hidden="true">{i}</i>{l}</Link>)}
               </nav>
             </>
           )}
         </>
       )}
+      {paying && <QuienPago onClose={() => setPaying(false)} />}
     </section>
   );
 }

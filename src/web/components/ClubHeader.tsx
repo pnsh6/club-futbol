@@ -1,9 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { areasFor, homeFor, type Area } from '../../shared/access';
-import { useMe } from '../auth';
+import { pageAllowed, useMe } from '../auth';
 import { CLUB } from '../club';
+import { Buscador } from './Buscador';
+import { BallIcon, CashIcon, DocIcon, HomeIcon, ImportIcon, KeyIcon, MoreIcon, ReceiptIcon, SearchIcon, TagIcon, UsersIcon, WhistleIcon } from './Icons';
 import { MeButton } from './MeMenu';
+import { Sheet } from './Sheet';
 
 export function sectionFor(path: string): string {
   if (path === '/') return 'Inicio';
@@ -104,11 +107,12 @@ export function ClubHeader() {
   const sub = area ? SUBMENU[area].filter((s) => !s.adminOnly || me.role === 'admin') : [];
   return (
     <>
-      <header className="topbar club-header">
+      <header className="topbar club-header staff">
         {brand}
         <nav className="club-nav" aria-label="Secciones">{areas.map(top)}</nav>
-        <MeButton />
+        <span className="hd-tools"><SearchButton /><MeButton /></span>
       </header>
+      <BottomNav area={area} />
       {area && <nav className="segmented subnav" aria-label={area}>
         {sub.map((s) => (
           <NavLink key={s.to} to={s.to} end={s.end}
@@ -134,4 +138,65 @@ export function backFor(path: string): { to: string; label: string } | null {
   if (/^\/deportivo\/partidos\/[^/]+$/.test(path)) return { to: '/deportivo', label: 'Partidos' };
   if (/^\/deportivo\/entrenador\/.+/.test(path)) return { to: '/deportivo/entrenador', label: 'Entrenador' };
   return null;
+}
+
+function SearchButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="search-btn" aria-label="Buscar jugador" onClick={() => setOpen(true)}><SearchIcon /></button>
+      {open && <Buscador onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+type Item = { to: string; label: string; icon: ReactNode; on: boolean };
+
+/** Barra de abajo en el celular (en el computador queda el menú de arriba). Cada perfil ve solo lo suyo. */
+function BottomNav({ area }: { area: Area | null }) {
+  const me = useMe();
+  const path = useLocation().pathname;
+  const [more, setMore] = useState(false);
+  const areas = areasFor(me.role);
+  const items: Item[] = [{ to: '/', label: 'Inicio', icon: <HomeIcon />, on: path === '/' }];
+  if (me.role === 'contador') {
+    items.push(
+      { to: '/finanzas', label: 'Cuotas', icon: <CashIcon />, on: path === '/finanzas' || path === '/finanzas/' },
+      { to: '/finanzas/jugadores', label: 'Jugadores', icon: <UsersIcon />, on: path.startsWith('/finanzas/jugadores') },
+      { to: '/finanzas/caja', label: 'Caja', icon: <ReceiptIcon />, on: path.startsWith('/finanzas/caja') || path.startsWith('/finanzas/configuracion') },
+    );
+  } else {
+    if (areas.includes('Plantel')) items.push({ to: '/plantel', label: 'Plantel', icon: <UsersIcon />, on: area === 'Plantel' && !path.startsWith('/catalogo') });
+    if (areas.includes('Finanzas')) items.push({ to: '/finanzas', label: 'Finanzas', icon: <CashIcon />, on: area === 'Finanzas' });
+    if (areas.includes('Deportivo')) items.push({ to: '/deportivo', label: 'Partidos', icon: <BallIcon />, on: area === 'Deportivo' && !path.startsWith('/deportivo/entrenador') });
+  }
+  const extra: { to: string; label: string; hint?: string; icon: ReactNode }[] = [
+    { to: '/deportivo/entrenador', label: 'Entrenador', hint: 'Plantel deportivo y planificar', icon: <WhistleIcon /> },
+    { to: '/catalogo', label: 'Categorías y temporadas', icon: <TagIcon /> },
+    { to: '/nomina', label: 'Nómina', icon: <DocIcon /> },
+    { to: '/importar', label: 'Importar jugadores', icon: <ImportIcon /> },
+    { to: '/usuarios', label: 'Usuarios y accesos', icon: <KeyIcon /> },
+  ].filter((x) => me.role !== 'contador' && pageAllowed(me.role, x.to));
+  const moreOn = extra.some((x) => path.startsWith(x.to));
+  return (
+    <>
+      <nav className="bnav" aria-label="Menú principal">
+        {items.map((i) => (
+          <Link key={i.to} to={i.to} className={i.on ? 'on' : undefined} aria-current={i.on ? 'page' : undefined}>{i.icon}<span>{i.label}</span></Link>
+        ))}
+        {extra.length > 0 && (
+          <button type="button" className={more || moreOn ? 'on' : undefined} onClick={() => setMore(true)}><MoreIcon /><span>Más</span></button>
+        )}
+      </nav>
+      {more && (
+        <Sheet title="Más" onClose={() => setMore(false)}>
+          <ul className="plain menu-list">
+            {extra.map((x) => (
+              <li key={x.to}><Link to={x.to} onClick={() => setMore(false)}><span className="mi">{x.icon}</span><span className="grow"><span>{x.label}</span>{x.hint && <small className="muted">{x.hint}</small>}</span></Link></li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+    </>
+  );
 }

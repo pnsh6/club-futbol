@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { ClubHeader, areaFor, sectionFor } from '../../src/web/components/ClubHeader';
@@ -49,7 +49,7 @@ describe('header del club', () => {
     expect(sub).not.toHaveTextContent('Cuotas');
     unmount();
     render(<MemoryRouter initialEntries={['/finanzas/jugadores/x']}><ClubHeader /></MemoryRouter>);
-    expect(screen.getByRole('link', { name: 'Finanzas' })).toHaveAttribute('aria-current', 'page');
+    expect(within(screen.getByRole('navigation', { name: 'Secciones' })).getByRole('link', { name: 'Finanzas' })).toHaveAttribute('aria-current', 'page');
     const fin = screen.getByRole('navigation', { name: 'Finanzas' });
     expect(fin).toHaveTextContent('Cuotas');
     expect(fin).toHaveTextContent('Jugadores');
@@ -61,5 +61,15 @@ describe('header del club', () => {
     expect(screen.getByRole('img', { name: `Escudo de ${CLUB.name}` })).toBeInTheDocument();
     expect(screen.getByText(CLUB.name)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Categorías' })).toBeInTheDocument();
+  });
+  it('barra de abajo por perfil y buscador', async () => {
+    render(<MemoryRouter initialEntries={['/finanzas/caja']}><ClubHeader /></MemoryRouter>);
+    const bar = screen.getByRole('navigation', { name: 'Menú principal' });
+    expect(within(bar).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Plantel', 'Finanzas', 'Partidos']);
+    expect(within(bar).getByRole('link', { name: 'Finanzas' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(within(bar).getByRole('button', { name: 'Más' }));
+    const more = screen.getByRole('dialog', { name: 'Más' });
+    expect(within(more).getByRole('link', { name: /Entrenador/ })).toHaveAttribute('href', '/deportivo/entrenador');
+    expect(within(more).getByRole('link', { name: /Usuarios y accesos/ })).toBeInTheDocument();
   });
 });

@@ -5,19 +5,23 @@ import { api } from '../api';
 import { formatDate } from '../labels';
 import { downloadRoster } from '../lib/xlsx';
 import { useAsync } from '../useAsync';
+import { Cargando } from '../components/Cargando';
 
 export default function Nomina() {
   const catalog = useAsync(() => Promise.all([api.categories.list(), api.seasons.list()]), []);
   const [categoryId, setCategoryId] = useState('');
   const [seasonId, setSeasonId] = useState('');
   const [roster, setRoster] = useState<RosterResponse | null>(null);
+  const [loading, setLoading] = useState(true);
   const [categories, seasons] = catalog.data ?? [{ items: [] }, { items: [] }];
 
   useEffect(() => {
     if (!categoryId && categories.items[0]) setCategoryId(categories.items[0].id);
   }, [categories.items, categoryId]);
   useEffect(() => {
-    if (categoryId) api.rosters.get(categoryId, seasonId || undefined).then(setRoster, () => setRoster(null));
+    if (!categoryId) return;
+    setLoading(true);
+    api.rosters.get(categoryId, seasonId || undefined).then(setRoster, () => setRoster(null)).finally(() => setLoading(false));
   }, [categoryId, seasonId]);
 
   return (
@@ -38,6 +42,7 @@ export default function Nomina() {
           {seasons.items.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </div>
+      {(catalog.loading || (categoryId && loading)) && !roster && <Cargando texto="Cargando nómina…" />}
       {roster && (
         <div className="panel">
           <h2>Nómina {roster.category.name} · Temporada {roster.season.name}</h2>

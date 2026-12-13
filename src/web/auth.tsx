@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { areasFor, canUse, type Me, type Role } from '../shared/access';
 import { api, ApiFailure } from './api';
 import Ingresar, { CrearClave } from './pages/Ingresar';
+import { Cargando } from './components/Cargando';
 
 /** Usuario por defecto fuera del proveedor (pruebas de componentes): super usuario. */
 const DEFAULT_ME: Me = { id: 'local', name: 'Fran', role: 'admin', categoryIds: null, playerId: null };
@@ -49,7 +50,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, []);
   const logout = () => { api.auth.logout().finally(() => { setS({ kind: 'fuera' }); window.history.replaceState(null, '', '/'); }); };
 
-  if (s.kind === 'cargando') return null;
+  if (s.kind === 'cargando') return <main><Cargando /></main>;
   if (s.kind === 'error') return <main className="login"><p className="muted">No se pudo conectar. <button className="link" onClick={load}>Reintentar</button></p></main>;
   if (s.kind === 'fuera') return <Ingresar onDone={(needsPin, me) => setS(needsPin ? { kind: 'clave', me } : { kind: 'dentro', me })} />;
   if (s.kind === 'clave') return <CrearClave me={s.me} onDone={(me) => setS({ kind: 'dentro', me })} />;

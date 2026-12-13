@@ -5,6 +5,7 @@ import { api } from '../api';
 import { clp } from '../labels';
 import { useAsync } from '../useAsync';
 import { Sheet } from './Sheet';
+import { Cargando } from './Cargando';
 
 /** "¿Quién pagó?": buscador con los que deben primero; al elegir abre sus pagos con la hoja de pago lista. */
 export function QuienPago({ onClose }: { onClose: () => void }) {
@@ -35,7 +36,7 @@ export function QuienPago({ onClose }: { onClose: () => void }) {
     <Sheet title="¿Quién pagó?" onClose={onClose}>
       <input type="search" aria-label="Buscar jugador" placeholder="Nombre o RUT" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
       <div className="pick-list">
-        {!list.data && <p className="muted">Cargando…</p>}
+        {!list.data && <Cargando chico />}
         {debt.length > 0 && <><h3 className="sec">Deben</h3><ul className="plain">{debt.map(row)}</ul></>}
         {rest.length > 0 && <><h3 className="sec">Al día</h3><ul className="plain">{rest.slice(0, q ? 30 : 8).map(row)}</ul></>}
         {list.data && !items.length && <p className="muted">Nadie con ese nombre o RUT.</p>}

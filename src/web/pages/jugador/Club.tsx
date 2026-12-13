@@ -9,6 +9,7 @@ import { useAsync } from '../../useAsync';
 import { Liga } from '../Entrenador';
 import { CLUB } from '../../club';
 import { Hero, RESULT_CLASS, RESULT_LABEL, Rendimiento, scoreOf } from '../Partidos';
+import { Cargando } from '../../components/Cargando';
 
 const ddmm = (date: string) => dayDate(date);
 const DOW = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -21,7 +22,7 @@ function MyAnswer({ matchId, date, onChange }: { matchId: string; date: string; 
   const [why, setWhy] = useState(false);
   const [editing, setEditing] = useState(false);
   const d = mine.data;
-  if (!d) return null;
+  if (!d) return mine.loading ? <Cargando chico /> : null;
   if (d.blocked) return <p className="answered off">{d.blocked === 'suspendido' ? 'Estás suspendido para este partido.' : 'Estás marcado como lesionado. Avisa al secretario cuando vuelvas.'}</p>;
   const answer = async (status: 'va' | 'no_va' | 'trabajo') => {
     setBusy(true);
@@ -76,6 +77,7 @@ export default function Club() {
   return (
     <section className="partidos club-jugador">
       {list.error && <p className="error" role="alert">No se pudieron cargar los partidos.</p>}
+      {!list.data && !list.error && <Cargando texto="Cargando partidos…" />}
       {next && <Hero m={next} today={todayInChile()} rivalCrest={crests[next.rival] ?? null} actions={false} extra={<MyAnswer matchId={next.id} date={next.date} onChange={list.reload} />} />}
       <Liga categoryId={categoryId} />
       <Rendimiento categoryId={categoryId} />

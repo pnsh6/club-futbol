@@ -3,6 +3,7 @@ import { MONTH_LONG } from '../../shared/fees';
 import { ApiFailure, api, errorText } from '../api';
 import { useAsync } from '../useAsync';
 import MoneyInput from './MoneyInput';
+import { Cargando } from './Cargando';
 
 const MONTHS = MONTH_LONG.slice(1).map((name, i) => ({ value: i + 1, name: name[0].toUpperCase() + name.slice(1) }));
 
@@ -24,7 +25,7 @@ export default function FeeConfigPanel({ seasonId, seasonName }: { seasonId: str
     });
   }, [data.data]);
 
-  if (!data.data || !form) return <p className="muted">Cargando…</p>;
+  if (!data.data || !form) return <Cargando />;
   const config = data.data;
   const set = (patch: Partial<Form>) => { setForm({ ...form, ...patch }); setSaved(false); };
 

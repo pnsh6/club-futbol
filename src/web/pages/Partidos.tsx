@@ -9,6 +9,7 @@ import { api, errorText, type MatchInput } from '../api';
 import { useAsync } from '../useAsync';
 import { useToast } from '../toast';
 import { CategoryTabs, storedCategory, useCategory } from '../components/CategoryTabs';
+import { Cargando, Ocupado } from '../components/Cargando';
 
 export { CAT_KEY } from '../components/CategoryTabs';
 
@@ -75,7 +76,7 @@ function Standings({ categoryId, onCrests }: { categoryId: string; onCrests: (c:
   const [pick, setPick] = useState<number | null>(null);
   useEffect(() => { setPick(null); }, [categoryId]);
   useEffect(() => { if (lg.data?.configured) onCrests(lg.data.crests, lg.data.team); else onCrests({}, null); }, [lg.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (lg.loading && !lg.data) return null;
+  if (lg.loading && !lg.data) return <Cargando chico texto="Cargando tabla de la liga…" />;
   if (lg.error) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted">No se pudo leer la tabla de la liga. Intenta más tarde.</p></div></>);
   const d = lg.data;
   if (!d) return null;
@@ -129,7 +130,7 @@ export function Rendimiento({ categoryId }: { categoryId: string }) {
   const st = useAsync(() => api.matches.stats(categoryId), [categoryId]);
   const [board, setBoard] = useState<Board>('goals');
   const d = st.data;
-  if (!d) return null;
+  if (!d) return st.loading ? <Cargando chico /> : null;
   const t = d.team;
   const title = `Rendimiento${d.seasonName ? ` ${d.seasonName}` : ''}`;
   if (t.played === 0) return (<><h2 className="sec">{title}</h2><div className="panel"><p className="muted small">Aparece cuando subas la planilla del primer partido jugado.</p></div></>);
@@ -287,7 +288,7 @@ function MatchForm({ initial, lockCategory, onSubmit, submitText }: {
       </div>
       <div className="bar">
         <button type="button" className="btn" onClick={() => nav(-1)}>Cancelar</button>
-        <button type="submit" className="btn" disabled={busy}>{submitText}</button>
+        <button type="submit" className="btn" disabled={busy}><Ocupado si={busy} texto="Guardando…">{submitText}</Ocupado></button>
       </div>
     </form>
   );
@@ -322,7 +323,7 @@ export function EditarPartido() {
   const toast = useToast();
   const d = useAsync(() => api.matches.get(id), [id]);
   if (d.error) return <p className="error" role="alert">No se pudo cargar el partido.</p>;
-  if (!d.data) return <p className="muted">Cargando…</p>;
+  if (!d.data) return <Cargando />;
   const m = d.data.match;
   return (
     <section>

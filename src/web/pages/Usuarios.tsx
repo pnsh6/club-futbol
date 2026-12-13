@@ -7,6 +7,7 @@ import { formatRut } from '../../shared/rut';
 import { api, ApiFailure, errorText, type AccessCode, type UserView } from '../api';
 import { CLUB } from '../club';
 import { useAsync } from '../useAsync';
+import { Cargando, Ocupado } from '../components/Cargando';
 
 type StaffRole = Exclude<Role, 'jugador'>;
 const ORDER: StaffRole[] = ['admin', 'secretario', 'directorio', 'contador', 'dt', 'pf'];
@@ -53,7 +54,7 @@ function subtitle(u: UserView): string {
 
 export default function Usuarios() {
   const res = useAsync(() => Promise.all([api.users.list(), api.categories.list()]), []);
-  if (res.loading) return <p className="muted">Cargando…</p>;
+  if (res.loading) return <Cargando />;
   if (res.error || !res.data) return <p className="error">No se pudieron cargar los usuarios.</p>;
   const [{ items, players }, cats] = res.data;
   const catName = (id: string) => cats.items.find((c) => c.id === id)?.name ?? id;
@@ -104,7 +105,7 @@ export function UsuarioForm() {
   const { id } = useParams();
   const nav = useNavigate();
   const res = useAsync(() => Promise.all([id ? api.users.list() : Promise.resolve(null), api.categories.list()]), [id]);
-  if (res.loading) return <p className="muted">Cargando…</p>;
+  if (res.loading) return <Cargando />;
   if (res.error || !res.data) return <p className="error">No se pudo cargar.</p>;
   const [list, cats] = res.data;
   const user = id ? list?.items.find((u) => u.id === id) : undefined;
@@ -206,7 +207,7 @@ export function AccesoJugadores() {
         <h2 style={{ margin: 0 }}>Acceso de jugadores</h2>
         {p && <p style={{ margin: 0 }}><b>{p.withAccess} de {p.total}</b> jugadores activos tienen acceso.</p>}
         <p className="small muted" style={{ margin: 0 }}>Cada jugador ve las estadísticas de su categoría y su propio perfil. También puedes dar acceso uno por uno desde su ficha.</p>
-        {!codes && p && p.withAccess < p.total && <button className="btn" disabled={busy} onClick={grant}>Dar acceso a los {p.total - p.withAccess} que faltan</button>}
+        {!codes && p && p.withAccess < p.total && <button className="btn" disabled={busy} onClick={grant}><Ocupado si={busy} texto="Dando acceso…">Dar acceso a los {p.total - p.withAccess} que faltan</Ocupado></button>}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       {codes && (

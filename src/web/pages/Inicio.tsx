@@ -12,6 +12,7 @@ import { Hero } from './Partidos';
 import { QuienPago } from '../components/QuienPago';
 import { BallIcon, BankIcon, BellIcon, CashIcon, ChatIcon, ClockIcon, DocIcon, EyeIcon, KeyIcon, PlusIcon, ReceiptIcon } from '../components/Icons';
 import { useToast } from '../toast';
+import { Cargando } from '../components/Cargando';
 
 /** Avisos pospuestos: clave → fecha (yyyy-mm-dd) desde la que vuelven a aparecer. */
 const SNOOZE = 'club.snooze';
@@ -247,7 +248,7 @@ export default function Inicio() {
         <p>{longDate(today)}</p>
         {me.role === 'directorio' && <span className="badge-ro"><EyeIcon /> Solo lectura</span>}
       </div>
-      {d.loading && !x && <p className="muted">Cargando…</p>}
+      {d.loading && !x && <Cargando />}
       {x && (
         <>
           {sport && next && <Hero m={next as MatchListItem} today={today} rivalCrest={rivalCrest} actions={acts} />}

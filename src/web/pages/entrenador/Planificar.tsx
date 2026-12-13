@@ -6,6 +6,7 @@ import type { MatchRow } from '../../../shared/types';
 import { api } from '../../api';
 import { dayDate } from '../../labels';
 import { useAsync } from '../../useAsync';
+import { BalonGira, Cargando } from '../../components/Cargando';
 
 const DEFAULT: Lines = [1, 4, 4, 2];
 const canPlay = (r: MatchRow) => !r.injured && !r.suspended && (r.status === 'va' || r.status === 'por_confirmar');
@@ -46,7 +47,7 @@ export default function Planificar() {
 
   const d = detail.data;
   if (detail.error) return <section><p className="error" role="alert">No se pudo cargar el partido.</p></section>;
-  if (!d || !lines) return null;
+  if (!d || !lines) return <Cargando texto="Cargando partido…" />;
   const rows = d.rows;
   const byId = new Map(rows.map((r) => [r.playerId, r]));
   const nameOf = (pid: string) => byId.get(pid)?.name ?? '?';
@@ -75,7 +76,7 @@ export default function Planificar() {
       
       <div className="qv-head">
         <div><h1>Planificar vs {d.match.rival}</h1><span className="muted">{dayDate(d.match.date)} · {rows.filter((r) => canPlay(r) && r.status === 'va').length} confirmados</span></div>
-        <span className="muted small" role="status">{state === 'guardando' ? 'Guardando…' : state === 'guardado' ? 'Guardado' : state === 'error' ? 'No se pudo guardar' : ''}</span>
+        <span className="muted small" role="status">{state === 'guardando' ? <><BalonGira />Guardando…</> : state === 'guardado' ? 'Guardado' : state === 'error' ? 'No se pudo guardar' : ''}</span>
       </div>
 
       <h2 className="sec">Formación · {formationName(lines)}</h2>

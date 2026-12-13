@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiFailure, api, errorText, type LeagueConfig, type LeagueRun, type LeagueSettingsInput } from '../api';
 import { useAsync } from '../useAsync';
+import { Cargando, Ocupado } from '../components/Cargando';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' });
@@ -50,7 +51,7 @@ function LigaPanel({ cfg, onChange }: { cfg: LeagueConfig; onChange: () => void 
       <div className="kv"><span>Última lectura</span>
         {s.lastRunAt ? <span className={s.lastOk ? 'ok' : 'warn'}>{when(s.lastRunAt)} · {s.lastOk ? 'sin problemas' : 'con problemas'}</span> : <span className="muted">Nunca</span>}
       </div>
-      <button type="button" className="btn" onClick={sync} disabled={busy}>{busy ? 'Leyendo la liga…' : 'Leer la liga ahora'}</button>
+      <button type="button" className="btn" onClick={sync} disabled={busy}><Ocupado si={busy} texto="Leyendo la liga…">Leer la liga ahora</Ocupado></button>
       {runs && (
         <ul className="plain small" aria-label="Resultado de la lectura">
           {runs.length === 0 ? <li className="muted">Ninguna categoría tiene su página de la liga.</li> : runs.map((r) => <li key={r.categoryId}><strong>{r.name}:</strong> {runSummary(r)}</li>)}
@@ -133,7 +134,7 @@ function NameRow({ n, onChange }: { n: LeagueConfig['names'][number]; onChange: 
 export default function DeportivoConfig() {
   const cfg = useAsync(() => api.leagueConfig.get(), []);
   if (cfg.error) return <p className="error" role="alert">No se pudo cargar la configuración.</p>;
-  if (!cfg.data) return <p className="muted">Cargando…</p>;
+  if (!cfg.data) return <Cargando />;
   const d = cfg.data;
   const reload = () => cfg.reload();
   const byCat = new Map<string, LeagueConfig['names']>();

@@ -17,6 +17,7 @@ import { PitchView } from '../components/PitchView';
 import { clp, FEE_LABEL, FOOT_LABEL, HEALTH_LABEL, LEAVE_LABEL, STATUS_LABEL, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
 import { useToast } from '../toast';
+import { Cargando } from '../components/Cargando';
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   if (value === null || value === undefined || value === '' || value === false || value === 0) return null;
@@ -103,7 +104,7 @@ export default function Ficha() {
   const [tab, setTab] = useState<Tab>('Resumen');
   const res = useAsync(() => Promise.all([api.players.get(id), api.positions.list()]), [id]);
   if (res.error) return <p className="error">No se encontró el jugador.</p>;
-  if (!res.data) return <p className="muted">Cargando…</p>;
+  if (!res.data) return <Cargando />;
   const [d, { items: positions }] = res.data;
   const p = d.player;
   const docAlerts = d.documents.filter((x) => x.expiry === 'vencido' || x.expiry === 'por_vencer').length;

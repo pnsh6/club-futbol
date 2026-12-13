@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { todayInChile } from '../../shared/dates';
 import { api } from '../api';
 import FeeConfigPanel from '../components/FeeConfigPanel';
@@ -13,12 +13,16 @@ import { clp, dayDate } from '../labels';
 import { useAsync } from '../useAsync';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
 
-/** Finanzas > Jugadores: condición de cuotas de cada jugador, con acceso a sus pagos. */
+type Orden = 'deuda' | 'az' | 'con_deuda';
+const ORDEN: [Orden, string][] = [['deuda', 'Más deuda primero'], ['az', 'A–Z'], ['con_deuda', 'Con deuda']];
+
+/** Finanzas > Jugadores: condición de cuotas de cada jugador (mismas tarjetas que el Plantel), con acceso a sus pagos. */
 export function FinanzasJugadores() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [params] = useSearchParams();
-  const [onlyDebtors, setOnlyDebtors] = useState(() => params.get('deudores') === '1');
+  const path = useLocation().pathname;
+  const [orden, setOrden] = useState<Orden>(() => (params.get('deudores') === '1' ? 'con_deuda' : 'deuda'));
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q), 250);
     return () => clearTimeout(t);
@@ -26,9 +30,13 @@ export function FinanzasJugadores() {
   const cats = useAsync(() => api.categories.list(), []);
   const activeCats = (cats.data?.items ?? []).filter((c) => c.active);
   const [categoryId, setCategoryId] = useCategory(activeCats, true);
+  const onlyDebtors = orden === 'con_deuda';
   const list = useAsync(() => api.players.list({ q: debounced, status: 'todos', categoryId: categoryId || undefined, fee: onlyDebtors ? 'atrasado' : undefined }), [debounced, onlyDebtors, categoryId]);
   // Los dados de baja solo aparecen si quedaron debiendo: esa deuda no se puede perder de vista.
   const items = (list.data?.items ?? []).filter((p) => p.status !== 'baja' || p.fee.status === 'atrasado');
+  const due = (p: (typeof items)[number]) => (p.fee.status === 'atrasado' ? p.fee.amountDue ?? 0 : 0);
+  const sorted = orden === 'az' ? [...items].sort((a, b) => a.shortName.localeCompare(b.shortName, 'es'))
+    : [...items].sort((a, b) => due(b) - due(a) || a.shortName.localeCompare(b.shortName, 'es'));
 
   return (
     <section>
@@ -36,29 +44,38 @@ export function FinanzasJugadores() {
       <div className="search-row">
         <input type="search" aria-label="Buscar" placeholder="Buscar por nombre o RUT" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      <div className="panel">
-        <label className="check"><input type="checkbox" checked={onlyDebtors} onChange={(e) => setOnlyDebtors(e.target.checked)} /> Con deuda</label>
-        {list.data && items.length === 0 ? (
-          <p className="muted">{onlyDebtors ? 'Nadie tiene cuotas atrasadas.' : 'No hay jugadores.'}</p>
-        ) : (
-          <ul className="plain fee-rows" aria-label="Jugadores">
-            {items.map((p) => {
-              const principal = p.categories.find((c) => c.role === 'principal') ?? p.categories[0];
-              return (
-                <li key={p.id}>
-                  <Link to={`/finanzas/jugadores/${p.id}`}>
+      <div className="sort-chips" role="radiogroup" aria-label="Orden">
+        {ORDEN.map(([k, label]) => (
+          <button key={k} type="button" role="radio" aria-checked={orden === k} className={orden === k ? 'on' : undefined} onClick={() => setOrden(k)}>{label}</button>
+        ))}
+      </div>
+      {list.error && <p className="error">No se pudo cargar la lista.</p>}
+      {list.data && sorted.length === 0 ? (
+        <div className="panel"><p className="muted">{onlyDebtors ? 'Nadie tiene cuotas atrasadas.' : 'No hay jugadores.'}</p></div>
+      ) : (
+        <ul className="cards" aria-label="Jugadores">
+          {sorted.map((p) => {
+            const principal = p.categories.find((c) => c.role === 'principal') ?? p.categories[0];
+            const to = `/finanzas/jugadores/${p.id}`;
+            return (
+              <li key={p.id}>
+                <Link to={to} className={`card${path === to ? ' current' : ''}`} aria-current={path === to ? 'page' : undefined}>
+                  {p.photoUrl ? <img className="avatar" src={p.photoUrl} alt="" /> : <span className="avatar placeholder" aria-hidden="true">{p.fullName[0]}</span>}
+                  <span className="card-body">
                     <strong title={p.fullName}>{p.shortName}</strong>
                     <span className="muted small">{principal?.name ?? 'Sin categoría'}{p.status === 'baja' ? ' · Dado de baja' : ''}</span>
-                  </Link>
-                  {p.fee.status === 'atrasado' ? <span className="chip danger">Debe {clp(p.fee.amountDue ?? 0)}</span>
-                    : p.fee.status === 'al_dia' ? <span className="chip fee-al_dia">Al día</span>
-                    : <span className="chip">Sin información</span>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+                  </span>
+                  <span className="card-flags">
+                    {p.fee.status === 'atrasado' ? <span className="chip danger">Debe {clp(p.fee.amountDue ?? 0)}</span>
+                      : p.fee.status === 'al_dia' ? <span className="chip fee-al_dia">Al día</span>
+                      : <span className="chip">Sin información</span>}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

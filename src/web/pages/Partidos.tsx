@@ -58,7 +58,7 @@ export function Hero({ m, today, rivalCrest, actions = true, extra }: { m: Match
         <i style={{ width: w(m.counts.va), background: '#5fd38d' }} /><i style={{ width: w(m.counts.no_va), background: '#ff8a80' }} />
         <i style={{ width: w(m.counts.por_confirmar), background: 'rgba(255,255,255,.55)' }} />
       </div>
-      <div className="legend2"><span>✅ {m.counts.va} van</span><span>❌ {m.counts.no_va} no van</span><span>🔜 {m.counts.por_confirmar} por confirmar</span></div>
+      <div className="legend2"><span><i className="dot va" aria-hidden="true" />{m.counts.va} {m.counts.va === 1 ? 'va' : 'van'}</span><span><i className="dot no_va" aria-hidden="true" />{m.counts.no_va} no {m.counts.no_va === 1 ? 'va' : 'van'}</span><span><i className="dot por_confirmar" aria-hidden="true" />{m.counts.por_confirmar} por confirmar</span></div>
       {extra}
       {actions && (
         <div className="acts">
@@ -282,7 +282,7 @@ function MatchForm({ initial, lockCategory, onSubmit, submitText }: {
           <label>Partido<input type="time" value={f.kickoffTime} onChange={set('kickoffTime')} /></label>
         </div>
         <label>Frase para el mensaje<textarea rows={2} value={f.phrase} onChange={set('phrase')} maxLength={200} placeholder="Opcional" /></label>
-        {!lockCategory && <p className="muted small">Al guardar aparecen todos los jugadores inscritos en la categoría, en 🔜 por confirmar.</p>}
+        {!lockCategory && <p className="muted small">Al guardar aparecen todos los jugadores inscritos en la categoría, en «por confirmar».</p>}
         {fail && <p className="error" role="alert">{fail}</p>}
       </div>
       <div className="bar">

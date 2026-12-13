@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -98,11 +98,22 @@ describe('inicio', () => {
     expect(called).not.toContain('/api/users');
   });
 
+  it('pospone un aviso 7 días', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T15:00:00Z'), shouldAdvanceTime: true });
+    routes();
+    show('admin');
+    expect(await screen.findByText('Cuotas atrasadas')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Recordar «Cuotas atrasadas» en 7 días' }));
+    expect(screen.queryByText('Cuotas atrasadas')).toBeNull();
+    expect(screen.getByText(/1 aviso pospuesto/)).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('club.snooze')!)).toEqual({ cuotas: '2026-12-18' });
+  });
+
   it('directorio: solo lectura, sin accesos rápidos', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-11T15:00:00Z'), shouldAdvanceTime: true });
     routes();
     show('directorio');
-    expect(await screen.findByText('👁 Solo lectura')).toBeInTheDocument();
+    expect(await screen.findByText('Solo lectura')).toBeInTheDocument();
     expect(await screen.findByText('Cuotas atrasadas')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Accesos rápidos' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Convocatoria' })).toBeNull();

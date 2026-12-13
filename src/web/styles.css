@@ -930,3 +930,41 @@ button.action { font-family: inherit; cursor: pointer; }
 .hd-tools { display: flex; align-items: center; flex: none; }
 @media (max-width: 640px) { .club-header.staff .hd-tools { margin-left: auto; } }
 @media (max-width: 640px) { body:has(.bnav) .fab { bottom: calc(100px + env(safe-area-inset-bottom)); } }
+
+/* Puntos de estado (en vez de emojis) */
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; flex: none; background: #b9a9ad; }
+.dot.va { background: #3fbf74; } .dot.no_va { background: #ff7a70; } .dot.por_confirmar { background: #c9bcc0; } .dot.trabajo { background: #e5a93a; } .dot.fuera { background: #8a1c2c; }
+.hero .dot.por_confirmar { background: rgba(255, 255, 255, .6); }
+.task .ic { color: var(--green-strong); background: rgba(138, 28, 44, .09); }
+.task .ic svg { width: 20px; height: 20px; }
+.quick a i svg, .quick button i svg { width: 24px; height: 24px; }
+.badge-ro svg { width: 15px; height: 15px; }
+.tasks li { display: flex; align-items: center; }
+.tasks li .task { flex: 1; min-width: 0; padding-right: 6px; }
+.tasks li + li { border-top: 1px solid var(--line); } .tasks li + li .task { border-top: 0; }
+.later { flex: none; width: 34px; height: 34px; margin-right: 10px; border-radius: 50%; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.later svg { width: 17px; height: 17px; } .later:hover { background: rgba(0, 0, 0, .05); }
+.later-note { margin: 6px 4px 0; }
+
+/* Orden en Finanzas › Jugadores */
+.sort-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.sort-chips button { border: 1px solid var(--glass-border); background: rgba(255, 255, 255, .6); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 650; padding: 7px 13px; border-radius: 99px; cursor: pointer; }
+.sort-chips button.on { background: rgba(138, 28, 44, .12); color: var(--green-strong); border-color: rgba(138, 28, 44, .35); }
+
+/* Computador: lista y detalle lado a lado */
+.split { display: grid; grid-template-columns: minmax(340px, 400px) 1fr; gap: 20px; align-items: start; }
+.split-list { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 2px 6px 20px 2px; }
+.split-list .cards { grid-template-columns: 1fr !important; }
+.split-list .page-head h1 { font-size: 1.3rem; }
+.split-detail { min-width: 0; }
+.split-empty { display: grid; place-items: center; min-height: 240px; }
+.card.current { outline: 2px solid rgba(138, 28, 44, .55); outline-offset: -2px; }
+@media (min-width: 1100px) {
+  main:has(.split) { max-width: 1360px; }
+  body:has(.split) .topbar { max-width: 1340px; }
+  body:has(.split) .subnav { max-width: 1332px; }
+  main:has(.split) > .back { display: none; }
+}
+.ro-tag { color: #14284a; font-weight: 700; }
+.club-header:not(:has(.club-nav)) .me-btn { margin-left: auto; }
+.caja-rows .caja-t { flex: 1; min-width: 0; }

@@ -464,3 +464,54 @@ export function groupOverdue<T extends { expenseId: string; overdue: boolean }>(
   }
   return out;
 }
+
+/** Lo que hay que pagar ya (atrasado o que vence en 7 días), cada uno con su botón Pagar. Se abre desde "Para revisar". */
+export function GastosPendientes() {
+  const toast = useToast();
+  const today = todayInChile();
+  const res = useAsync(() => api.caja.summary(), []);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  if (res.error && !res.data) return <p className="error" role="alert">No se pudo cargar la caja.</p>;
+  if (!res.data) return <p className="muted">Cargando…</p>;
+  const week = addDays(today, 7);
+  const items = res.data.upcoming.filter((u) => u.overdue || u.dueOn <= week);
+  const overdue = items.filter((u) => u.overdue);
+  const total = items.reduce((a, u) => a + u.amount, 0);
+  const pay = async (u: UpcomingItem) => {
+    const k = `${u.expenseId}-${u.seq}`;
+    setBusy(k); setError('');
+    try {
+      await api.caja.payItem(u.expenseId, u.seq, today);
+      toast(`Pago de ${clp(u.amount)} registrado`, { undo: async () => { await api.caja.unpayItem(u.expenseId, u.seq); res.reload(); } });
+      res.reload();
+    } catch (err) { setError(fail(err)); } finally { setBusy(''); }
+  };
+  return (
+    <section className="caja">
+      <header className="page-head">
+        <h1>{overdue.length === items.length ? `${items.length} ${items.length === 1 ? 'gasto atrasado' : 'gastos atrasados'}` : `${items.length} ${items.length === 1 ? 'gasto por pagar' : 'gastos por pagar'}`}</h1>
+      </header>
+      {items.length > 0 && <p className="muted lead">Suman {clp(total)}{overdue.length && overdue.length < items.length ? ` · ${overdue.length} atrasados` : ''}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="panel">
+        {items.length === 0 ? <p className="muted">Nada por pagar esta semana.</p> : (
+          <ul className="plain caja-rows" aria-label="Gastos por pagar">
+            {items.map((u) => (
+              <li key={`${u.expenseId}-${u.seq}`}>
+                <Link to={`/finanzas/caja/gastos/${u.expenseId}`} className="caja-t">
+                  {itemLabel(u)}
+                  <small>{u.overdue ? 'Venció' : 'Vence'} {dayDate(u.dueOn)}</small>
+                </Link>
+                <span className={u.overdue ? 'caja-amt out' : 'caja-amt'}>{clp(u.amount)}</span>
+                <button data-w type="button" className="btn sm" disabled={!!busy} onClick={() => pay(u)} aria-label={`Pagar ${itemLabel(u)}`}>{busy === `${u.expenseId}-${u.seq}` ? '…' : 'Pagar'}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);

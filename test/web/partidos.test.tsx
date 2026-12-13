@@ -42,7 +42,7 @@ it('muestra el próximo partido, la tabla de la liga con escudos, el rendimiento
   });
   renderAt('/deportivo', '/deportivo', <Partidos />);
   expect(await screen.findByText('Judiciales', { selector: '.teams strong' })).toBeInTheDocument();
-  expect(screen.getByText('✅ 14 van')).toBeInTheDocument();
+  expect(screen.getByText('14 van')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Mensaje al DT' })).toHaveAttribute('href', '/deportivo/partidos/a/mensaje');
   // tabla: abre el grupo donde está el equipo
   expect(await screen.findByRole('tab', { name: 'Decensos partidos ida', selected: true })).toBeInTheDocument();

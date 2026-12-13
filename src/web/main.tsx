@@ -7,6 +7,7 @@ import { AuthGate, pageAllowed, useMe } from './auth';
 import { BackLink } from './components/BackLink';
 import { ClubHeader, backFor } from './components/ClubHeader';
 import { ToastProvider } from './toast';
+import { Split } from './components/Split';
 import Usuarios, { UsuarioForm, AccesoJugadores } from './pages/Usuarios';
 import Club from './pages/jugador/Club';
 import MiPerfil from './pages/jugador/MiPerfil';
@@ -14,7 +15,7 @@ import Catalogo from './pages/Catalogo';
 import Cuotas from './pages/Cuotas';
 import DeportivoConfig from './pages/DeportivoConfig';
 import { FinanzasConfiguracion, FinanzasJugador, FinanzasJugadores } from './pages/Finanzas';
-import { CajaResumen, GastoDetalle, NuevoGasto, NuevoIngreso } from './pages/Caja';
+import { CajaResumen, GastoDetalle, GastosPendientes, NuevoGasto, NuevoIngreso } from './pages/Caja';
 import Ficha from './pages/Ficha';
 import Importar from './pages/Importar';
 import JugadorForm from './pages/JugadorForm';
@@ -48,17 +49,18 @@ function Shell() {
         <Allowed>
         <Routes>
           <Route path="/" element={<Inicio />} />
-          <Route path="/plantel" element={<Plantel />} />
+          <Route path="/plantel" element={<Split list={<Plantel />} empty="Elige un jugador para ver su ficha." />} />
           <Route path="/jugadores/nuevo" element={<JugadorForm />} />
-          <Route path="/jugadores/:id" element={<Ficha />} />
+          <Route path="/jugadores/:id" element={<Split list={<Plantel />}><Ficha /></Split>} />
           <Route path="/jugadores/:id/editar" element={<JugadorForm />} />
           <Route path="/catalogo" element={<Catalogo />} />
           <Route path="/finanzas" element={<Cuotas />} />
-          <Route path="/finanzas/jugadores" element={<FinanzasJugadores />} />
-          <Route path="/finanzas/jugadores/:id" element={<FinanzasJugador />} />
+          <Route path="/finanzas/jugadores" element={<Split list={<FinanzasJugadores />} empty="Elige un jugador para ver sus pagos." />} />
+          <Route path="/finanzas/jugadores/:id" element={<Split list={<FinanzasJugadores />}><FinanzasJugador /></Split>} />
           <Route path="/finanzas/caja" element={<CajaResumen />} />
           <Route path="/finanzas/caja/gastos/nuevo" element={<NuevoGasto />} />
-          <Route path="/finanzas/caja/gastos/:id" element={<GastoDetalle />} />
+          <Route path="/finanzas/caja/gastos/:id" element={<Split list={<CajaResumen />}><GastoDetalle /></Split>} />
+          <Route path="/finanzas/caja/pendientes" element={<GastosPendientes />} />
           <Route path="/finanzas/caja/ingresos/nuevo" element={<NuevoIngreso />} />
           <Route path="/finanzas/configuracion" element={<FinanzasConfiguracion />} />
           <Route path="/cuotas" element={<Navigate to="/finanzas" replace />} />

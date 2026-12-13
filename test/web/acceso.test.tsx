@@ -87,7 +87,9 @@ describe('menú por perfil', () => {
   it('DT: sin menú de áreas', () => {
     header(me('dt', { categoryIds: ['c1'] }), '/deportivo/entrenador');
     expect(screen.queryByRole('link', { name: 'Finanzas' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Rodrigo' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Secciones' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Mi plantel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Menú de Rodrigo Díaz' })).toBeInTheDocument();
   });
   it('jugador: Club y Mi perfil', () => {
     header(me('jugador', { playerId: 'p1', categoryIds: ['c1'] }), '/club');

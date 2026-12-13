@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import Entrenador from '../../src/web/pages/Entrenador';
+import { WithMe } from '../../src/web/auth';
 import { mockApi, renderAt } from './mock-api';
 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-10T12:00:00-03:00')); });
@@ -26,7 +27,7 @@ it('carrusel de partidos, liga y plantel desplegable sin cuotas', async () => {
     ] }] },
     'GET /api/coach/squad': { total: 10, players: [sp('a', 'M. Barraza', 'AR'), sp('b', 'I. Rojas', 'LI'), sp('c', 'C. Vega', 'DFC', { suspended: true }), sp('d', 'P. Herrera', 'VC', { yellows: 2 })] },
   });
-  renderAt('/deportivo/entrenador', '/deportivo/entrenador', <Entrenador />);
+  renderAt('/deportivo/entrenador', '/deportivo/entrenador', <WithMe me={{ id: 'u', name: 'Rodrigo', role: 'dt', categoryIds: null, playerId: null }}><Entrenador /></WithMe>);
   const played = await screen.findByRole('article', { name: /Jugado vs Cóndores 05\/12/ });
   expect(within(played).getByText(/jugaron/)).toHaveTextContent('14 jugaron · 2 amarillas · 0 rojas');
   expect(within(played).getByRole('link', { name: 'Ver resumen ›' })).toHaveAttribute('href', '/deportivo/partidos/m0');
@@ -53,4 +54,20 @@ it('carrusel de partidos, liga y plantel desplegable sin cuotas', async () => {
   expect(within(def).getByText('🟥 suspendido')).toBeInTheDocument();
   expect(screen.getByLabelText('2 amarillas')).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent('💰');
+});
+
+it('el resto del staff ve una línea con el próximo partido y el plantel, sin liga', async () => {
+  mockApi({
+    'GET /api/categories': { items: [{ id: 'cat-ss', name: 'Súper Senior', active: true }] },
+    'GET /api/matches': { items: [match('m0', '2026-12-05', 'Cóndores', { played: true }), match('m1', '2026-12-12', 'Judiciales')] },
+    'GET /api/league': { configured: false },
+    'GET /api/coach/squad': { total: 1, players: [sp('a', 'M. Barraza', 'AR')] },
+  });
+  renderAt('/deportivo/entrenador', '/deportivo/entrenador', <Entrenador />);
+  expect(await screen.findByText('vs Judiciales · sáb 12/12')).toBeInTheDocument();
+  expect(screen.getByText('2 van · 1 no van · 3 por confirmar')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Planificar' })).toHaveAttribute('href', '/deportivo/entrenador/partidos/m1/planificar');
+  expect(screen.queryByRole('article')).toBeNull();
+  expect(screen.queryByRole('heading', { name: /^Liga/ })).toBeNull();
+  expect(await screen.findByRole('heading', { name: /Plantel/ })).toBeInTheDocument();
 });

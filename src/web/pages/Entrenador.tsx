@@ -8,7 +8,9 @@ import type { MatchListItem, SquadPlayer } from '../../shared/types';
 import { api } from '../api';
 import { CLUB } from '../club';
 import { useAsync } from '../useAsync';
-import { useMe } from '../auth';
+import { pageAllowed, useMe } from '../auth';
+import { dayDate } from '../labels';
+import { BallIcon } from '../components/Icons';
 import { Crest, countdown } from './Partidos';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
 
@@ -186,7 +188,27 @@ function Plantel({ categoryId }: { categoryId: string }) {
   );
 }
 
-/** Deportivo › Entrenador: carrusel de partidos, liga y plantel. Nunca muestra cuotas. */
+/** Para quien también ve Partidos: una línea con el próximo partido (la tarjeta grande y la liga viven en Partidos). */
+function NextLine({ items }: { items: MatchListItem[] }) {
+  const me = useMe();
+  const next = [...items].sort((a, b) => a.date.localeCompare(b.date)).find((m) => !m.played);
+  if (!next) return <div className="panel"><p className="muted">No hay partidos por jugar.</p></div>;
+  const plan = `/deportivo/entrenador/partidos/${next.id}/planificar`;
+  const canPlan = pageAllowed(me.role, plan) && me.role !== 'directorio';
+  return (
+    <div className="panel next-line">
+      <span className="mi" aria-hidden="true"><BallIcon /></span>
+      <Link className="grow" to={`/deportivo/entrenador/partidos/${next.id}`}>
+        <b>vs {next.rival} · {dayDate(next.date)}</b>
+        <span className="muted small">{next.counts.va} van · {next.counts.no_va} no van · {next.counts.por_confirmar} por confirmar</span>
+      </Link>
+      {canPlan ? <Link className="btn sm" to={plan}>Planificar</Link> : <Link className="btn sm" to={`/deportivo/entrenador/partidos/${next.id}`}>Quién va</Link>}
+    </div>
+  );
+}
+
+/** Deportivo › Entrenador: carrusel de partidos, liga y plantel. Nunca muestra cuotas.
+ *  DT y PF ven todo aquí; el resto del staff ve solo la línea del próximo partido y el plantel. */
 export default function Entrenador() {
   const me = useMe();
   const cats = useAsync(() => api.categories.list(), []);
@@ -195,13 +217,14 @@ export default function Entrenador() {
   const list = useAsync(() => (categoryId ? api.matches.list(categoryId) : Promise.resolve({ items: [] as MatchListItem[] })), [categoryId]);
   const league = useAsync(() => (categoryId ? api.league(categoryId).catch(() => null) : Promise.resolve(null)), [categoryId]);
   const crests = league.data && league.data.configured ? league.data.crests : {};
+  const coach = me.role === 'dt' || me.role === 'pf';
 
   return (
     <section className="partidos coach">
       <CategoryTabs cats={active} value={categoryId} onChange={setChosen} />
       {list.error && <p className="error" role="alert">No se pudieron cargar los partidos.</p>}
-      {list.data && <Carousel items={list.data.items} today={todayInChile()} crests={crests} />}
-      {categoryId && <Liga categoryId={categoryId} />}
+      {list.data && (coach ? <Carousel items={list.data.items} today={todayInChile()} crests={crests} /> : <NextLine items={list.data.items} />)}
+      {categoryId && coach && <Liga categoryId={categoryId} />}
       {categoryId && <Plantel categoryId={categoryId} />}
     </section>
   );

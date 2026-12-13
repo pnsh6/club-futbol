@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { backFor } from '../../src/web/components/ClubHeader';
 import { QuienPago } from '../../src/web/components/QuienPago';
+import { Buscador } from '../../src/web/components/Buscador';
+import { WithMe } from '../../src/web/auth';
 import { dayDate, formatDate } from '../../src/web/labels';
 import { ToastProvider, useToast } from '../../src/web/toast';
 import { mockApi } from './mock-api';
@@ -88,5 +90,26 @@ describe('categoría única', () => {
     localStorage.setItem('club.categoryId', '');
     render(<Screen all={false} />);
     expect(screen.getByTestId('v')).toHaveTextContent('a');
+  });
+});
+
+describe('buscador de jugadores', () => {
+  const p = (id: string, name: string, fee: Record<string, unknown>) => ({ id, fullName: name, shortName: name, rut: `16.745.84${id}-7`, age: 30, primaryPosition: null, status: 'activo', categories: [{ name: 'Senior', role: 'principal' }], fee, docsAlert: null, photoUrl: null });
+  const players = { 'GET /api/players': { items: [p('1', 'Pedro Soto', { status: 'al_dia' }), p('2', 'Pablo Cerda', { status: 'atrasado', amountDue: 30000 })] } };
+  it('busca por nombre o RUT y ofrece ficha y pagos según el perfil', async () => {
+    mockApi(players);
+    const { unmount } = render(<MemoryRouter><Buscador onClose={() => {}} /></MemoryRouter>);
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Buscar jugador' }), 'cerda');
+    expect(await screen.findByText(/Senior · Debe \$30\.000/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ficha de Pablo Cerda' })).toHaveAttribute('href', '/jugadores/2');
+    expect(screen.getByRole('link', { name: 'Pagos de Pablo Cerda' })).toHaveAttribute('href', '/finanzas/jugadores/2');
+    expect(screen.queryByText('Pedro Soto')).toBeNull();
+    unmount();
+    mockApi(players);
+    render(<MemoryRouter><WithMe me={{ id: 'u', name: 'Ana', role: 'secretario', categoryIds: null, playerId: null }}><Buscador onClose={() => {}} /></WithMe></MemoryRouter>);
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Buscar jugador' }), '16745841');
+    expect(await screen.findByText('Pedro Soto')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ficha de Pedro Soto' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Pagos de/ })).toBeNull();
   });
 });

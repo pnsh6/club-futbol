@@ -9,7 +9,8 @@ import { api } from '../api';
 import { CLUB } from '../club';
 import { useAsync } from '../useAsync';
 import { useMe } from '../auth';
-import { CAT_KEY, Crest, countdown } from './Partidos';
+import { Crest, countdown } from './Partidos';
+import { CategoryTabs, useCategory } from '../components/CategoryTabs';
 
 const ddmm = (date: string) => { const [, m, d] = date.split('-'); return `${d}/${m}`; };
 
@@ -190,19 +191,14 @@ export default function Entrenador() {
   const me = useMe();
   const cats = useAsync(() => api.categories.list(), []);
   const active = (cats.data?.items ?? []).filter((c) => c.active && (!me.categoryIds || me.categoryIds.includes(c.id)));
-  const [chosen, setChosen] = useState(() => localStorage.getItem(CAT_KEY) ?? '');
-  const categoryId = active.some((c) => c.id === chosen) ? chosen : (active[0]?.id ?? '');
-  useEffect(() => { if (categoryId) localStorage.setItem(CAT_KEY, categoryId); }, [categoryId]);
+  const [categoryId, setChosen] = useCategory(active, false);
   const list = useAsync(() => (categoryId ? api.matches.list(categoryId) : Promise.resolve({ items: [] as MatchListItem[] })), [categoryId]);
   const league = useAsync(() => (categoryId ? api.league(categoryId).catch(() => null) : Promise.resolve(null)), [categoryId]);
   const crests = league.data && league.data.configured ? league.data.crests : {};
 
   return (
     <section className="partidos coach">
-      <div className="cattabs" role="tablist" aria-label="Categoría">
-        {active.map((c) => <button key={c.id} type="button" role="tab" aria-selected={c.id === categoryId} className={c.id === categoryId ? 'on' : ''} onClick={() => setChosen(c.id)}
-          ref={c.id === categoryId ? (el) => { el?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); } : undefined}>{c.name}</button>)}
-      </div>
+      <CategoryTabs cats={active} value={categoryId} onChange={setChosen} />
       {list.error && <p className="error" role="alert">No se pudieron cargar los partidos.</p>}
       {list.data && <Carousel items={list.data.items} today={todayInChile()} crests={crests} />}
       {categoryId && <Liga categoryId={categoryId} />}

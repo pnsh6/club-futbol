@@ -61,6 +61,24 @@ describe('partidos', () => {
     expect((await api(`/api/matches/${id}/players/${support}`, { method: 'DELETE' })).status).toBe(200);
   });
 
+  it('el jugador confirma si va; se cierra jugado o bloqueado', async () => {
+    const id = await newMatch({ date: '2026-12-20' });
+    const me = { as: { role: 'jugador', categories: [CAT], player: plain } };
+    let r = await api(`/api/matches/${id}/yo`, me);
+    expect(r.data).toMatchObject({ status: 'por_confirmar', open: true });
+    expect((await api(`/api/matches/${id}/yo`, { ...me, method: 'PUT', json: { status: 'va' } })).status).toBe(200);
+    expect((await api(`/api/matches/${id}/yo`, { ...me, method: 'PUT', json: { status: 'lesionado' } })).status).toBe(400);
+    r = await api(`/api/matches/${id}`);
+    expect(r.data.rows.find((x: any) => x.playerId === plain).status).toBe('va');
+    const hurtMe = { as: { role: 'jugador', categories: [CAT], player: hurt } };
+    expect((await api(`/api/matches/${id}/yo`, hurtMe)).data.open).toBe(false);
+    expect((await api(`/api/matches/${id}/yo`, { ...me, today: '2026-12-21' })).data.open).toBe(false);
+    expect((await api(`/api/matches/${id}/yo`, { ...me, today: '2026-12-21', method: 'PUT', json: { status: 'no_va' } })).status).toBe(400);
+    const otro = { as: { role: 'jugador', categories: [CAT], player: support } };
+    expect((await api(`/api/matches/${id}/yo`, otro)).status).toBe(404);
+    expect((await api(`/api/matches/${id}/yo`, { as: { role: 'dt', categories: [CAT] } })).status).toBe(403);
+  });
+
   it('guarda la planilla: resultado, asistencia, goles y tarjetas', async () => {
     const id = await newMatch({ date: '2026-11-01' });
     const other = await createPlayer({ firstNames: 'Nuevo', lastNames: 'Llegado', birthDate: '1980-01-01' });

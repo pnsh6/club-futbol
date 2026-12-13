@@ -67,3 +67,26 @@ describe('avisos', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Listo, se deshizo.');
   });
 });
+
+describe('categoría única', () => {
+  it('se recuerda entre pantallas y "Todas" solo donde tiene sentido', async () => {
+    const { CategoryTabs, useCategory } = await import('../../src/web/components/CategoryTabs');
+    const cats = [{ id: 'a', name: 'Senior' }, { id: 'b', name: 'Dorados' }];
+    function Screen({ all }: { all: boolean }) {
+      const [v, set] = useCategory(cats, all);
+      return <><CategoryTabs cats={cats} value={v} onChange={set} allowAll={all} /><p data-testid="v">{v || 'todas'}</p></>;
+    }
+    const one = render(<Screen all />);
+    expect(screen.getByTestId('v')).toHaveTextContent('todas');
+    fireEvent.click(screen.getByRole('tab', { name: 'Dorados' }));
+    one.unmount();
+    // otra pantalla, sin "Todas": llega con Dorados
+    const two = render(<Screen all={false} />);
+    expect(screen.queryByRole('tab', { name: 'Todas' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Dorados' })).toHaveAttribute('aria-selected', 'true');
+    two.unmount();
+    localStorage.setItem('club.categoryId', '');
+    render(<Screen all={false} />);
+    expect(screen.getByTestId('v')).toHaveTextContent('a');
+  });
+});

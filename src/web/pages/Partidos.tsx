@@ -8,8 +8,9 @@ import type { MatchListItem } from '../../shared/types';
 import { api, errorText, type MatchInput } from '../api';
 import { useAsync } from '../useAsync';
 import { useToast } from '../toast';
+import { CategoryTabs, storedCategory, useCategory } from '../components/CategoryTabs';
 
-export const CAT_KEY = 'deportivo.categoryId';
+export { CAT_KEY } from '../components/CategoryTabs';
 
 /** "3 – 1" y si fue ganado, empatado o perdido. */
 export function scoreOf(m: { goalsFor: number | null; goalsAgainst: number | null }) {
@@ -40,7 +41,7 @@ export function Crest({ url, name, className = 'crest' }: { url: string | null; 
 }
 
 /** Tarjeta del próximo partido. La barra cuenta solo a los que pueden ir (sin lesionados ni suspendidos). */
-export function Hero({ m, today, rivalCrest, actions = true }: { m: MatchListItem; today: string; rivalCrest: string | null; actions?: boolean }) {
+export function Hero({ m, today, rivalCrest, actions = true, extra }: { m: MatchListItem; today: string; rivalCrest: string | null; actions?: boolean; extra?: React.ReactNode }) {
   const p = parts(m.date);
   const total = m.counts.va + m.counts.no_va + m.counts.por_confirmar || 1;
   const w = (n: number) => `${(n / total) * 100}%`;
@@ -58,6 +59,7 @@ export function Hero({ m, today, rivalCrest, actions = true }: { m: MatchListIte
         <i style={{ width: w(m.counts.por_confirmar), background: 'rgba(255,255,255,.55)' }} />
       </div>
       <div className="legend2"><span>✅ {m.counts.va} van</span><span>❌ {m.counts.no_va} no van</span><span>🔜 {m.counts.por_confirmar} por confirmar</span></div>
+      {extra}
       {actions && (
         <div className="acts">
           <Link to={`/deportivo/partidos/${m.id}`}>Convocatoria</Link>
@@ -174,11 +176,9 @@ export function Rendimiento({ categoryId }: { categoryId: string }) {
 export default function Partidos() {
   const cats = useAsync(() => api.categories.list(), []);
   const active = (cats.data?.items ?? []).filter((c) => c.active);
-  const [chosen, setChosen] = useState(() => localStorage.getItem(CAT_KEY) ?? '');
-  const categoryId = active.some((c) => c.id === chosen) ? chosen : (active[0]?.id ?? '');
+  const [categoryId, setChosen] = useCategory(active, false);
   const list = useAsync(() => (categoryId ? api.matches.list(categoryId) : Promise.resolve({ items: [] as MatchListItem[] })), [categoryId]);
   const [crests, setCrests] = useState<Record<string, string>>({});
-  useEffect(() => { if (categoryId) localStorage.setItem(CAT_KEY, categoryId); }, [categoryId]);
   const today = todayInChile();
 
   const items = list.data?.items ?? [];
@@ -188,10 +188,7 @@ export default function Partidos() {
 
   return (
     <section className="partidos">
-      <div className="cattabs" role="tablist" aria-label="Categoría">
-        {active.map((c) => <button key={c.id} type="button" role="tab" aria-selected={c.id === categoryId} className={c.id === categoryId ? 'on' : ''} onClick={() => setChosen(c.id)}
-          ref={c.id === categoryId ? (el) => { el?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); } : undefined}>{c.name}</button>)}
-      </div>
+      <CategoryTabs cats={active} value={categoryId} onChange={setChosen} />
       {list.error && <p className="error" role="alert">No se pudieron cargar los partidos.</p>}
       {list.data && upcoming.length === 0 && (
         <div className="panel empty"><p>No hay próximo partido.</p><Link data-w className="btn" to={`/deportivo/partidos/nuevo?categoria=${categoryId}`}>＋ Nuevo partido</Link></div>
@@ -303,7 +300,7 @@ const toInput = (f: FormState): MatchInput => ({
 export function NuevoPartido() {
   const nav = useNavigate();
   const toast = useToast();
-  const pre = new URLSearchParams(window.location.search).get('categoria') ?? localStorage.getItem(CAT_KEY) ?? '';
+  const pre = new URLSearchParams(window.location.search).get('categoria') ?? storedCategory();
   return (
     <section>
       <MatchForm

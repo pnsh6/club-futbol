@@ -6,6 +6,7 @@ import { MONTH_LONG } from '../../shared/fees';
 import { api } from '../api';
 import { MONTH_STATE_LABEL, clp } from '../labels';
 import { useAsync } from '../useAsync';
+import { CategoryTabs, useCategory } from '../components/CategoryTabs';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -14,7 +15,8 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
   const base = useAsync(() => Promise.all([api.seasons.list(), api.categories.list()]), []);
   const season = base.data?.[0].items.find((s) => s.isCurrent) ?? null;
   const [month, setMonth] = useState(Number(today.slice(5, 7)));
-  const [categoryId, setCategoryId] = useState('');
+  const activeCats = (base.data?.[1].items ?? []).filter((c) => c.active);
+  const [categoryId, setCategoryId] = useCategory(activeCats, true);
   const [onlyDebtors, setOnlyDebtors] = useState(false);
   const view = useAsync(
     () => (season ? api.fees.month(season.id, month, categoryId || undefined) : Promise.resolve(null)),
@@ -58,14 +60,9 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
         )}
       </div>
 
+      <CategoryTabs cats={activeCats} value={categoryId} onChange={setCategoryId} allowAll />
       <div className="panel">
         <div className="fee-calendar">
-          <label>Categoría
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Todas</option>
-              {base.data[1].items.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
           <label className="check"><input type="checkbox" checked={onlyDebtors} onChange={(e) => setOnlyDebtors(e.target.checked)} /> Con deuda</label>
         </div>
         {data && rows.length === 0 ? (

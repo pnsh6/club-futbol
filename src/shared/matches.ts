@@ -99,6 +99,18 @@ const line = (r: CallRow, i: number) =>
   `${i + 1}. ${r.name}${r.goalkeeper ? ' 🥅' : ''} ${effectiveMark(r)}${r.note ? ` (${r.note})` : ''}`;
 
 /** Mensaje para el DT (sin cuotas: el DT no debe saber quién debe) con el formato que usa el club. */
+const WDAY = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** Mensaje para el grupo del plantel: datos del partido y el enlace para que cada uno confirme en la app. */
+export function askMessage(m: MatchInfo, club: string, link: string): string {
+  const [y, mo, d] = m.date.split('-').map(Number);
+  const when = `${WDAY[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]} ${d} de ${MON[mo - 1]}`;
+  const hour = m.kickoffTime ? ` · ${m.kickoffTime.slice(0, 5)}` : '';
+  const field = m.field ? ` · Cancha ${m.field}` : '';
+  return `⚽ ${club} vs ${m.rival}\n${when}${hour}${field}\n\n¿Vas? Confirma en la app: ${link}`;
+}
+
 export function dtMessage(m: MatchInfo, rows: CallRow[]): string {
   const times = [m.presentationTime && `Presentación: ${timeLabel(m.presentationTime)} hrs`, m.kickoffTime && `Partido: ${timeLabel(m.kickoffTime)} hrs`].filter(Boolean).join(' | ');
   const head = [

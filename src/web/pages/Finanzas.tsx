@@ -11,6 +11,7 @@ import { CLUB } from '../club';
 import { overdueReminder, whatsappUrl } from '../../shared/reminder';
 import { clp, dayDate } from '../labels';
 import { useAsync } from '../useAsync';
+import { CategoryTabs, useCategory } from '../components/CategoryTabs';
 
 /** Finanzas > Jugadores: condición de cuotas de cada jugador, con acceso a sus pagos. */
 export function FinanzasJugadores() {
@@ -22,12 +23,16 @@ export function FinanzasJugadores() {
     const t = setTimeout(() => setDebounced(q), 250);
     return () => clearTimeout(t);
   }, [q]);
-  const list = useAsync(() => api.players.list({ q: debounced, status: 'todos', fee: onlyDebtors ? 'atrasado' : undefined }), [debounced, onlyDebtors]);
+  const cats = useAsync(() => api.categories.list(), []);
+  const activeCats = (cats.data?.items ?? []).filter((c) => c.active);
+  const [categoryId, setCategoryId] = useCategory(activeCats, true);
+  const list = useAsync(() => api.players.list({ q: debounced, status: 'todos', categoryId: categoryId || undefined, fee: onlyDebtors ? 'atrasado' : undefined }), [debounced, onlyDebtors, categoryId]);
   // Los dados de baja solo aparecen si quedaron debiendo: esa deuda no se puede perder de vista.
   const items = (list.data?.items ?? []).filter((p) => p.status !== 'baja' || p.fee.status === 'atrasado');
 
   return (
     <section>
+      <CategoryTabs cats={activeCats} value={categoryId} onChange={setCategoryId} allowAll />
       <div className="search-row">
         <input type="search" aria-label="Buscar" placeholder="Buscar por nombre o RUT" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>

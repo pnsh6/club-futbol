@@ -32,7 +32,7 @@ it('muestra el mes actual, el resumen, filtra y cambia de mes', async () => {
   expect(within(list).getByRole('link', { name: /Beto Atrasado/ })).toHaveAttribute('href', '/finanzas/jugadores/b');
   await userEvent.click(screen.getByLabelText('Con deuda'));
   expect(within(list).getAllByRole('link')).toHaveLength(1);
-  await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'jun');
+  await userEvent.click(within(screen.getByRole('tablist', { name: 'Categoría' })).getByRole('tab', { name: 'Junior' }));
   await waitFor(() => expect(calls.at(-1)).toBe('?seasonId=s&month=6&categoryId=jun'));
   await userEvent.click(screen.getByRole('button', { name: 'Mes anterior' }));
   expect(await screen.findByRole('heading', { name: 'Mayo 2026' })).toBeInTheDocument();

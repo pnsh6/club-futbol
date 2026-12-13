@@ -4,6 +4,7 @@ import { api, type ListFilters } from '../api';
 import { AddPlayerIcon, FilterIcon, ImportIcon, RosterIcon } from '../components/Icons';
 import { FEE_LABEL, STATUS_LABEL } from '../labels';
 import { useAsync } from '../useAsync';
+import { CategoryTabs, useCategory } from '../components/CategoryTabs';
 
 export default function Plantel() {
   const [q, setQ] = useState('');
@@ -16,7 +17,8 @@ export default function Plantel() {
     return () => clearTimeout(t);
   }, [q]);
   const catalog = useAsync(() => Promise.all([api.categories.list(), api.seasons.list(), api.positions.list()]), []);
-  const list = useAsync(() => api.players.list({ ...filters, q: debounced }), [debounced, JSON.stringify(filters)]);
+  const [categoryId, setCategoryId] = useCategory((catalog.data?.[0].items ?? []).filter((c) => c.active), true);
+  const list = useAsync(() => api.players.list({ ...filters, categoryId: categoryId || undefined, q: debounced }), [debounced, JSON.stringify(filters), categoryId]);
   const [categories, seasons, positions] = catalog.data ?? [{ items: [] }, { items: [] }, { items: [] }];
   const posName = (code: string | null) => positions.items.find((p) => p.code === code)?.name ?? '';
   const set = (k: keyof ListFilters, v: string) => setFilters((f) => ({ ...f, [k]: v || undefined }));
@@ -43,14 +45,7 @@ export default function Plantel() {
         </button>
       </div>
 
-      {activeCats.length > 1 && (
-        <div className="segmented" role="group" aria-label="Categoría">
-          <button type="button" className={!filters.categoryId ? 'on' : ''} onClick={() => set('categoryId', '')}>Todos</button>
-          {activeCats.map((c) => (
-            <button key={c.id} type="button" className={filters.categoryId === c.id ? 'on' : ''} onClick={() => set('categoryId', c.id)}>{c.name}</button>
-          ))}
-        </div>
-      )}
+      <CategoryTabs cats={activeCats} value={categoryId} onChange={setCategoryId} allowAll />
 
       {showFilters && (
         <div className="panel filter-panel">
@@ -78,15 +73,15 @@ export default function Plantel() {
               <option value="alerta">Vencidos o por vencer</option>
             </select>
           </label>
-          {extraCount > 0 && <button type="button" className="link" onClick={() => setFilters((f) => ({ categoryId: f.categoryId }))}>Limpiar filtros</button>}
+          {extraCount > 0 && <button type="button" className="link" onClick={() => setFilters({})}>Limpiar filtros</button>}
         </div>
       )}
 
       {list.error && <p className="error">No se pudo cargar el plantel.</p>}
       {list.data && list.data.items.length === 0 && (
         <div className="empty">
-          <p>{debounced || extraCount || filters.categoryId ? 'No hay jugadores con esos filtros.' : 'Aún no hay jugadores.'}</p>
-          {!debounced && !extraCount && !filters.categoryId && <Link data-w className="btn primary" to="/jugadores/nuevo">Agregar el primero</Link>}
+          <p>{debounced || extraCount || categoryId ? 'No hay jugadores con esos filtros.' : 'Aún no hay jugadores.'}</p>
+          {!debounced && !extraCount && !categoryId && <Link data-w className="btn primary" to="/jugadores/nuevo">Agregar el primero</Link>}
         </div>
       )}
       <ul className="cards">

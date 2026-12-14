@@ -6,14 +6,14 @@ import FeeSummary from '../../components/FeeSummary';
 import PlayerHeader from '../../components/PlayerHeader';
 import { DOC_LABEL, EXPIRY_LABEL, formatDate } from '../../labels';
 import { useAsync } from '../../useAsync';
-import { Cargando } from '../../components/Cargando';
+import { EsqueletoFicha } from '../../components/Esqueleto';
 
 /** Perfil propio del jugador, solo lectura: su temporada, sus cuotas y sus datos. */
 export default function MiPerfil() {
   const me = useMe();
   const id = me.playerId ?? '';
   const res = useAsync(() => Promise.all([api.players.get(id), api.positions.list(), api.matches.sports(id).catch(() => null)]), [id]);
-  if (res.loading) return <Cargando />;
+  if (res.loading) return <EsqueletoFicha />;
   if (res.error || !res.data) return <p className="error">No se pudo cargar tu perfil.</p>;
   const [d, pos, sp] = res.data;
   const p = d.player;

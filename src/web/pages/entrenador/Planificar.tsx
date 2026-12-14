@@ -6,7 +6,8 @@ import type { MatchRow } from '../../../shared/types';
 import { api } from '../../api';
 import { dayDate } from '../../labels';
 import { useAsync } from '../../useAsync';
-import { BalonGira, Cargando } from '../../components/Cargando';
+import { BalonGira } from '../../components/Cargando';
+import { EsqueletoPagina } from '../../components/Esqueleto';
 
 const DEFAULT: Lines = [1, 4, 4, 2];
 const canPlay = (r: MatchRow) => !r.injured && !r.suspended && (r.status === 'va' || r.status === 'por_confirmar');
@@ -47,7 +48,7 @@ export default function Planificar() {
 
   const d = detail.data;
   if (detail.error) return <section><p className="error" role="alert">No se pudo cargar el partido.</p></section>;
-  if (!d || !lines) return <Cargando texto="Cargando partido…" />;
+  if (!d || !lines) return <EsqueletoPagina texto="Cargando partido…" />;
   const rows = d.rows;
   const byId = new Map(rows.map((r) => [r.playerId, r]));
   const nameOf = (pid: string) => byId.get(pid)?.name ?? '?';

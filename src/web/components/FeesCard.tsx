@@ -6,7 +6,7 @@ import { METHOD_LABEL, MONTH_STATE_LABEL, clp, dayDate, formatDate } from '../la
 import { useAsync } from '../useAsync';
 import MoneyInput from './MoneyInput';
 import PaymentSheet from './PaymentSheet';
-import { Cargando } from './Cargando';
+import { EsqueletoPanel } from './Esqueleto';
 
 const debtOf = (s: PlayerSeasonFees) => (s.months ?? []).filter((m) => m.state === 'vencido').reduce((a, m) => a + m.amount, 0);
 
@@ -30,7 +30,7 @@ export function FeesPanel({ playerId, today, res, paying, setPaying, onChanged }
   const [ov, setOv] = useState({ amount: '', reason: '' });
   const [error, setError] = useState('');
 
-  if (!res.data) return <section className="panel">{res.error ? <p className="muted">No se pudieron cargar las cuotas.</p> : <Cargando chico texto="Cargando cuotas…" />}</section>;
+  if (!res.data) return <section className="panel">{res.error ? <p className="muted">No se pudieron cargar las cuotas.</p> : <EsqueletoPanel lineas={3} titulo={false} texto="Cargando cuotas…" />}</section>;
   const f = res.data;
   const current = f.seasons[f.seasons.length - 1];
   const previous = f.seasons.slice(0, -1).filter((s) => debtOf(s) > 0);

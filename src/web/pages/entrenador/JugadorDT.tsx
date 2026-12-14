@@ -4,7 +4,7 @@ import { shortName } from '../../../shared/names';
 import { api } from '../../api';
 import { dayDate } from '../../labels';
 import { useAsync } from '../../useAsync';
-import { Cargando } from '../../components/Cargando';
+import { EsqueletoFicha } from '../../components/Esqueleto';
 
 const ddmm = (date: string) => dayDate(date);
 const CALL_LABEL = { va: 'va', no_va: 'no va', por_confirmar: 'por confirmar', trabajo: 'trabaja' } as const;
@@ -16,7 +16,7 @@ export default function JugadorDT() {
   const q = useAsync(() => api.coach.player(id), [id]);
   if (q.error) return <section><p className="error" role="alert">No se pudo cargar el jugador.</p></section>;
   const d = q.data;
-  if (!d) return <Cargando texto="Cargando jugador…" />;
+  if (!d) return <EsqueletoFicha />;
   const p = d.player, c = d.condition, s = d.season;
   const sub = [p.categoryName && `${p.categoryName}${p.shirtNumber !== null ? ` #${p.shirtNumber}` : ''}`, p.positionName ?? p.position, p.age !== null && `${p.age} años`].filter(Boolean).join(' · ');
   const cond = c.injured ? { cls: 'bad', text: `♿ Lesionado${p.statusNote ? ` · ${p.statusNote}` : ''}` }

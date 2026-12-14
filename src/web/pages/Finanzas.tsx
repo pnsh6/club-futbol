@@ -12,7 +12,7 @@ import { overdueReminder, whatsappUrl } from '../../shared/reminder';
 import { clp, dayDate } from '../labels';
 import { useAsync } from '../useAsync';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
-import { Cargando } from '../components/Cargando';
+import { EsqueletoFicha, EsqueletoLista, EsqueletoPagina } from '../components/Esqueleto';
 
 type Orden = 'deuda' | 'az' | 'con_deuda';
 const ORDEN: [Orden, string][] = [['deuda', 'Más deuda primero'], ['az', 'A–Z'], ['con_deuda', 'Con deuda']];
@@ -51,7 +51,7 @@ export function FinanzasJugadores() {
         ))}
       </div>
       {list.error && <p className="error">No se pudo cargar la lista.</p>}
-      {!list.data && !list.error && <Cargando texto="Cargando jugadores…" />}
+      {!list.data && !list.error && <EsqueletoLista texto="Cargando jugadores…" />}
       {list.data && sorted.length === 0 ? (
         <div className="panel"><p className="muted">{onlyDebtors ? 'Nadie tiene cuotas atrasadas.' : 'No hay jugadores.'}</p></div>
       ) : (
@@ -99,7 +99,7 @@ export function FinanzasJugador() {
     }
   }, [fees.data]);
   if (detail.error) return <p className="error">No se encontró el jugador.</p>;
-  if (!detail.data) return <Cargando />;
+  if (!detail.data) return <EsqueletoFicha />;
   const [d, { items: positions }] = detail.data;
   const p = d.player;
   const f = fees.data;
@@ -145,7 +145,7 @@ export function FinanzasJugador() {
 /** Finanzas > Configuración: calendario y montos de la temporada vigente. */
 export function FinanzasConfiguracion() {
   const seasons = useAsync(() => api.seasons.list(), []);
-  if (!seasons.data) return <Cargando />;
+  if (!seasons.data) return <EsqueletoPagina />;
   const current = seasons.data.items.find((s) => s.isCurrent);
   if (!current) return <p className="muted">No hay una temporada actual. Márcala en Plantel › Categorías.</p>;
   return (

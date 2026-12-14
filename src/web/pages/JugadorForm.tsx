@@ -14,7 +14,8 @@ import { GuardiansEditor, type GuardianDraft } from '../components/GuardiansEdit
 import { PitchSelector } from '../components/PitchSelector';
 import { FOOT_LABEL, HEALTH_LABEL } from '../labels';
 import { useToast } from '../toast';
-import { Cargando, Ocupado } from '../components/Cargando';
+import { Ocupado } from '../components/Cargando';
+import { EsqueletoPagina } from '../components/Esqueleto';
 
 type Form = Record<string, string> & { hasInsurance: string; consentHealth: string; consentImage: string };
 
@@ -175,7 +176,7 @@ export default function JugadorForm() {
     }
   }
 
-  if (!catalog) return <Cargando />;
+  if (!catalog) return <EsqueletoPagina paneles={3} />;
   const current = catalog.seasons.find((s) => s.isCurrent);
 
   return (

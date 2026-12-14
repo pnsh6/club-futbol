@@ -5,7 +5,7 @@ import { AddPlayerIcon, FilterIcon, ImportIcon, RosterIcon } from '../components
 import { FEE_LABEL, STATUS_LABEL } from '../labels';
 import { useAsync } from '../useAsync';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
-import { Cargando } from '../components/Cargando';
+import { EsqueletoLista } from '../components/Esqueleto';
 
 export default function Plantel() {
   const [q, setQ] = useState('');
@@ -80,7 +80,7 @@ export default function Plantel() {
       )}
 
       {list.error && <p className="error">No se pudo cargar el plantel.</p>}
-      {!list.data && !list.error && <Cargando texto="Cargando jugadores…" />}
+      {!list.data && !list.error && <EsqueletoLista texto="Cargando jugadores…" />}
       {list.data && list.data.items.length === 0 && (
         <div className="empty">
           <p>{debounced || extraCount || categoryId ? 'No hay jugadores con esos filtros.' : 'Aún no hay jugadores.'}</p>

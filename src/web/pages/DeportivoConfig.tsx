@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ApiFailure, api, errorText, type LeagueConfig, type LeagueRun, type LeagueSettingsInput } from '../api';
 import { useAsync } from '../useAsync';
-import { Cargando, Ocupado } from '../components/Cargando';
+import { Ocupado } from '../components/Cargando';
+import { EsqueletoPagina } from '../components/Esqueleto';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' });
@@ -134,7 +135,7 @@ function NameRow({ n, onChange }: { n: LeagueConfig['names'][number]; onChange: 
 export default function DeportivoConfig() {
   const cfg = useAsync(() => api.leagueConfig.get(), []);
   if (cfg.error) return <p className="error" role="alert">No se pudo cargar la configuración.</p>;
-  if (!cfg.data) return <Cargando />;
+  if (!cfg.data) return <EsqueletoPagina />;
   const d = cfg.data;
   const reload = () => cfg.reload();
   const byCat = new Map<string, LeagueConfig['names']>();

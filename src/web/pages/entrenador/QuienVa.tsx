@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { dayDate } from '../../labels';
 import { useMe } from '../../auth';
 import { useAsync } from '../../useAsync';
-import { Cargando } from '../../components/Cargando';
+import { EsqueletoLista } from '../../components/Esqueleto';
 
 /** Aviso corto al lado del nombre (nunca cuotas: el DT no debe verlas). */
 function hint(r: CoachRow): string | null {
@@ -38,7 +38,7 @@ export default function QuienVa() {
     <section className="partidos coach">
       
       {detail.error && <p className="error" role="alert">No se pudo cargar la convocatoria.</p>}
-      {!d && !detail.error && <Cargando texto="Cargando convocatoria…" />}
+      {!d && !detail.error && <EsqueletoLista texto="Cargando convocatoria…" />}
       {d && board && (
         <>
           <div className="qv-head">

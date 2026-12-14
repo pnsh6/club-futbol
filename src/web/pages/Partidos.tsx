@@ -9,7 +9,8 @@ import { api, errorText, type MatchInput } from '../api';
 import { useAsync } from '../useAsync';
 import { useToast } from '../toast';
 import { CategoryTabs, storedCategory, useCategory } from '../components/CategoryTabs';
-import { Cargando, Ocupado } from '../components/Cargando';
+import { Ocupado } from '../components/Cargando';
+import { EsqueletoPagina, EsqueletoPanel, EsqueletoPartido } from '../components/Esqueleto';
 
 export { CAT_KEY } from '../components/CategoryTabs';
 
@@ -76,7 +77,7 @@ function Standings({ categoryId, onCrests }: { categoryId: string; onCrests: (c:
   const [pick, setPick] = useState<number | null>(null);
   useEffect(() => { setPick(null); }, [categoryId]);
   useEffect(() => { if (lg.data?.configured) onCrests(lg.data.crests, lg.data.team); else onCrests({}, null); }, [lg.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (lg.loading && !lg.data) return <Cargando chico texto="Cargando tabla de la liga…" />;
+  if (lg.loading && !lg.data) return <EsqueletoPanel lineas={6} texto="Cargando tabla de la liga…" />;
   if (lg.error) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted">No se pudo leer la tabla de la liga. Intenta más tarde.</p></div></>);
   const d = lg.data;
   if (!d) return null;
@@ -130,7 +131,7 @@ export function Rendimiento({ categoryId }: { categoryId: string }) {
   const st = useAsync(() => api.matches.stats(categoryId), [categoryId]);
   const [board, setBoard] = useState<Board>('goals');
   const d = st.data;
-  if (!d) return st.loading ? <Cargando chico /> : null;
+  if (!d) return st.loading ? <EsqueletoPanel lineas={3} texto="Cargando rendimiento…" /> : null;
   const t = d.team;
   const title = `Rendimiento${d.seasonName ? ` ${d.seasonName}` : ''}`;
   if (t.played === 0) return (<><h2 className="sec">{title}</h2><div className="panel"><p className="muted small">Aparece cuando subas la planilla del primer partido jugado.</p></div></>);
@@ -191,10 +192,11 @@ export default function Partidos() {
     <section className="partidos">
       <CategoryTabs cats={active} value={categoryId} onChange={setChosen} />
       {list.error && <p className="error" role="alert">No se pudieron cargar los partidos.</p>}
-      {list.data && upcoming.length === 0 && (
+      {!list.error && (cats.loading || list.loading) && <EsqueletoPartido botones />}
+      {!cats.loading && !list.loading && list.data && upcoming.length === 0 && (
         <div className="panel empty"><p>No hay próximo partido.</p><Link data-w className="btn" to={`/deportivo/partidos/nuevo?categoria=${categoryId}`}>＋ Nuevo partido</Link></div>
       )}
-      {upcoming[0] && <Hero m={upcoming[0]} today={today} rivalCrest={rivalCrest(upcoming[0].rival)} />}
+      {!list.loading && upcoming[0] && <Hero m={upcoming[0]} today={today} rivalCrest={rivalCrest(upcoming[0].rival)} />}
       {upcoming.length > 1 && (
         <>
           <h2 className="sec">Después</h2>
@@ -323,7 +325,7 @@ export function EditarPartido() {
   const toast = useToast();
   const d = useAsync(() => api.matches.get(id), [id]);
   if (d.error) return <p className="error" role="alert">No se pudo cargar el partido.</p>;
-  if (!d.data) return <Cargando />;
+  if (!d.data) return <EsqueletoPagina />;
   const m = d.data.match;
   return (
     <section>

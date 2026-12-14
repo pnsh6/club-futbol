@@ -7,7 +7,8 @@ import { formatRut } from '../../shared/rut';
 import { api, ApiFailure, errorText, type AccessCode, type UserView } from '../api';
 import { CLUB } from '../club';
 import { useAsync } from '../useAsync';
-import { Cargando, Ocupado } from '../components/Cargando';
+import { Ocupado } from '../components/Cargando';
+import { EsqueletoLista, EsqueletoPagina } from '../components/Esqueleto';
 
 type StaffRole = Exclude<Role, 'jugador'>;
 const ORDER: StaffRole[] = ['admin', 'secretario', 'directorio', 'contador', 'dt', 'pf'];
@@ -54,7 +55,7 @@ function subtitle(u: UserView): string {
 
 export default function Usuarios() {
   const res = useAsync(() => Promise.all([api.users.list(), api.categories.list()]), []);
-  if (res.loading) return <Cargando />;
+  if (res.loading) return <EsqueletoLista />;
   if (res.error || !res.data) return <p className="error">No se pudieron cargar los usuarios.</p>;
   const [{ items, players }, cats] = res.data;
   const catName = (id: string) => cats.items.find((c) => c.id === id)?.name ?? id;
@@ -105,7 +106,7 @@ export function UsuarioForm() {
   const { id } = useParams();
   const nav = useNavigate();
   const res = useAsync(() => Promise.all([id ? api.users.list() : Promise.resolve(null), api.categories.list()]), [id]);
-  if (res.loading) return <Cargando />;
+  if (res.loading) return <EsqueletoPagina />;
   if (res.error || !res.data) return <p className="error">No se pudo cargar.</p>;
   const [list, cats] = res.data;
   const user = id ? list?.items.find((u) => u.id === id) : undefined;

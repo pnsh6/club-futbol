@@ -7,7 +7,7 @@ import { api } from '../api';
 import { MONTH_STATE_LABEL, clp } from '../labels';
 import { useAsync } from '../useAsync';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
-import { Cargando } from '../components/Cargando';
+import { EsqueletoLista } from '../components/Esqueleto';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -34,7 +34,7 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
   }, [settings, month]);
 
   if (base.error) return <p className="error" role="alert">No se pudieron cargar las cuotas.</p>;
-  if (!base.data) return <Cargando />;
+  if (!base.data) return <EsqueletoLista />;
   if (!season) return <p className="muted">No hay una temporada actual. Márcala en Plantel › Categorías.</p>;
   const year = seasonYear(season.name) ?? '';
   const rows = (data?.rows ?? []).filter((r) => !onlyDebtors || r.state === 'vencido');

@@ -9,7 +9,8 @@ import MoneyInput from '../components/MoneyInput';
 import { clp, dayDate, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
 import { useToast } from '../toast';
-import { BalonGira, Cargando, Ocupado } from '../components/Cargando';
+import { BalonGira, Ocupado } from '../components/Cargando';
+import { EsqueletoKpis, EsqueletoLista, EsqueletoPagina, EsqueletoPanel } from '../components/Esqueleto';
 
 const KIND_LABEL: Record<ExpenseKind, string> = { una_vez: 'Una vez', mensual: 'Mensual', cuotas: 'En cuotas' };
 const INCOME_KIND: Record<IncomeKind, string> = { auspicio: 'Auspicio', rifa: 'Rifa', aporte: 'Aporte', otro: 'Otro' };
@@ -32,7 +33,7 @@ export function CajaResumen() {
   const [confirmIncome, setConfirmIncome] = useState<string | null>(null);
   const [error, setError] = useState('');
   if (res.error && !res.data) return <p className="error" role="alert">No se pudo cargar la caja.</p>;
-  if (!res.data) return <Cargando />;
+  if (!res.data) return <><EsqueletoKpis n={2} /><EsqueletoLista filas={5} foto={false} /></>;
   const s = res.data;
   const shift = (n: number) => setMonth(addMonths(`${month}-01`, n).slice(0, 7));
 
@@ -255,7 +256,7 @@ export function GastoDetalle() {
   const [error, setError] = useState('');
   const e = data && data.id === id ? data : res.data;
   if (res.error && !e) return <p className="error">No se encontró el gasto.</p>;
-  if (!e) return <Cargando />;
+  if (!e) return <EsqueletoPagina />;
 
   const run = async (fn: () => Promise<ExpenseView | unknown>) => {
     try {
@@ -394,7 +395,7 @@ export function OpeningPanel() {
   const res = useAsync(() => api.caja.opening(), []);
   const [f, setF] = useState<{ amount: string; asOf: string } | null>(null);
   const [msg, setMsg] = useState('');
-  if (!res.data) return res.loading ? <Cargando chico /> : null;
+  if (!res.data) return res.loading ? <EsqueletoPanel lineas={2} /> : null;
   const cur = f ?? { amount: res.data.opening ? String(Math.abs(res.data.opening.amount)) : '', asOf: res.data.opening?.asOf ?? todayInChile() };
   return (
     <form className="panel caja-form" onSubmit={async (e) => {
@@ -474,7 +475,7 @@ export function GastosPendientes() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   if (res.error && !res.data) return <p className="error" role="alert">No se pudo cargar la caja.</p>;
-  if (!res.data) return <Cargando />;
+  if (!res.data) return <EsqueletoLista filas={4} foto={false} />;
   const week = addDays(today, 7);
   const items = res.data.upcoming.filter((u) => u.overdue || u.dueOn <= week);
   const overdue = items.filter((u) => u.overdue);

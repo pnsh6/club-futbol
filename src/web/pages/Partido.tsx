@@ -9,6 +9,7 @@ import { useAsync } from '../useAsync';
 import { RESULT_CLASS, RESULT_LABEL, scoreOf } from './Partidos';
 import { useToast } from '../toast';
 import { Cargando, Ocupado } from '../components/Cargando';
+import { EsqueletoLista, EsqueletoPanel, EsqueletoPartido } from '../components/Esqueleto';
 
 const BUTTONS: { status: CallStatus; label: string }[] = [
   { status: 'va', label: 'Va' },
@@ -228,7 +229,7 @@ function Resumen({ d }: { d: MatchDetail }) {
 export default function Partido() {
   const { data, error, reload } = useMatch();
   if (error) return <p className="error" role="alert">No se pudo cargar el partido.</p>;
-  if (!data) return <Cargando />;
+  if (!data) return <><EsqueletoPartido /><EsqueletoLista /></>;
   return data.match.played ? <Resumen d={data} /> : <Convocatoria d={data} reload={reload} />;
 }
 
@@ -236,7 +237,7 @@ export function MensajePartido() {
   const { data, error } = useMatch();
   const [copied, setCopied] = useState(false);
   if (error) return <p className="error" role="alert">No se pudo cargar el partido.</p>;
-  if (!data) return <Cargando />;
+  if (!data) return <EsqueletoPanel lineas={8} texto="Cargando mensaje…" />;
   const text = dtMessage(data.match, data.rows);
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setCopied(false); } };
   return (
@@ -303,7 +304,7 @@ export function PlanillaPartido() {
 
   const count = useMemo(() => (lines ?? []).filter((l) => l.attended).length, [lines]);
   if (error) return <p className="error" role="alert">No se pudo cargar el partido.</p>;
-  if (!data || !lines) return <Cargando />;
+  if (!data || !lines) return <EsqueletoLista texto="Cargando planilla…" />;
 
   const upd = (pid: string, patch: Partial<SheetLine>) => setLines((ls) => ls!.map((l) => (l.playerId === pid ? { ...l, ...patch } : l)));
   const upload = async (e: ChangeEvent<HTMLInputElement>) => {

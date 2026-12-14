@@ -1048,3 +1048,24 @@ button.action { font-family: inherit; cursor: pointer; }
   .balon-bota svg, .balon-bota i { animation: none; }
   .balon-gira { animation-duration: 2.4s; }
 }
+
+/* Esqueletos con brillo: la forma de lo que viene, con un reflejo que pasa de izquierda a derecha. */
+@keyframes hueso-brillo { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.hueso { display: block; flex: none; max-width: 100%; border-radius: 8px;
+  background: linear-gradient(100deg, rgba(90, 40, 50, .10) 30%, rgba(255, 255, 255, .75) 50%, rgba(90, 40, 50, .10) 70%) rgba(90, 40, 50, .10);
+  background-size: 250% 100%; animation: hueso-brillo 1.4s ease-in-out infinite; }
+.hueso.c { margin-left: auto; margin-right: auto; }
+.esqueleto { animation: cargando-aparece .2s ease both; }
+.esqueleto .sk-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sk-hero .hueso, .hero .hueso { background-color: rgba(255, 255, 255, .16);
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .38) 50%, rgba(255, 255, 255, 0) 70%); }
+.sk-hero .teams > div { display: grid; gap: 8px; justify-items: center; }
+.sk-hero .when { display: grid; gap: 6px; justify-items: center; }
+.sk-kpi { gap: 8px; }
+.sk-card { cursor: default; }
+.sk-card .sk-lines { flex: 1; display: grid; gap: 8px; min-width: 0; }
+.sk-panel { gap: 14px; }
+.sk-head { align-items: center; }
+@media (prefers-reduced-motion: reduce) { .hueso { animation-duration: 3s; } }
+.cards .sk-card { display: flex; flex-wrap: nowrap; }
+.esqueleto + .esqueleto { margin-top: 12px; }

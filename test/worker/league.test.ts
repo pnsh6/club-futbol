@@ -55,8 +55,9 @@ describe('lectura de la liga', () => {
 
   it('crea los partidos que faltan con resultado si ya se jugaron', async () => {
     expect((await api('/api/league/series/cat-dorados', { method: 'PUT', json: { leagueUrl: 'https://liganorte.cl/homepage/dorados/', leagueTeam: 'JUDICIALES SSR' } })).status).toBe(200);
-    const runs = await syncLeague(env, TODAY, html);
-    expect(runs.find((r) => r.categoryId === 'cat-dorados')).toMatchObject({ ok: true, created: 2, results: 1 });
+    const runs = await syncLeague(env, TODAY, html, 'cat-dorados');
+    expect(runs.map((r) => r.categoryId)).toEqual(['cat-dorados']);
+    expect(runs[0]).toMatchObject({ ok: true, created: 2, results: 1 });
     const items = (await api('/api/matches?categoryId=cat-dorados')).data.items;
     expect(items.map((m: any) => [m.date, m.rival, m.played, m.goalsFor, m.goalsAgainst, m.field])).toEqual([
       ['2026-12-19', 'Aguilas', false, null, null, '7'],

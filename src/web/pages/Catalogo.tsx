@@ -51,7 +51,7 @@ function CategoryRow({ c, season, seasonId, seasonName, liga, onSaved }: { c: Ca
   const names = liga?.isCurrent ? liga.cfg.names.filter((n) => n.categoryId === c.id) : [];
   const readNow = async () => {
     setReading(true);
-    try { const r = await api.leagueConfig.sync(); const mine = r.items.find((x) => x.categoryId === c.id); toast(mine ? `${c.name}: ${runSummary(mine)}` : 'Liga leída', { tone: mine && !mine.ok ? 'bad' : 'ok' }); liga?.reload(); }
+    try { const r = await api.leagueConfig.sync(c.id); const mine = r.items.find((x) => x.categoryId === c.id); toast(mine ? `${c.name}: ${runSummary(mine)}` : 'Falta la página o el equipo de la liga', { tone: mine && !mine.ok ? 'bad' : 'ok' }); liga?.reload(); }
     catch { toast('No se pudo leer la liga. Intenta de nuevo.', { tone: 'bad' }); }
     setReading(false);
   };

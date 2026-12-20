@@ -155,7 +155,7 @@ export const api = {
     save: (body: LeagueSettingsInput) => call<{ ok: true }>('PUT', '/api/league/settings', body),
     series: (categoryId: string, body: { leagueUrl: string; leagueTeam: string }) => call<{ ok: true }>('PUT', `/api/league/series/${categoryId}`, body),
     link: (body: { categoryId: string; leagueName: string; playerId: string | null }) => call<{ ok: true }>('PUT', '/api/league/names', body),
-    sync: () => call<{ items: LeagueRun[] }>('POST', '/api/league/sync'),
+    sync: (categoryId?: string) => call<{ items: LeagueRun[] }>('POST', `/api/league/sync${qs({ categoryId })}`),
   },
   coach: {
     squad: (categoryId: string) => call<Squad>('GET', `/api/coach/squad${qs({ categoryId })}`),

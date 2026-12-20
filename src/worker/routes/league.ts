@@ -81,4 +81,4 @@ league.put('/league/names', async (c) => {
   return c.json({ ok: true });
 });
 
-league.post('/league/sync', async (c) => c.json({ items: await syncLeague(c.env, c.var.today) }));
+league.post('/league/sync', async (c) => c.json({ items: await syncLeague(c.env, c.var.today, undefined, c.req.query('categoryId') || undefined) }));

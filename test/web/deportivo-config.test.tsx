@@ -18,18 +18,18 @@ const cfg = () => ({
   ],
 });
 
-it('muestra la liga general y manda a Categorías para cada serie', async () => {
+it('muestra la liga general sin botón de lectura y el estado de cada serie', async () => {
   mockApi({
     'GET /api/league/settings': () => cfg(),
     'POST /api/league/sync': { items: [{ categoryId: 'cat-super-senior', name: 'Súper Senior', ok: true, teams: 12, created: 1, results: 1 }] },
   });
   renderAt('/configuracion/liga', '/configuracion/liga', <DeportivoConfig />);
   expect(await screen.findByDisplayValue('Liga Norte de Fútbol')).toBeInTheDocument();
-  expect(screen.getByText(/sin problemas/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Ir a Categorías' })).toHaveAttribute('href', '/configuracion/categorias');
+  expect(screen.queryByRole('button', { name: 'Leer la liga ahora' })).toBeNull();
+  expect(screen.getByText('Leída')).toBeInTheDocument();
+  expect(screen.getByText('Sin página de la liga')).toBeInTheDocument();
   expect(screen.queryByText('AGUILAS SSR')).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Leer la liga ahora' }));
-  expect(await screen.findByText(/12 equipos · 1 partido nuevo · 1 resultado/)).toBeInTheDocument();
 });
 
 it('cada categoría tiene su página de la liga, su última lectura y sus jugadores', async () => {
@@ -44,6 +44,7 @@ it('cada categoría tiene su página de la liga, su última lectura y sus jugado
     'GET /api/players': { items: [{ id: 'p9', shortName: 'Juan Ortiz' }] },
     'PUT /api/league/names': { ok: true },
     'PUT /api/categories/:id': { ok: true },
+    'POST /api/league/sync': { items: [{ categoryId: 'cat-super-senior', name: 'Súper Senior', ok: true, teams: 12 }] },
   });
   renderAt('/configuracion/categorias', '/configuracion/categorias', <Catalogo />);
   const ss = (await screen.findByText('Súper Senior')).closest('details')!;
@@ -51,6 +52,8 @@ it('cada categoría tiene su página de la liga, su última lectura y sus jugado
   expect(await within(ss).findByDisplayValue('AGUILAS SSR')).toBeInTheDocument();
   expect(within(ss).getByText(/12 equipos/)).toBeInTheDocument();
   expect(within(ss).getByText('G. Núñez')).toBeInTheDocument();
+  await userEvent.click(within(ss).getByRole('button', { name: 'Leer la liga ahora' }));
+  await waitFor(() => expect(fetch.mock.calls.some((c) => String(c[0]).includes('/api/league/sync?categoryId=cat-super-senior'))).toBe(true));
   await userEvent.click(within(ss).getByRole('button', { name: 'Vincular' }));
   await userEvent.selectOptions(await within(ss).findByRole('combobox', { name: 'Jugador para J. P. ORTIZ' }), 'p9');
   await waitFor(() => {

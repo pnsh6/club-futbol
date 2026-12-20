@@ -95,3 +95,18 @@ describe('hallazgos de revisión', () => {
     expect(r.data.error).toBe('sin_monto');
   });
 });
+
+describe('categoría que deja de jugar', () => {
+  it('Junior no juega la temporada siguiente pero su deuda y su monto siguen', async () => {
+    expect((await api('/api/categories/cat-junior', { method: 'PUT', json: { name: 'Junior', kind: 'serie', minAge: 18, maxPlayers: 30, seasonId: next, active: false } })).status).toBe(200);
+    expect((await api(`/api/categories?seasonId=${next}`)).data.items.find((c: any) => c.id === 'cat-junior').active).toBe(false);
+    expect((await api(`/api/categories?seasonId=${S}`)).data.items.find((c: any) => c.id === 'cat-junior').active).toBe(true);
+    // El año en que jugó conserva su monto, y el jugador sigue debiendo.
+    const cfg = (await api(`/api/fees/config?seasonId=${S}`)).data;
+    expect(cfg.rates.find((r: any) => r.categoryId === 'cat-junior').monthlyAmount).toBe(8000);
+    expect((await api(`/api/players/${junior}`)).data.fee).toMatchObject({ status: 'atrasado', amountDue: 16000 });
+    // Se le puede cobrar.
+    expect((await api(`/api/players/${junior}/payments`, { method: 'POST', json: { seasonId: S, months: [11, 12], paidOn: '2026-12-20', amount: 16000, method: 'transferencia' } })).status).toBe(201);
+    expect((await api(`/api/players/${junior}`)).data.fee).toMatchObject({ status: 'al_dia' });
+  });
+});

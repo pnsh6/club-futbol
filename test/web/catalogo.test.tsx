@@ -32,8 +32,25 @@ it('elige qué categorías juegan en cada temporada', async () => {
   expect(await screen.findByText(/No juega en 2028/)).toBeInTheDocument();
   fireEvent.click(screen.getByText('Súper Senior'));
   fireEvent.click(screen.getByLabelText('Juega en 2028'));
-  fireEvent.click(screen.getAllByRole('button', { name: 'Guardar' })[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
   await waitFor(() => expect(puts).toHaveLength(1));
   expect(puts[0]).toMatchObject({ seasonId: 's28', active: true });
   expect(puts[0]).not.toHaveProperty('leagueUrl');
+});
+
+it('avisa si la edad máxima es menor que la mínima y no guarda', async () => {
+  const { fireEvent } = await import('@testing-library/react');
+  const puts: any[] = [];
+  mockApi({
+    'GET /api/categories': { items: [{ id: 'ss', name: 'Súper Senior', kind: 'adulta', birthYearFrom: null, birthYearTo: null, active: true, minAge: 35, maxAge: null, exceptionSlots: 0, senioritySlots: 0, seniorityYears: 3, maxPlayers: null }] },
+    'GET /api/seasons': { items: [{ id: 's27', name: '2027', isCurrent: true }] },
+    'GET /api/positions': { items: POSITIONS },
+    'PUT /api/categories/:id': (_u: URL, init: RequestInit) => { puts.push(init.body); return { ok: true }; },
+  });
+  renderAt('/catalogo', '/catalogo', <Catalogo />);
+  fireEvent.click(await screen.findByText('Súper Senior'));
+  fireEvent.change(screen.getByLabelText(/Edad máxima/), { target: { value: '34' } });
+  expect(screen.getByText(/no puede ser menor que la mínima/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+  expect(puts).toHaveLength(0);
 });

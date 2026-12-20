@@ -5,6 +5,7 @@ import { KIND_LABEL } from '../labels';
 import { describeRule, seasonYear } from '../../shared/eligibility';
 import { useAsync } from '../useAsync';
 import { EsqueletoPagina } from '../components/Esqueleto';
+import { useToast } from '../toast';
 
 function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category; season: number | null; seasonId: string; seasonName: string; onSaved: () => void }) {
   const num = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
@@ -14,7 +15,7 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
     senioritySlots: num(c.senioritySlots ?? 0), seniorityYears: num(c.seniorityYears ?? 3), maxPlayers: num(c.maxPlayers),
   });
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
+  const toast = useToast();
   const toNum = (v: string) => (v.trim() === '' ? null : Number(v));
   const rule = {
     minAge: toNum(f.minAge), maxAge: toNum(f.maxAge), exceptionSlots: toNum(f.exceptionSlots) ?? 0,
@@ -22,12 +23,16 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
   };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setF({ ...f, [k]: e.target instanceof HTMLInputElement && e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const ageError = rule.minAge !== null && rule.maxAge !== null && rule.maxAge < rule.minAge
+    ? `La edad máxima no puede ser menor que la mínima (${rule.minAge})` : '';
   const save = async () => {
+    if (!f.name.trim()) { setError('Escribe el nombre'); return; }
+    if (ageError) { setError(ageError); return; }
     try {
       await api.categories.update(c.id, { name: f.name, kind: f.kind, seasonId, active: f.active,
         birthYearFrom: c.birthYearFrom, birthYearTo: c.birthYearTo, ...rule, maxPlayers: toNum(f.maxPlayers) });
       setError('');
-      setSaved(true);
+      toast(`${f.name.trim()} guardada`);
       onSaved();
     } catch (e) {
       setError(e instanceof ApiFailure ? errorText(e.code) : 'Error');
@@ -61,7 +66,7 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
           <label>Edad mínima<input type="number" inputMode="numeric" value={f.minAge} onChange={set('minAge')} placeholder="Sin mínimo" />
             <small className="muted">{born(rule.minAge) !== null ? `Nacidos en ${born(rule.minAge)} o antes` : 'Vacío = sin mínimo'}</small></label>
           <label>Edad máxima<input type="number" inputMode="numeric" value={f.maxAge} onChange={set('maxAge')} placeholder="Sin máximo" />
-            <small className="muted">{born(rule.maxAge) !== null ? `Nacidos en ${born(rule.maxAge)} o después` : 'Vacío = sin máximo'}</small></label>
+            {ageError ? <small className="field-error">{ageError}</small> : <small className="muted">{born(rule.maxAge) !== null ? `Nacidos en ${born(rule.maxAge)} o después` : 'Vacío = sin máximo'}</small>}</label>
 
           <h3 className="full">Cupos</h3>
           <label>Máximo de jugadores inscritos<input type="number" inputMode="numeric" value={f.maxPlayers} onChange={set('maxPlayers')} placeholder="Sin máximo" /></label>
@@ -78,10 +83,41 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
           </>}
 
           <p className="hint full"><strong>Quién puede jugar{season ? ` en ${season}` : ''}:</strong> {describeRule(rule, season)}{toNum(f.maxPlayers) ? ` · máx. ${toNum(f.maxPlayers)}` : ''}</p>
-          <div className="actions full" data-w><button type="button" className="btn primary" onClick={save}>Guardar</button>{saved && !error && <span className="muted small">Guardado</span>}{error && <span className="field-error">{error}</span>}</div>
+          {error && <p className="error full" role="alert">{error}</p>}
+          <div className="save full" data-w><button type="button" className="btn primary" onClick={save}>Guardar cambios</button></div>
         </div>
       </details>
     </li>
+  );
+}
+
+function NuevaCategoria({ seasonId, seasonName, onCreated }: { seasonId?: string; seasonName?: string; onCreated: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ name: '', kind: 'adulta' as CategoryKind });
+  const [error, setError] = useState('');
+  const toast = useToast();
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.categories.create({ ...f, seasonId });
+      toast(`${f.name.trim()} creada${seasonName ? `, juega en ${seasonName}` : ''}`);
+      setF({ name: '', kind: 'adulta' }); setError(''); setOpen(false); onCreated();
+    } catch (err) {
+      setError(err instanceof ApiFailure ? errorText(err.code) : 'Error');
+    }
+  };
+  if (!open) return <div className="save"><button type="button" className="btn" onClick={() => setOpen(true)}>+ Nueva categoría</button></div>;
+  return (
+    <form data-w className="form-section catform nueva" onSubmit={create}>
+      <div className="fields">
+        <h3 className="full">Nueva categoría</h3>
+        <label>Nombre<input autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ej: Sub-17" /></label>
+        <label>Tipo<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as CategoryKind })}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <p className="muted small full">Después de crearla, ábrela para poner la edad y los cupos.</p>
+        {error && <p className="error full" role="alert">{error}</p>}
+        <div className="save two full"><button type="button" className="btn" onClick={() => setOpen(false)}>Cancelar</button><button className="btn primary" disabled={!f.name.trim()}>Crear</button></div>
+      </div>
+    </form>
   );
 }
 
@@ -101,7 +137,6 @@ function PositionRow({ p, onSaved }: { p: Position; onSaved: () => void }) {
 export default function Catalogo() {
   const [seasonId, setSeasonId] = useState<string | undefined>(undefined);
   const data = useAsync(() => Promise.all([api.categories.list(seasonId), api.seasons.list(), api.positions.list(), Promise.resolve(seasonId)]), [seasonId]);
-  const [newCat, setNewCat] = useState({ name: '', kind: 'serie' as CategoryKind });
   const [newSeason, setNewSeason] = useState('');
   const [error, setError] = useState('');
   if (!data.data) return <EsqueletoPagina />;
@@ -132,12 +167,7 @@ export default function Catalogo() {
         {shown
           ? <ul className="plain">{categories.items.map((c) => <CategoryRow key={`${shown.id}-${c.id}`} c={c} season={season} seasonId={shown.id} seasonName={shown.name} onSaved={data.reload} />)}</ul>
           : <p className="muted">Crea una temporada para elegir sus categorías.</p>}
-        <form data-w className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.categories.create({ ...newCat, seasonId: shown?.id })).then(() => setNewCat({ name: '', kind: 'serie' })); }}>
-          <label>Nueva categoría<input value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} placeholder="Sub-17, Escuela…" /></label>
-          <label>Tipo<select value={newCat.kind} onChange={(e) => setNewCat({ ...newCat, kind: e.target.value as CategoryKind })}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <span />
-          <button className="btn primary" disabled={!newCat.name.trim()}>Agregar</button>
-        </form>
+        <NuevaCategoria seasonId={shown?.id} seasonName={shown?.name} onCreated={data.reload} />
       </div>
 
       <div className="panel">

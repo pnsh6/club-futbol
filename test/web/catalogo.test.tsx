@@ -26,9 +26,9 @@ it('elige qué categorías juegan en cada temporada y su serie', async () => {
     'PUT /api/categories/:id': (_u: URL, init: RequestInit) => { puts.push(JSON.parse(String(init.body))); return { ok: true }; },
   });
   renderAt('/catalogo', '/catalogo', <Catalogo />);
-  expect(await screen.findByText(/serie super-sr-a/)).toBeInTheDocument();
+  expect(await screen.findByText(/Serie Super Sr A/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: '2028' }));
-  expect(await screen.findByText(/no juega en 2028/)).toBeInTheDocument();
+  expect(await screen.findByText(/No juega en 2028/)).toBeInTheDocument();
   fireEvent.click(screen.getByText('Súper Senior'));
   fireEvent.click(screen.getByLabelText('Juega en 2028'));
   fireEvent.change(screen.getByLabelText(/Página de la serie/), { target: { value: 'https://liganorte.cl/homepage/super-sr-b/' } });

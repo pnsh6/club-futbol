@@ -34,15 +34,22 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
       setError(e instanceof ApiFailure ? (e.code === 'datos_invalidos' ? 'La página de la liga debe ser de liganorte.cl (https://liganorte.cl/...)' : errorText(e.code)) : 'Error');
     }
   };
-  const serie = c.leagueUrl ? c.leagueUrl.replace(/\/+$/, '').split('/').pop() : null;
+  // "https://liganorte.cl/homepage/super-sr-b/" → "Super Sr B"
+  const serie = c.leagueUrl ? (c.leagueUrl.replace(/\/+$/, '').split('/').pop() ?? '').split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : null;
+  const estado = c.active ? (serie ? `Serie ${serie}` : null) : `No juega en ${seasonName}`;
   return (
     <li>
       <details className="form-section">
         <summary>
-          <h2>{c.name}{c.active ? (serie && <span className="muted small"> · serie {serie}</span>) : <span className="muted small"> · no juega en {seasonName}</span>}</h2>
-          <span className="muted small">{describeRule(rule, season)}{c.maxPlayers ? ` · máx. ${c.maxPlayers}` : ''}</span>
+          <h2>{c.name}</h2>
+          <span className="muted small">{estado && <strong>{estado} · </strong>}{describeRule(rule, season)}{c.maxPlayers ? ` · máx. ${c.maxPlayers}` : ''}</span>
         </summary>
         <div className="fields">
+          <label className="check full"><input type="checkbox" checked={f.active} onChange={set('active')} /> Juega en {seasonName}</label>
+          {f.active && <>
+            <label>Página de la serie en liganorte.cl ({seasonName})<input value={f.leagueUrl} onChange={set('leagueUrl')} inputMode="url" placeholder="https://liganorte.cl/homepage/super-sr-a/" /></label>
+            <label>Nombre del equipo en la liga ({seasonName})<input value={f.leagueTeam} onChange={set('leagueTeam')} placeholder="Ej: AGUILAS SSR" /></label>
+          </>}
           <label>Nombre<input value={f.name} onChange={set('name')} /></label>
           <label>Tipo<select value={f.kind} onChange={set('kind')}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label>Edad base (años o más)<input type="number" inputMode="numeric" value={f.minAge} onChange={set('minAge')} placeholder="Sin mínimo" /></label>
@@ -51,11 +58,6 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
           <label>De ellos, por antigüedad (2 años menor)<input type="number" inputMode="numeric" value={f.senioritySlots} onChange={set('senioritySlots')} /></label>
           <label>Años en el club para la antigüedad<input type="number" inputMode="numeric" value={f.seniorityYears} onChange={set('seniorityYears')} /></label>
           <label>Máximo de inscritos<input type="number" inputMode="numeric" value={f.maxPlayers} onChange={set('maxPlayers')} placeholder="Sin máximo" /></label>
-          <label className="check full"><input type="checkbox" checked={f.active} onChange={set('active')} /> Juega en {seasonName}</label>
-          {f.active && <>
-            <label>Página de la serie en liganorte.cl ({seasonName})<input value={f.leagueUrl} onChange={set('leagueUrl')} inputMode="url" placeholder="https://liganorte.cl/homepage/super-sr-a/" /></label>
-            <label>Nombre del equipo en la liga ({seasonName})<input value={f.leagueTeam} onChange={set('leagueTeam')} placeholder="Ej: AGUILAS SSR" /></label>
-          </>}
           <div className="actions full" data-w><button type="button" className="btn primary" onClick={save}>Guardar</button>{saved && !error && <span className="muted small">Guardado</span>}{error && <span className="field-error">{error}</span>}</div>
         </div>
       </details>

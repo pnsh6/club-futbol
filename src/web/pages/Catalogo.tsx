@@ -6,12 +6,13 @@ import { describeRule, seasonYear } from '../../shared/eligibility';
 import { useAsync } from '../useAsync';
 import { EsqueletoPagina } from '../components/Esqueleto';
 
-function CategoryRow({ c, season, onSaved }: { c: Category; season: number | null; onSaved: () => void }) {
+function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category; season: number | null; seasonId: string; seasonName: string; onSaved: () => void }) {
   const num = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
   const [f, setF] = useState({
     name: c.name, kind: c.kind as CategoryKind, active: c.active,
     minAge: num(c.minAge), maxAge: num(c.maxAge), exceptionSlots: num(c.exceptionSlots ?? 0),
     senioritySlots: num(c.senioritySlots ?? 0), seniorityYears: num(c.seniorityYears ?? 3), maxPlayers: num(c.maxPlayers),
+    leagueUrl: c.leagueUrl ?? '', leagueTeam: c.leagueTeam ?? '',
   });
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -24,19 +25,21 @@ function CategoryRow({ c, season, onSaved }: { c: Category; season: number | nul
     setF({ ...f, [k]: e.target instanceof HTMLInputElement && e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const save = async () => {
     try {
-      await api.categories.update(c.id, { name: f.name, kind: f.kind, active: f.active, birthYearFrom: c.birthYearFrom, birthYearTo: c.birthYearTo, ...rule, maxPlayers: toNum(f.maxPlayers) });
+      await api.categories.update(c.id, { name: f.name, kind: f.kind, seasonId, active: f.active, leagueUrl: f.leagueUrl, leagueTeam: f.leagueTeam,
+        birthYearFrom: c.birthYearFrom, birthYearTo: c.birthYearTo, ...rule, maxPlayers: toNum(f.maxPlayers) });
       setError('');
       setSaved(true);
       onSaved();
     } catch (e) {
-      setError(e instanceof ApiFailure ? errorText(e.code) : 'Error');
+      setError(e instanceof ApiFailure ? (e.code === 'datos_invalidos' ? 'La página de la liga debe ser de liganorte.cl (https://liganorte.cl/...)' : errorText(e.code)) : 'Error');
     }
   };
+  const serie = c.leagueUrl ? c.leagueUrl.replace(/\/+$/, '').split('/').pop() : null;
   return (
     <li>
       <details className="form-section">
         <summary>
-          <h2>{c.name}{!c.active && <span className="muted small"> · inactiva</span>}</h2>
+          <h2>{c.name}{c.active ? (serie && <span className="muted small"> · serie {serie}</span>) : <span className="muted small"> · no juega en {seasonName}</span>}</h2>
           <span className="muted small">{describeRule(rule, season)}{c.maxPlayers ? ` · máx. ${c.maxPlayers}` : ''}</span>
         </summary>
         <div className="fields">
@@ -48,7 +51,11 @@ function CategoryRow({ c, season, onSaved }: { c: Category; season: number | nul
           <label>De ellos, por antigüedad (2 años menor)<input type="number" inputMode="numeric" value={f.senioritySlots} onChange={set('senioritySlots')} /></label>
           <label>Años en el club para la antigüedad<input type="number" inputMode="numeric" value={f.seniorityYears} onChange={set('seniorityYears')} /></label>
           <label>Máximo de inscritos<input type="number" inputMode="numeric" value={f.maxPlayers} onChange={set('maxPlayers')} placeholder="Sin máximo" /></label>
-          <label className="check"><input type="checkbox" checked={f.active} onChange={set('active')} /> Activa</label>
+          <label className="check full"><input type="checkbox" checked={f.active} onChange={set('active')} /> Juega en {seasonName}</label>
+          {f.active && <>
+            <label>Página de la serie en liganorte.cl ({seasonName})<input value={f.leagueUrl} onChange={set('leagueUrl')} inputMode="url" placeholder="https://liganorte.cl/homepage/super-sr-a/" /></label>
+            <label>Nombre del equipo en la liga ({seasonName})<input value={f.leagueTeam} onChange={set('leagueTeam')} placeholder="Ej: AGUILAS SSR" /></label>
+          </>}
           <div className="actions full" data-w><button type="button" className="btn primary" onClick={save}>Guardar</button>{saved && !error && <span className="muted small">Guardado</span>}{error && <span className="field-error">{error}</span>}</div>
         </div>
       </details>
@@ -70,14 +77,17 @@ function PositionRow({ p, onSaved }: { p: Position; onSaved: () => void }) {
 }
 
 export default function Catalogo() {
-  const data = useAsync(() => Promise.all([api.categories.list(), api.seasons.list(), api.positions.list()]), []);
+  const [seasonId, setSeasonId] = useState<string | undefined>(undefined);
+  const data = useAsync(() => Promise.all([api.categories.list(seasonId), api.seasons.list(), api.positions.list(), Promise.resolve(seasonId)]), [seasonId]);
   const [newCat, setNewCat] = useState({ name: '', kind: 'serie' as CategoryKind });
   const [newSeason, setNewSeason] = useState('');
   const [error, setError] = useState('');
   if (!data.data) return <EsqueletoPagina />;
-  const [categories, seasons, positions] = data.data;
+  const [categories, seasons, positions, loadedSeasonId] = data.data;
   const current = seasons.items.find((s) => s.isCurrent);
   const season = seasonYear(current?.name);
+  // La temporada de las categorías ya cargadas (no la recién elegida, que aún carga).
+  const shown = seasons.items.find((s) => s.id === loadedSeasonId) ?? current;
   const guard = async (fn: () => Promise<unknown>) => {
     try { await fn(); setError(''); data.reload(); } catch (e) { setError(e instanceof ApiFailure ? errorText(e.code) : 'Error'); }
   };
@@ -89,9 +99,18 @@ export default function Catalogo() {
 
       <div className="panel">
         <h2>Categorías</h2>
-        <p className="muted small">Las reglas se calculan por año de nacimiento según la temporada actual{season ? ` (${season})` : ''}.</p>
-        <ul className="plain">{categories.items.map((c) => <CategoryRow key={c.id} c={c} season={season} onSaved={data.reload} />)}</ul>
-        <form data-w className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.categories.create(newCat)).then(() => setNewCat({ name: '', kind: 'serie' })); }}>
+        {seasons.items.length > 1 && (
+          <div className="segmented tabs" role="tablist" aria-label="Temporada">
+            {seasons.items.map((s) => (
+              <button key={s.id} type="button" role="tab" aria-selected={s.id === (seasonId ?? shown?.id)} className={s.id === (seasonId ?? shown?.id) ? 'on' : ''} onClick={() => setSeasonId(s.id)}>{s.name}</button>
+            ))}
+          </div>
+        )}
+        <p className="muted small">Marca qué categorías juegan en {shown?.name ?? 'la temporada'} y en qué serie de la liga (una serie puede subir o bajar de un año a otro). Las reglas de edad valen para todas las temporadas y se calculan con el año de la temporada actual{season ? ` (${season})` : ''}.</p>
+        {shown
+          ? <ul className="plain">{categories.items.map((c) => <CategoryRow key={`${shown.id}-${c.id}`} c={c} season={season} seasonId={shown.id} seasonName={shown.name} onSaved={data.reload} />)}</ul>
+          : <p className="muted">Crea una temporada para elegir sus categorías.</p>}
+        <form data-w className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.categories.create({ ...newCat, seasonId: shown?.id })).then(() => setNewCat({ name: '', kind: 'serie' })); }}>
           <label>Nueva categoría<input value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} placeholder="Sub-17, Escuela…" /></label>
           <label>Tipo<select value={newCat.kind} onChange={(e) => setNewCat({ ...newCat, kind: e.target.value as CategoryKind })}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <span />
@@ -110,7 +129,7 @@ export default function Catalogo() {
           ))}
         </ul>
         <form data-w className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.seasons.create(newSeason)).then(() => setNewSeason('')); }}>
-          <label>Nueva temporada<input value={newSeason} onChange={(e) => setNewSeason(e.target.value)} placeholder="2028" /></label>
+          <label>Nueva temporada (parte con las categorías y series de la actual)<input value={newSeason} onChange={(e) => setNewSeason(e.target.value)} placeholder="2028" /></label>
           <span /><span />
           <button className="btn primary" disabled={!newSeason.trim()}>Agregar</button>
         </form>

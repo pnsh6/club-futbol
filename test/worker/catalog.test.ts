@@ -65,3 +65,33 @@ describe('categorías del club', () => {
     expect(ss).toMatchObject({ leagueUrl: 'https://liganorte.cl/homepage/super-sr-a/', leagueTeam: 'AGUILAS SSR' });
   });
 });
+
+describe('categorías por temporada', () => {
+  it('una temporada nueva parte igual que la actual y luego se configura aparte', async () => {
+    const s = (await api('/api/seasons', { method: 'POST', json: { name: '2030' } })).data.id;
+    const cats = async (seasonId?: string) => (await api(`/api/categories${seasonId ? `?seasonId=${seasonId}` : ''}`)).data.items;
+    const ssNext = (await cats(s)).find((c: any) => c.id === 'cat-super-senior');
+    expect(ssNext).toMatchObject({ active: true, leagueUrl: 'https://liganorte.cl/homepage/super-sr-a/', leagueTeam: 'AGUILAS SSR' });
+
+    // Súper Senior baja a la serie B y Diamante no juega en 2030.
+    const base = { name: 'Súper Senior', kind: 'adulta', seasonId: s, leagueUrl: 'https://liganorte.cl/homepage/super-sr-b/', leagueTeam: 'AGUILAS SSR' };
+    expect((await api('/api/categories/cat-super-senior', { method: 'PUT', json: base })).status).toBe(200);
+    expect((await api('/api/categories/cat-diamante', { method: 'PUT', json: { name: 'Diamante', kind: 'adulta', seasonId: s, active: false } })).status).toBe(200);
+
+    const next = await cats(s);
+    expect(next.find((c: any) => c.id === 'cat-super-senior').leagueUrl).toBe('https://liganorte.cl/homepage/super-sr-b/');
+    expect(next.find((c: any) => c.id === 'cat-diamante').active).toBe(false);
+    // La temporada actual no cambia.
+    const now = await cats();
+    expect(now.find((c: any) => c.id === 'cat-super-senior').leagueUrl).toBe('https://liganorte.cl/homepage/super-sr-a/');
+    expect(now.find((c: any) => c.id === 'cat-diamante').active).toBe(true);
+    expect((await api('/api/categories?seasonId=nope')).status).toBe(400);
+  });
+
+  it('la configuración de la liga muestra solo las categorías que juegan la temporada actual', async () => {
+    const off = (await api('/api/categories', { method: 'POST', json: { name: 'Veteranos', kind: 'adulta', active: false } })).data.id;
+    const st = (await api('/api/league/settings')).data;
+    expect(st.categories.map((c: any) => c.id)).not.toContain(off);
+    expect(st.categories.map((c: any) => c.id)).toContain('cat-super-senior');
+  });
+});

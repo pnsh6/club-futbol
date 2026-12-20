@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { categorySchema, positionSchema, seasonSchema } from '../../shared/schemas';
 import type { AppEnv } from '../index';
 import { ApiError, isUniqueViolation, parseBody, uuid } from '../http';
+import { categoriesForSeason, copySeasonCategories, resolveSeason, saveSeasonCategory } from '../db/season-categories';
 
 export const catalog = new Hono<AppEnv>();
 
@@ -14,24 +15,30 @@ const toCategory = (r: any) => ({
 
 const ruleValues = (b: any) => [b.minAge, b.maxAge, b.exceptionSlots, b.senioritySlots, b.seniorityYears, b.maxPlayers];
 
-/** Solo toca la liga si el cuerpo la trae (formularios antiguos no la borran). */
-async function saveLeague(db: D1Database, id: string, b: { leagueUrl?: string | null; leagueTeam?: string | null }) {
-  if (b.leagueUrl === undefined && b.leagueTeam === undefined) return;
-  await db.prepare('UPDATE categories SET league_url=?, league_team=? WHERE id=?').bind(b.leagueUrl ?? null, b.leagueTeam ?? null, id).run();
+/** Si juega y la serie se guardan por temporada (la actual si no se indica). La liga solo se toca si el cuerpo la trae. */
+async function saveSeason(db: D1Database, id: string, b: { seasonId?: string; active?: boolean; leagueUrl?: string | null; leagueTeam?: string | null }) {
+  const seasonId = await resolveSeason(db, b.seasonId);
+  if (!seasonId) {
+    if (b.seasonId) throw new ApiError(400, 'temporada_invalida', 'seasonId');
+    return;
+  }
+  await saveSeasonCategory(db, seasonId, id, b);
 }
 
+/** ?seasonId= elige la temporada (por defecto la actual): active = juega esa temporada. */
 catalog.get('/categories', async (c) => {
-  const { results } = await c.env.DB.prepare('SELECT * FROM categories ORDER BY sort, name').all();
-  return c.json({ items: results.map(toCategory) });
+  const seasonId = c.req.query('seasonId');
+  if (seasonId && !(await resolveSeason(c.env.DB, seasonId))) throw new ApiError(400, 'temporada_invalida', 'seasonId');
+  return c.json({ items: (await categoriesForSeason(c.env.DB, seasonId)).map(toCategory) });
 });
 
 catalog.post('/categories', async (c) => {
   const b = await parseBody(c, categorySchema);
   const id = uuid();
   try {
-    await c.env.DB.prepare('INSERT INTO categories (id, name, kind, birth_year_from, birth_year_to, active, min_age, max_age, exception_slots, seniority_slots, seniority_years, max_players) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(id, b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0, ...ruleValues(b)).run();
-    await saveLeague(c.env.DB, id, b);
+    await c.env.DB.prepare('INSERT INTO categories (id, name, kind, birth_year_from, birth_year_to, min_age, max_age, exception_slots, seniority_slots, seniority_years, max_players) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, b.name, b.kind, b.birthYearFrom, b.birthYearTo, ...ruleValues(b)).run();
+    await saveSeason(c.env.DB, id, { ...b, active: b.active ?? true });
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
     throw e;
@@ -42,10 +49,10 @@ catalog.post('/categories', async (c) => {
 catalog.put('/categories/:id', async (c) => {
   const b = await parseBody(c, categorySchema);
   try {
-    const r = await c.env.DB.prepare('UPDATE categories SET name=?, kind=?, birth_year_from=?, birth_year_to=?, active=?, min_age=?, max_age=?, exception_slots=?, seniority_slots=?, seniority_years=?, max_players=? WHERE id=?')
-      .bind(b.name, b.kind, b.birthYearFrom, b.birthYearTo, b.active ? 1 : 0, ...ruleValues(b), c.req.param('id')).run();
+    const r = await c.env.DB.prepare('UPDATE categories SET name=?, kind=?, birth_year_from=?, birth_year_to=?, min_age=?, max_age=?, exception_slots=?, seniority_slots=?, seniority_years=?, max_players=? WHERE id=?')
+      .bind(b.name, b.kind, b.birthYearFrom, b.birthYearTo, ...ruleValues(b), c.req.param('id')).run();
     if (!r.meta.changes) throw new ApiError(404, 'no_encontrado');
-    await saveLeague(c.env.DB, c.req.param('id'), b);
+    await saveSeason(c.env.DB, c.req.param('id'), b);
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
     throw e;
@@ -63,6 +70,8 @@ catalog.post('/seasons', async (c) => {
   const id = uuid();
   try {
     await c.env.DB.prepare('INSERT INTO seasons (id, name, is_current) VALUES (?,?,0)').bind(id, b.name).run();
+    const from = await resolveSeason(c.env.DB);
+    if (from) await copySeasonCategories(c.env.DB, from, id);
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'nombre_duplicado', 'name');
     throw e;

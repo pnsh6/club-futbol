@@ -4,6 +4,7 @@ import { initialName } from '../../shared/names';
 import { ApiError, parseBody } from '../http';
 import type { AppEnv } from '../index';
 import { getLeagueSettings, readLeagueTable, syncLeague } from '../league-sync';
+import { CURRENT_SEASON, resolveSeason, saveSeasonCategory } from '../db/season-categories';
 
 export const league = new Hono<AppEnv>();
 
@@ -21,7 +22,9 @@ const nameSchema = z.object({ categoryId: z.string().min(1), leagueName: z.strin
 league.get('/league', async (c) => {
   const id = c.req.query('categoryId');
   if (!id) throw new ApiError(400, 'datos_invalidos');
-  const cat = await c.env.DB.prepare('SELECT league_url, league_team FROM categories WHERE id=?').bind(id).first<{ league_url: string | null; league_team: string | null }>();
+  const cat = await c.env.DB.prepare(`SELECT sc.league_url, sc.league_team FROM categories c
+                                      LEFT JOIN season_categories sc ON sc.category_id = c.id AND sc.season_id = ${CURRENT_SEASON} WHERE c.id=?`)
+    .bind(id).first<{ league_url: string | null; league_team: string | null }>();
   if (!cat) throw new ApiError(404, 'no_encontrado');
   if (!cat.league_url) return c.json({ configured: false });
   try {
@@ -35,8 +38,9 @@ league.get('/league', async (c) => {
 league.get('/league/settings', async (c) => {
   const db = c.env.DB;
   const settings = await getLeagueSettings(db);
-  const { results: cats } = await db.prepare(`SELECT c.id, c.name, c.league_url, c.league_team, r.ran_at, r.ok, r.info FROM categories c
-                                              LEFT JOIN league_runs r ON r.category_id = c.id WHERE c.active=1 ORDER BY c.sort, c.name`).all<any>();
+  const { results: cats } = await db.prepare(`SELECT c.id, c.name, sc.league_url, sc.league_team, r.ran_at, r.ok, r.info FROM categories c
+                                              JOIN season_categories sc ON sc.category_id = c.id AND sc.season_id = ${CURRENT_SEASON} AND sc.active=1
+                                              LEFT JOIN league_runs r ON r.category_id = c.id ORDER BY c.sort, c.name`).all<any>();
   const { results: names } = await db.prepare(`SELECT n.category_id, n.league_name, n.player_id, n.auto, p.first_names, p.last_names, c.name AS category_name,
                                                       s.goals, s.yellows
                                                FROM league_names n JOIN categories c ON c.id = n.category_id
@@ -60,8 +64,11 @@ league.put('/league/settings', async (c) => {
 
 league.put('/league/series/:categoryId', async (c) => {
   const b = await parseBody(c, seriesSchema);
-  const r = await c.env.DB.prepare('UPDATE categories SET league_url=?, league_team=? WHERE id=?').bind(b.leagueUrl, b.leagueTeam, c.req.param('categoryId')).run();
-  if (!r.meta.changes) throw new ApiError(404, 'no_encontrado');
+  const id = c.req.param('categoryId');
+  if (!(await c.env.DB.prepare('SELECT 1 FROM categories WHERE id=?').bind(id).first())) throw new ApiError(404, 'no_encontrado');
+  const seasonId = await resolveSeason(c.env.DB);
+  if (!seasonId) throw new ApiError(400, 'temporada_invalida');
+  await saveSeasonCategory(c.env.DB, seasonId, id, b);
   return c.json({ ok: true });
 });
 

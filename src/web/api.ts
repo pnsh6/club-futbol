@@ -95,7 +95,7 @@ export const api = {
   },
   documents: { remove: (id: string) => call<{ ok: true }>('DELETE', `/api/documents/${id}`) },
   categories: {
-    list: () => call<{ items: Category[] }>('GET', '/api/categories'),
+    list: (seasonId?: string) => call<{ items: Category[] }>('GET', `/api/categories${qs({ seasonId })}`),
     create: (body: unknown) => call<{ id: string }>('POST', '/api/categories', body),
     update: (id: string, body: unknown) => call<{ ok: true }>('PUT', `/api/categories/${id}`, body),
     usage: (seasonId: string, excludePlayerId?: string) =>

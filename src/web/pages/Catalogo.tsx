@@ -33,24 +33,51 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
       setError(e instanceof ApiFailure ? errorText(e.code) : 'Error');
     }
   };
-  const estado = c.active ? null : `No juega en ${seasonName}`;
+  const born = (age: number | null) => (season && age !== null ? season - age : null);
+  const resumen = [
+    rule.minAge !== null ? `${rule.minAge}+ años` : rule.maxAge !== null ? null : 'Sin límite de edad',
+    rule.maxAge !== null ? `hasta ${rule.maxAge} años` : null,
+    toNum(f.maxPlayers) ? `máx. ${toNum(f.maxPlayers)} jugadores` : null,
+  ].filter(Boolean).join(' · ');
+  const exYear = born(rule.minAge) !== null ? born(rule.minAge)! + 1 : null;
   return (
     <li>
-      <details className="form-section">
+      <details className="form-section catform">
         <summary>
-          <h2>{c.name}</h2>
-          <span className="muted small">{estado && <strong>{estado} · </strong>}{describeRule(rule, season)}{c.maxPlayers ? ` · máx. ${c.maxPlayers}` : ''}</span>
+          <div className="cat-sum">
+            <h2>{c.name}</h2>
+            <span className="muted small">{resumen}</span>
+          </div>
+          {!c.active && <span className="chip">No juega en {seasonName}</span>}
         </summary>
         <div className="fields">
           <label className="check full"><input type="checkbox" checked={f.active} onChange={set('active')} /> Juega en {seasonName}</label>
+
+          <h3 className="full">Datos</h3>
           <label>Nombre<input value={f.name} onChange={set('name')} /></label>
           <label>Tipo<select value={f.kind} onChange={set('kind')}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <label>Edad base (años o más)<input type="number" inputMode="numeric" value={f.minAge} onChange={set('minAge')} placeholder="Sin mínimo" /></label>
-          <label>Edad máxima<input type="number" inputMode="numeric" value={f.maxAge} onChange={set('maxAge')} placeholder="Sin máximo" /></label>
-          <label>Cupos de excepción (1 año menor)<input type="number" inputMode="numeric" value={f.exceptionSlots} onChange={set('exceptionSlots')} /></label>
-          <label>De ellos, por antigüedad (2 años menor)<input type="number" inputMode="numeric" value={f.senioritySlots} onChange={set('senioritySlots')} /></label>
-          <label>Años en el club para la antigüedad<input type="number" inputMode="numeric" value={f.seniorityYears} onChange={set('seniorityYears')} /></label>
-          <label>Máximo de inscritos<input type="number" inputMode="numeric" value={f.maxPlayers} onChange={set('maxPlayers')} placeholder="Sin máximo" /></label>
+
+          <h3 className="full">Edad para jugar</h3>
+          <label>Edad mínima<input type="number" inputMode="numeric" value={f.minAge} onChange={set('minAge')} placeholder="Sin mínimo" />
+            <small className="muted">{born(rule.minAge) !== null ? `Nacidos en ${born(rule.minAge)} o antes` : 'Vacío = sin mínimo'}</small></label>
+          <label>Edad máxima<input type="number" inputMode="numeric" value={f.maxAge} onChange={set('maxAge')} placeholder="Sin máximo" />
+            <small className="muted">{born(rule.maxAge) !== null ? `Nacidos en ${born(rule.maxAge)} o después` : 'Vacío = sin máximo'}</small></label>
+
+          <h3 className="full">Cupos</h3>
+          <label>Máximo de jugadores inscritos<input type="number" inputMode="numeric" value={f.maxPlayers} onChange={set('maxPlayers')} placeholder="Sin máximo" /></label>
+          {rule.minAge !== null && <>
+            <label>Cupos para 1 año menor<input type="number" inputMode="numeric" value={f.exceptionSlots} onChange={set('exceptionSlots')} />
+              <small className="muted">{exYear ? `Jugadores nacidos en ${exYear}` : 'Jugadores un año más jóvenes que la edad mínima'}</small></label>
+            {rule.exceptionSlots > 0 && <>
+              <label>De esos, para 2 años menor con antigüedad<input type="number" inputMode="numeric" value={f.senioritySlots} onChange={set('senioritySlots')} />
+                <small className="muted">{exYear ? `Nacidos en ${exYear + 1}, si llevan tiempo en el club` : 'Dos años más jóvenes, si llevan tiempo en el club'}</small></label>
+              {rule.senioritySlots > 0 && (
+                <label>Años en el club para la antigüedad<input type="number" inputMode="numeric" value={f.seniorityYears} onChange={set('seniorityYears')} /></label>
+              )}
+            </>}
+          </>}
+
+          <p className="hint full"><strong>Quién puede jugar{season ? ` en ${season}` : ''}:</strong> {describeRule(rule, season)}{toNum(f.maxPlayers) ? ` · máx. ${toNum(f.maxPlayers)}` : ''}</p>
           <div className="actions full" data-w><button type="button" className="btn primary" onClick={save}>Guardar</button>{saved && !error && <span className="muted small">Guardado</span>}{error && <span className="field-error">{error}</span>}</div>
         </div>
       </details>
@@ -101,7 +128,7 @@ export default function Catalogo() {
             ))}
           </div>
         )}
-        <p className="muted small">Marca qué categorías juegan en {shown?.name ?? 'la temporada'}. Las reglas de edad valen para todas las temporadas y se calculan con el año de la temporada actual{season ? ` (${season})` : ''}.</p>
+        <p className="muted small">Toca una categoría para editarla. Marca cuáles juegan en {shown?.name ?? 'la temporada'}.</p>
         {shown
           ? <ul className="plain">{categories.items.map((c) => <CategoryRow key={`${shown.id}-${c.id}`} c={c} season={season} seasonId={shown.id} seasonName={shown.name} onSaved={data.reload} />)}</ul>
           : <p className="muted">Crea una temporada para elegir sus categorías.</p>}

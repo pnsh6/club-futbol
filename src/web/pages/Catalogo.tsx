@@ -12,7 +12,6 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
     name: c.name, kind: c.kind as CategoryKind, active: c.active,
     minAge: num(c.minAge), maxAge: num(c.maxAge), exceptionSlots: num(c.exceptionSlots ?? 0),
     senioritySlots: num(c.senioritySlots ?? 0), seniorityYears: num(c.seniorityYears ?? 3), maxPlayers: num(c.maxPlayers),
-    leagueUrl: c.leagueUrl ?? '', leagueTeam: c.leagueTeam ?? '',
   });
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -25,18 +24,16 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
     setF({ ...f, [k]: e.target instanceof HTMLInputElement && e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const save = async () => {
     try {
-      await api.categories.update(c.id, { name: f.name, kind: f.kind, seasonId, active: f.active, leagueUrl: f.leagueUrl, leagueTeam: f.leagueTeam,
+      await api.categories.update(c.id, { name: f.name, kind: f.kind, seasonId, active: f.active,
         birthYearFrom: c.birthYearFrom, birthYearTo: c.birthYearTo, ...rule, maxPlayers: toNum(f.maxPlayers) });
       setError('');
       setSaved(true);
       onSaved();
     } catch (e) {
-      setError(e instanceof ApiFailure ? (e.code === 'datos_invalidos' ? 'La página de la liga debe ser de liganorte.cl (https://liganorte.cl/...)' : errorText(e.code)) : 'Error');
+      setError(e instanceof ApiFailure ? errorText(e.code) : 'Error');
     }
   };
-  // "https://liganorte.cl/homepage/super-sr-b/" → "Super Sr B"
-  const serie = c.leagueUrl ? (c.leagueUrl.replace(/\/+$/, '').split('/').pop() ?? '').split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : null;
-  const estado = c.active ? (serie ? `Serie ${serie}` : null) : `No juega en ${seasonName}`;
+  const estado = c.active ? null : `No juega en ${seasonName}`;
   return (
     <li>
       <details className="form-section">
@@ -46,10 +43,6 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
         </summary>
         <div className="fields">
           <label className="check full"><input type="checkbox" checked={f.active} onChange={set('active')} /> Juega en {seasonName}</label>
-          {f.active && <>
-            <label>Página de la serie en liganorte.cl ({seasonName})<input value={f.leagueUrl} onChange={set('leagueUrl')} inputMode="url" placeholder="https://liganorte.cl/homepage/super-sr-a/" /></label>
-            <label>Nombre del equipo en la liga ({seasonName})<input value={f.leagueTeam} onChange={set('leagueTeam')} placeholder="Ej: AGUILAS SSR" /></label>
-          </>}
           <label>Nombre<input value={f.name} onChange={set('name')} /></label>
           <label>Tipo<select value={f.kind} onChange={set('kind')}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label>Edad base (años o más)<input type="number" inputMode="numeric" value={f.minAge} onChange={set('minAge')} placeholder="Sin mínimo" /></label>
@@ -108,7 +101,7 @@ export default function Catalogo() {
             ))}
           </div>
         )}
-        <p className="muted small">Marca qué categorías juegan en {shown?.name ?? 'la temporada'} y en qué serie de la liga (una serie puede subir o bajar de un año a otro). Las reglas de edad valen para todas las temporadas y se calculan con el año de la temporada actual{season ? ` (${season})` : ''}.</p>
+        <p className="muted small">Marca qué categorías juegan en {shown?.name ?? 'la temporada'}. Las reglas de edad valen para todas las temporadas y se calculan con el año de la temporada actual{season ? ` (${season})` : ''}.</p>
         {shown
           ? <ul className="plain">{categories.items.map((c) => <CategoryRow key={`${shown.id}-${c.id}`} c={c} season={season} seasonId={shown.id} seasonName={shown.name} onSaved={data.reload} />)}</ul>
           : <p className="muted">Crea una temporada para elegir sus categorías.</p>}
@@ -131,7 +124,7 @@ export default function Catalogo() {
           ))}
         </ul>
         <form data-w className="inline-form" onSubmit={(e) => { e.preventDefault(); guard(() => api.seasons.create(newSeason)).then(() => setNewSeason('')); }}>
-          <label>Nueva temporada (parte con las categorías y series de la actual)<input value={newSeason} onChange={(e) => setNewSeason(e.target.value)} placeholder="2028" /></label>
+          <label>Nueva temporada (parte con las mismas categorías que la actual)<input value={newSeason} onChange={(e) => setNewSeason(e.target.value)} placeholder="2028" /></label>
           <span /><span />
           <button className="btn primary" disabled={!newSeason.trim()}>Agregar</button>
         </form>

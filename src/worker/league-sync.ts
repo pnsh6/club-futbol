@@ -147,7 +147,9 @@ async function fillRedGames(db: D1Database, categoryId: string, seasonId: string
 export async function syncLeague(env: Env, today: string, getHtml: (url: string) => Promise<string> = fetchLeagueHtml): Promise<CategoryRun[]> {
   const db = env.DB;
   const s = await getLeagueSettings(db);
-  const { results: cats } = await db.prepare('SELECT id, name, league_url, league_team FROM categories WHERE league_url IS NOT NULL AND league_team IS NOT NULL AND active=1 ORDER BY sort, name')
+  const { results: cats } = await db.prepare(`SELECT c.id, c.name, sc.league_url, sc.league_team FROM categories c
+                                                 JOIN season_categories sc ON sc.category_id = c.id AND sc.season_id = (SELECT id FROM seasons WHERE is_current=1)
+                                                 WHERE sc.active=1 AND sc.league_url IS NOT NULL AND sc.league_team IS NOT NULL ORDER BY c.sort, c.name`)
     .all<{ id: string; name: string; league_url: string; league_team: string }>();
   const out: CategoryRun[] = [];
   for (const c of cats) {

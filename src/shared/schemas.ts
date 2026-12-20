@@ -18,7 +18,9 @@ export const categorySchema = z.object({
   kind: z.enum(['adulta', 'serie', 'escuela']),
   birthYearFrom: z.number().int().nullish().transform((v) => v ?? null),
   birthYearTo: z.number().int().nullish().transform((v) => v ?? null),
-  active: z.boolean().optional().default(true),
+  /** Si juega la temporada (seasonId, o la actual). Si no viene, no se cambia (al crear: sí juega). */
+  active: z.boolean().optional(),
+  seasonId: z.string().min(1).optional(),
   minAge: z.number().int().min(0).max(99).nullish().transform((v) => v ?? null),
   maxAge: z.number().int().min(0).max(99).nullish().transform((v) => v ?? null),
   exceptionSlots: z.number().int().min(0).max(30).optional().default(0),

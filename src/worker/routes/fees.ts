@@ -30,9 +30,13 @@ async function loadConfig(db: D1Database, seasonId: string): Promise<FeeConfig> 
     .prepare(
       `SELECT c.id, c.name, r.monthly_amount FROM categories c
        LEFT JOIN fee_rates r ON r.category_id = c.id AND r.season_id = ?
-       WHERE c.active = 1 ORDER BY c.sort, c.name`,
+       -- Las que juegan esa temporada, y también las que ya tienen monto o inscritos (para no perder cuotas por cobrar).
+       WHERE EXISTS (SELECT 1 FROM season_categories sc WHERE sc.category_id = c.id AND sc.season_id = ? AND sc.active = 1)
+          OR r.monthly_amount IS NOT NULL
+          OR EXISTS (SELECT 1 FROM enrollments e WHERE e.category_id = c.id AND e.season_id = ?)
+       ORDER BY c.sort, c.name`,
     )
-    .bind(seasonId)
+    .bind(seasonId, seasonId, seasonId)
     .all<any>();
   return {
     seasonId,

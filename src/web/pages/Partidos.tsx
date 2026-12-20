@@ -81,7 +81,7 @@ function Standings({ categoryId, onCrests }: { categoryId: string; onCrests: (c:
   if (lg.error) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted">No se pudo leer la tabla de la liga. Intenta más tarde.</p></div></>);
   const d = lg.data;
   if (!d) return null;
-  if (!d.configured) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted small">Para ver la tabla, agrega la página de la liga de esta categoría en <Link to="/deportivo/configuracion">Deportivo › Ajustes</Link>.</p></div></>);
+  if (!d.configured) return (<><h2 className="sec">Tabla de posiciones</h2><div className="panel"><p className="muted small">Para ver la tabla, agrega la página de la liga de esta categoría en <Link to="/configuracion/liga">Configuración › Liga y partidos</Link>.</p></div></>);
   const us = d.team ? teamKey(d.team) : '';
   const groups = d.groups.filter((g) => g.rows.length > 0);
   if (groups.length === 0) return (<><h2 className="sec">Tabla de posiciones <a href={d.url} target="_blank" rel="noreferrer">Ver en la liga</a></h2><div className="panel"><p className="muted">La liga todavía no publica la tabla.</p></div></>);

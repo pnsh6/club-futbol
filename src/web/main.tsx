@@ -14,6 +14,7 @@ import MiPerfil from './pages/jugador/MiPerfil';
 import Catalogo from './pages/Catalogo';
 import Cuotas from './pages/Cuotas';
 import DeportivoConfig from './pages/DeportivoConfig';
+import Configuracion from './pages/Configuracion';
 import { FinanzasConfiguracion, FinanzasJugador, FinanzasJugadores } from './pages/Finanzas';
 import { CajaResumen, GastoDetalle, GastosPendientes, NuevoGasto, NuevoIngreso } from './pages/Caja';
 import Ficha from './pages/Ficha';
@@ -53,7 +54,11 @@ function Shell() {
           <Route path="/jugadores/nuevo" element={<JugadorForm />} />
           <Route path="/jugadores/:id" element={<Split list={<Plantel />}><Ficha /></Split>} />
           <Route path="/jugadores/:id/editar" element={<JugadorForm />} />
-          <Route path="/catalogo" element={<Catalogo />} />
+          <Route path="/catalogo" element={<Navigate to="/configuracion/categorias" replace />} />
+          <Route path="/configuracion" element={<Configuracion />} />
+          <Route path="/configuracion/categorias" element={<Catalogo />} />
+          <Route path="/configuracion/liga" element={<DeportivoConfig />} />
+          <Route path="/configuracion/cuotas" element={<FinanzasConfiguracion />} />
           <Route path="/finanzas" element={<Cuotas />} />
           <Route path="/finanzas/jugadores" element={<Split list={<FinanzasJugadores />} empty="Elige un jugador para ver sus pagos." />} />
           <Route path="/finanzas/jugadores/:id" element={<Split list={<FinanzasJugadores />}><FinanzasJugador /></Split>} />
@@ -62,14 +67,14 @@ function Shell() {
           <Route path="/finanzas/caja/gastos/:id" element={<Split list={<CajaResumen />}><GastoDetalle /></Split>} />
           <Route path="/finanzas/caja/pendientes" element={<GastosPendientes />} />
           <Route path="/finanzas/caja/ingresos/nuevo" element={<NuevoIngreso />} />
-          <Route path="/finanzas/configuracion" element={<FinanzasConfiguracion />} />
+          <Route path="/finanzas/configuracion" element={<Navigate to="/configuracion/cuotas" replace />} />
           <Route path="/cuotas" element={<Navigate to="/finanzas" replace />} />
           <Route path="/deportivo" element={<Partidos />} />
           <Route path="/deportivo/entrenador" element={<Entrenador />} />
           <Route path="/deportivo/entrenador/partidos/:id" element={<QuienVa />} />
           <Route path="/deportivo/entrenador/partidos/:id/planificar" element={<Planificar />} />
           <Route path="/deportivo/entrenador/jugadores/:id" element={<JugadorDT />} />
-          <Route path="/deportivo/configuracion" element={<DeportivoConfig />} />
+          <Route path="/deportivo/configuracion" element={<Navigate to="/configuracion/liga" replace />} />
           <Route path="/deportivo/partidos/nuevo" element={<NuevoPartido />} />
           <Route path="/deportivo/partidos/:id" element={<Partido />} />
           <Route path="/deportivo/partidos/:id/editar" element={<EditarPartido />} />

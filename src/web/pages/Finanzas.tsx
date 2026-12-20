@@ -147,7 +147,7 @@ export function FinanzasConfiguracion() {
   const seasons = useAsync(() => api.seasons.list(), []);
   if (!seasons.data) return <EsqueletoPagina />;
   const current = seasons.data.items.find((s) => s.isCurrent);
-  if (!current) return <p className="muted">No hay una temporada actual. Márcala en Plantel › Categorías.</p>;
+  if (!current) return <p className="muted">No hay una temporada actual. Márcala en Configuración › Categorías y temporadas.</p>;
   return (
     <>
       <OpeningPanel />

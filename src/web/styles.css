@@ -1069,3 +1069,11 @@ button.action { font-family: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .hueso { animation-duration: 3s; } }
 .cards .sk-card { display: flex; flex-wrap: nowrap; }
 .esqueleto + .esqueleto { margin-top: 12px; }
+/* Formulario de categoría: resumen apilado y secciones con título. */
+.catform > summary { align-items: center; }
+.catform .cat-sum { display: grid; gap: 2px; min-width: 0; }
+.catform .cat-sum .small { margin-left: 0; }
+.catform > summary .chip { margin-left: auto; white-space: nowrap; font-weight: 500; }
+.catform h3 { margin: 10px 0 -4px; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.catform label small { display: block; margin-top: 4px; font-weight: 400; }
+.catform .hint { margin: 4px 0 0; padding: 12px 14px; border-radius: 14px; background: rgba(138, 28, 44, 0.06); font-size: .85rem; }

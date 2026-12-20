@@ -6,14 +6,22 @@ import { describeRule, seasonYear } from '../../shared/eligibility';
 import { useAsync } from '../useAsync';
 import { EsqueletoPagina } from '../components/Esqueleto';
 import { useToast } from '../toast';
+import { useMe } from '../auth';
+import { NameRow, runSummary } from './DeportivoConfig';
+import type { LeagueConfig } from '../api';
+import { Ocupado } from '../components/Cargando';
 
-function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category; season: number | null; seasonId: string; seasonName: string; onSaved: () => void }) {
+type Liga = { cfg: LeagueConfig; isCurrent: boolean; reload: () => void } | null;
+
+function CategoryRow({ c, season, seasonId, seasonName, liga, onSaved }: { c: Category; season: number | null; seasonId: string; seasonName: string; liga: Liga; onSaved: () => void }) {
   const num = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
   const [f, setF] = useState({
     name: c.name, kind: c.kind as CategoryKind, active: c.active,
     minAge: num(c.minAge), maxAge: num(c.maxAge), exceptionSlots: num(c.exceptionSlots ?? 0),
     senioritySlots: num(c.senioritySlots ?? 0), seniorityYears: num(c.seniorityYears ?? 3), maxPlayers: num(c.maxPlayers),
+    leagueUrl: c.leagueUrl ?? '', leagueTeam: c.leagueTeam ?? '',
   });
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const toast = useToast();
   const toNum = (v: string) => (v.trim() === '' ? null : Number(v));
@@ -30,13 +38,22 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
     if (ageError) { setError(ageError); return; }
     try {
       await api.categories.update(c.id, { name: f.name, kind: f.kind, seasonId, active: f.active,
+        ...(liga ? { leagueUrl: f.leagueUrl, leagueTeam: f.leagueTeam } : {}),
         birthYearFrom: c.birthYearFrom, birthYearTo: c.birthYearTo, ...rule, maxPlayers: toNum(f.maxPlayers) });
       setError('');
       toast(`${f.name.trim()} guardada`);
       onSaved();
     } catch (e) {
-      setError(e instanceof ApiFailure ? errorText(e.code) : 'Error');
+      setError(e instanceof ApiFailure ? (e.code === 'datos_invalidos' ? 'La página de la liga debe ser de liganorte.cl (https://liganorte.cl/...)' : errorText(e.code)) : 'Error');
     }
+  };
+  const run = liga?.isCurrent ? liga.cfg.categories.find((x) => x.id === c.id)?.lastRun ?? null : null;
+  const names = liga?.isCurrent ? liga.cfg.names.filter((n) => n.categoryId === c.id) : [];
+  const readNow = async () => {
+    setReading(true);
+    try { const r = await api.leagueConfig.sync(); const mine = r.items.find((x) => x.categoryId === c.id); toast(mine ? `${c.name}: ${runSummary(mine)}` : 'Liga leída', { tone: mine && !mine.ok ? 'bad' : 'ok' }); liga?.reload(); }
+    catch { toast('No se pudo leer la liga. Intenta de nuevo.', { tone: 'bad' }); }
+    setReading(false);
   };
   const born = (age: number | null) => (season && age !== null ? season - age : null);
   const resumen = [
@@ -80,6 +97,23 @@ function CategoryRow({ c, season, seasonId, seasonName, onSaved }: { c: Category
                 <label>Años en el club para la antigüedad<input type="number" inputMode="numeric" value={f.seniorityYears} onChange={set('seniorityYears')} /></label>
               )}
             </>}
+          </>}
+
+          {liga && f.active && <>
+            <h3 className="full">Liga</h3>
+            <label>Página de la serie en liganorte.cl<input value={f.leagueUrl} onChange={set('leagueUrl')} inputMode="url" placeholder="https://liganorte.cl/homepage/dorados-a/" />
+              <small className="muted">Si la serie sube o baja, cambia la página solo en esa temporada.</small></label>
+            <label>Nombre del equipo en la liga<input value={f.leagueTeam} onChange={set('leagueTeam')} placeholder="Ej: AGUILAS DORADOS" /></label>
+            {liga.isCurrent && c.leagueUrl && c.leagueTeam && (
+              <div className="liga-box full">
+                <div className="kv"><span>Última lectura</span>{run ? <span className={run.ok ? 'ok' : 'warn'}>{runSummary(run)}</span> : <span className="muted">Sin leer</span>}</div>
+                <button type="button" className="btn" onClick={readNow} disabled={reading}><Ocupado si={reading} texto="Leyendo la liga…">Leer la liga ahora</Ocupado></button>
+                <h4 className="muted small">Jugadores en la liga</h4>
+                <p className="muted small">La liga escribe los nombres a su manera (ej. "EDUARDO MANZO R"). Vincúlalos una vez con el jugador y así se cargan sus goles, tarjetas y castigos.</p>
+                {names.length === 0 ? <p className="muted small">Aparecen después de leer la liga.</p>
+                  : <ul className="plain">{names.map((n) => <NameRow key={n.leagueName} n={n} onChange={liga.reload} />)}</ul>}
+              </div>
+            )}
           </>}
 
           <p className="hint full"><strong>Quién puede jugar{season ? ` en ${season}` : ''}:</strong> {describeRule(rule, season)}{toNum(f.maxPlayers) ? ` · máx. ${toNum(f.maxPlayers)}` : ''}</p>
@@ -136,6 +170,8 @@ function PositionRow({ p, onSaved }: { p: Position; onSaved: () => void }) {
 
 export default function Catalogo() {
   const [seasonId, setSeasonId] = useState<string | undefined>(undefined);
+  const isAdmin = useMe().role === 'admin';
+  const league = useAsync(() => (isAdmin ? api.leagueConfig.get() : Promise.resolve(null)), [isAdmin]);
   const data = useAsync(() => Promise.all([api.categories.list(seasonId), api.seasons.list(), api.positions.list(), Promise.resolve(seasonId)]), [seasonId]);
   const [newSeason, setNewSeason] = useState('');
   const [error, setError] = useState('');
@@ -165,7 +201,9 @@ export default function Catalogo() {
         )}
         <p className="muted small">Toca una categoría para editarla. Marca cuáles juegan en {shown?.name ?? 'la temporada'}.</p>
         {shown
-          ? <ul className="plain">{categories.items.map((c) => <CategoryRow key={`${shown.id}-${c.id}`} c={c} season={season} seasonId={shown.id} seasonName={shown.name} onSaved={data.reload} />)}</ul>
+          ? <ul className="plain">{categories.items.map((c) => <CategoryRow key={`${shown.id}-${c.id}-${c.leagueUrl ?? ''}`} c={c} season={season} seasonId={shown.id} seasonName={shown.name}
+            liga={league.data ? { cfg: league.data, isCurrent: shown.isCurrent, reload: () => { league.reload(); data.reload(); } } : null}
+            onSaved={() => { data.reload(); league.reload(); }} />)}</ul>
           : <p className="muted">Crea una temporada para elegir sus categorías.</p>}
         <NuevaCategoria seasonId={shown?.id} seasonName={shown?.name} onCreated={data.reload} />
       </div>

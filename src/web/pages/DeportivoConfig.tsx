@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { ApiFailure, api, errorText, type LeagueConfig, type LeagueRun, type LeagueSettingsInput } from '../api';
 import { useAsync } from '../useAsync';
 import { Ocupado } from '../components/Cargando';
@@ -68,47 +69,7 @@ function LigaPanel({ cfg, onChange }: { cfg: LeagueConfig; onChange: () => void 
   );
 }
 
-function SerieRow({ c, onChange }: { c: LeagueConfig['categories'][number]; onChange: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState(c.leagueUrl ?? '');
-  const [team, setTeam] = useState(c.leagueTeam ?? '');
-  const [err, setErr] = useState<string | null>(null);
-  const save = async () => {
-    setErr(null);
-    try { await api.leagueConfig.series(c.id, { leagueUrl: url, leagueTeam: team }); setOpen(false); onChange(); }
-    catch (e) { setErr(e instanceof ApiFailure && e.code === 'datos_invalidos' ? 'La página debe ser de liganorte.cl (https://liganorte.cl/...)' : 'Error'); }
-  };
-  const configured = Boolean(c.leagueUrl && c.leagueTeam);
-  return (
-    <li className="serie">
-      <div className="top">
-        <strong>{c.name}</strong>
-        {configured
-          ? <span className={`pill ${c.lastRun && !c.lastRun.ok ? 'w' : 'g'}`}>{c.lastRun ? (c.lastRun.ok ? 'Leída' : 'Con problemas') : 'Sin leer'}</span>
-          : <span className="pill n">Sin configurar</span>}
-      </div>
-      {configured && !open && (
-        <>
-          <a className="url" href={c.leagueUrl!} target="_blank" rel="noreferrer">{c.leagueUrl!.replace(/^https:\/\//, '')}</a>
-          <div className="kv"><span>Equipo en la liga</span><span>{c.leagueTeam}</span></div>
-          {c.lastRun && <span className="muted small">{when(c.lastRun.at)} · {runSummary(c.lastRun)}</span>}
-        </>
-      )}
-      {open ? (
-        <div className="fields">
-          <label>Página de la serie en liganorte.cl<input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://liganorte.cl/homepage/super-sr-a/" inputMode="url" /></label>
-          <label>Nombre del equipo en la liga<input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ej: AGUILAS SSR" /></label>
-          {err && <p className="error" role="alert">{err}</p>}
-          <div className="bar"><button type="button" className="btn" onClick={() => setOpen(false)}>Cancelar</button><button type="button" className="btn" onClick={save}>Guardar</button></div>
-        </div>
-      ) : (
-        <button type="button" className="btn mini" onClick={() => setOpen(true)}>{configured ? 'Cambiar' : 'Agregar página de la liga'}</button>
-      )}
-    </li>
-  );
-}
-
-function NameRow({ n, onChange }: { n: LeagueConfig['names'][number]; onChange: () => void }) {
+export function NameRow({ n, onChange }: { n: LeagueConfig['names'][number]; onChange: () => void }) {
   const [pick, setPick] = useState(false);
   const players = useAsync(() => (pick ? api.players.list({ categoryId: n.categoryId }) : Promise.resolve({ items: [] })), [pick, n.categoryId]);
   const link = async (playerId: string | null) => { await api.leagueConfig.link({ categoryId: n.categoryId, leagueName: n.leagueName, playerId }); setPick(false); onChange(); };
@@ -138,24 +99,13 @@ export default function DeportivoConfig() {
   if (!cfg.data) return <EsqueletoPagina />;
   const d = cfg.data;
   const reload = () => cfg.reload();
-  const byCat = new Map<string, LeagueConfig['names']>();
-  for (const n of d.names) byCat.set(n.categoryName, [...(byCat.get(n.categoryName) ?? []), n]);
   return (
     <section className="cfg">
       <LigaPanel cfg={d} onChange={reload} />
       <div className="panel">
-        <h3>Serie de cada categoría</h3>
-        <ul className="plain">{d.categories.map((c) => <SerieRow key={c.id} c={c} onChange={reload} />)}</ul>
-      </div>
-      <div className="panel">
-        <h3>Nombres en la liga</h3>
-        <p className="muted small">La liga escribe los nombres a su manera (ej. "EDUARDO MANZO R"). Se vinculan una vez con el jugador y la app los recuerda.</p>
-        {d.names.length === 0 ? <p className="muted small">Aparecen después de leer la liga.</p> : [...byCat].map(([cat, ns]) => (
-          <div key={cat}>
-            {byCat.size > 1 && <h4 className="muted small">{cat}</h4>}
-            <ul className="plain">{ns.map((n) => <NameRow key={n.categoryId + n.leagueName} n={n} onChange={reload} />)}</ul>
-          </div>
-        ))}
+        <h3>Series</h3>
+        <p className="muted small">La página de la liga, el nombre del equipo y los jugadores que lee la liga (goles y tarjetas) se configuran dentro de cada categoría.</p>
+        <Link className="btn" to="/configuracion/categorias">Ir a Categorías</Link>
       </div>
     </section>
   );

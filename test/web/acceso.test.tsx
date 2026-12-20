@@ -63,7 +63,8 @@ describe('ingreso', () => {
 describe('menú por perfil', () => {
   it('super usuario: 3 áreas y Usuarios en su menú personal', async () => {
     header(me('admin'));
-    expect(screen.getByRole('navigation', { name: 'Secciones' }).querySelectorAll('a')).toHaveLength(3);
+    expect(screen.getByRole('navigation', { name: 'Secciones' }).querySelectorAll('a')).toHaveLength(4);
+    expect(screen.getByRole('link', { name: 'Configuración' })).toHaveAttribute('href', '/configuracion');
     fireEvent.click(screen.getByRole('button', { name: /Menú de/ }));
     expect(screen.getByRole('link', { name: /Usuarios y accesos/ })).toHaveAttribute('href', '/usuarios');
     expect(screen.getByRole('button', { name: /Cambiar mi clave/ })).toBeInTheDocument();
@@ -81,7 +82,10 @@ describe('menú por perfil', () => {
   });
   it('contador: solo Finanzas', () => {
     header(me('contador'), '/finanzas');
-    expect(screen.getByRole('navigation', { name: 'Secciones' }).querySelectorAll('a')).toHaveLength(1);
+    expect(screen.getByRole('navigation', { name: 'Secciones' }).querySelectorAll('a')).toHaveLength(2);
+    expect(pageAllowed('contador', '/configuracion/cuotas')).toBe(true);
+    expect(pageAllowed('contador', '/configuracion/categorias')).toBe(false);
+    expect(pageAllowed('contador', '/configuracion/liga')).toBe(false);
     expect(screen.getByRole('navigation', { name: 'Finanzas' })).toHaveTextContent('Caja');
   });
   it('DT: sin menú de áreas', () => {

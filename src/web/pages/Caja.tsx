@@ -46,7 +46,7 @@ export function CajaResumen() {
           <div><span className="muted small">Por pagar</span><strong className="out">{clp(s.pending)}</strong>{s.overdue > 0 && <span className="muted small">{clp(s.overdue)} atrasado</span>}</div>
           <div><span className="muted small">Queda después de pagar</span><strong className={s.after < 0 ? 'out' : 'in'}>{clp(s.after)}</strong></div>
         </div>
-        {!s.opening && <p className="muted small caja-note">Falta el saldo inicial de la cuenta. Ingrésalo en <Link to="/finanzas/configuracion">Ajustes</Link> para que el disponible sea real.</p>}
+        {!s.opening && <p className="muted small caja-note">Falta el saldo inicial de la cuenta. Ingrésalo en <Link to="/configuracion/cuotas">Configuración › Cuotas y caja</Link> para que el disponible sea real.</p>}
       </div>
 
       <div className="caja-add">

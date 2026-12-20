@@ -4,7 +4,7 @@ import { areasFor, homeFor, type Area } from '../../shared/access';
 import { pageAllowed, useMe } from '../auth';
 import { CLUB } from '../club';
 import { Buscador } from './Buscador';
-import { BallIcon, CashIcon, DocIcon, HomeIcon, ImportIcon, KeyIcon, MoreIcon, ReceiptIcon, SearchIcon, TagIcon, UsersIcon, WhistleIcon } from './Icons';
+import { BallIcon, CashIcon, DocIcon, GearIcon, HomeIcon, ImportIcon, KeyIcon, MoreIcon, ReceiptIcon, SearchIcon, UsersIcon, WhistleIcon } from './Icons';
 import { MeButton } from './MeMenu';
 import { Sheet } from './Sheet';
 
@@ -14,7 +14,10 @@ export function sectionFor(path: string): string {
   if (path === '/jugadores/nuevo') return 'Nuevo jugador';
   if (/^\/jugadores\/[^/]+\/editar$/.test(path)) return 'Editar jugador';
   if (/^\/jugadores\/[^/]+$/.test(path)) return 'Ficha del jugador';
-  if (path.startsWith('/catalogo')) return 'Categorías';
+  if (path === '/configuracion') return 'Configuración';
+  if (path.startsWith('/configuracion/categorias') || path.startsWith('/catalogo')) return 'Categorías';
+  if (path.startsWith('/configuracion/liga')) return 'Liga y partidos';
+  if (path.startsWith('/configuracion/cuotas')) return 'Cuotas y caja';
   if (path.startsWith('/usuarios')) return 'Usuarios';
   if (path === '/club') return 'Club';
   if (path === '/mi-perfil') return 'Mi perfil';
@@ -28,10 +31,8 @@ export function sectionFor(path: string): string {
   if (path === '/finanzas/caja/gastos/nuevo') return 'Nuevo gasto';
   if (path === '/finanzas/caja/ingresos/nuevo') return 'Nuevo ingreso';
   if (/^\/finanzas\/caja\/gastos\/[^/]+$/.test(path)) return 'Gasto';
-  if (path.startsWith('/finanzas/configuracion')) return 'Ajustes';
   if (path === '/deportivo' || path === '/deportivo/') return 'Partidos';
   if (path === '/deportivo/entrenador') return 'Entrenador';
-  if (path.startsWith('/deportivo/configuracion')) return 'Ajustes';
   if (/^\/deportivo\/entrenador\/partidos\/[^/]+\/planificar$/.test(path)) return 'Planificar partido';
   if (/^\/deportivo\/entrenador\/partidos\/[^/]+$/.test(path)) return 'Convocatoria';
   if (/^\/deportivo\/entrenador\/jugadores\/[^/]+$/.test(path)) return 'Jugador';
@@ -44,23 +45,21 @@ export function sectionFor(path: string): string {
 }
 
 /** Área de la ruta; el inicio no pertenece a ninguna. */
-export const areaFor = (path: string): Area | null => (path === '/' || path.startsWith('/usuarios') ? null : path.startsWith('/finanzas') ? 'Finanzas' : path.startsWith('/deportivo') ? 'Deportivo' : 'Plantel');
+export const areaFor = (path: string): Area | null => (path === '/' || path.startsWith('/usuarios') || path.startsWith('/configuracion') ? null : path.startsWith('/finanzas') ? 'Finanzas' : path.startsWith('/deportivo') ? 'Deportivo' : 'Plantel');
 
 const SUBMENU: Record<Area, { to: string; label: string; end?: boolean; adminOnly?: boolean }[]> = {
   Plantel: [
     { to: '/plantel', label: 'Plantel', end: true },
-    { to: '/catalogo', label: 'Categorías' },
+    { to: '/nomina', label: 'Nómina' },
   ],
   Finanzas: [
     { to: '/finanzas', label: 'Cuotas', end: true },
     { to: '/finanzas/jugadores', label: 'Jugadores' },
     { to: '/finanzas/caja', label: 'Caja' },
-    { to: '/finanzas/configuracion', label: 'Ajustes' },
   ],
   Deportivo: [
     { to: '/deportivo', label: 'Partidos', end: true },
     { to: '/deportivo/entrenador', label: 'Entrenador' },
-    { to: '/deportivo/configuracion', label: 'Ajustes', adminOnly: true },
   ],
 };
 
@@ -107,7 +106,9 @@ export function ClubHeader() {
     <>
       <header className="topbar club-header staff">
         {brand}
-        <nav className="club-nav" aria-label="Secciones">{areas.map(top)}</nav>
+        <nav className="club-nav" aria-label="Secciones">{areas.map(top)}
+          {pageAllowed(me.role, '/configuracion') && <Link to="/configuracion" className={path.startsWith('/configuracion') || path.startsWith('/usuarios') ? 'active' : undefined} aria-current={path.startsWith('/configuracion') ? 'page' : undefined}>Configuración</Link>}
+        </nav>
         <span className="hd-tools"><SearchButton /><MeButton /></span>
       </header>
       <BottomNav area={area} />
@@ -130,7 +131,7 @@ export function backFor(path: string): { to: string; label: string } | null {
   if (/^\/jugadores\/[^/]+$/.test(path) || /^\/(importar|nomina)$/.test(path)) return { to: '/plantel', label: 'Plantel' };
   if (path === '/finanzas/caja/pendientes') return { to: '/', label: 'Inicio' };
   if (/^\/usuarios\/.+/.test(path)) return { to: '/usuarios', label: 'Usuarios' };
-  if (path === '/usuarios') return { to: '/', label: 'Inicio' };
+  if (path === '/usuarios' || /^\/configuracion\/.+/.test(path)) return { to: '/configuracion', label: 'Configuración' };
   if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return { to: '/finanzas/jugadores', label: 'Jugadores' };
   if (/^\/finanzas\/caja\/.+/.test(path)) return { to: '/finanzas/caja', label: 'Caja' };
   if ((m = /^\/deportivo\/partidos\/([^/]+)\/(editar|mensaje|planilla)$/.exec(path))) return { to: `/deportivo/partidos/${m[1]}`, label: 'Partido' };
@@ -188,21 +189,20 @@ function BottomNav({ area }: { area: Area | null }) {
     items.push(
       { to: '/finanzas', label: 'Cuotas', icon: <CashIcon />, on: path === '/finanzas' || path === '/finanzas/' },
       { to: '/finanzas/jugadores', label: 'Jugadores', icon: <UsersIcon />, on: path.startsWith('/finanzas/jugadores') },
-      { to: '/finanzas/caja', label: 'Caja', icon: <ReceiptIcon />, on: path.startsWith('/finanzas/caja') || path.startsWith('/finanzas/configuracion') },
+      { to: '/finanzas/caja', label: 'Caja', icon: <ReceiptIcon />, on: path.startsWith('/finanzas/caja') },
     );
   } else {
-    if (areas.includes('Plantel')) items.push({ to: '/plantel', label: 'Plantel', icon: <UsersIcon />, on: area === 'Plantel' && !path.startsWith('/catalogo') });
+    if (areas.includes('Plantel')) items.push({ to: '/plantel', label: 'Plantel', icon: <UsersIcon />, on: area === 'Plantel' && !/^\/(nomina|importar)/.test(path) });
     if (areas.includes('Finanzas')) items.push({ to: '/finanzas', label: 'Finanzas', icon: <CashIcon />, on: area === 'Finanzas' });
     if (areas.includes('Deportivo')) items.push({ to: '/deportivo', label: 'Partidos', icon: <BallIcon />, on: area === 'Deportivo' && !path.startsWith('/deportivo/entrenador') });
   }
   const extra: { to: string; label: string; hint?: string; icon: ReactNode }[] = [
     { to: '/deportivo/entrenador', label: 'Entrenador', hint: 'Plantel deportivo y planificar', icon: <WhistleIcon /> },
-    { to: '/catalogo', label: 'Categorías y temporadas', icon: <TagIcon /> },
     { to: '/nomina', label: 'Nómina', icon: <DocIcon /> },
     { to: '/importar', label: 'Importar jugadores', icon: <ImportIcon /> },
-    { to: '/usuarios', label: 'Usuarios y accesos', icon: <KeyIcon /> },
-  ].filter((x) => me.role !== 'contador' && pageAllowed(me.role, x.to));
-  const moreOn = extra.some((x) => path.startsWith(x.to));
+    { to: '/configuracion', label: 'Configuración', hint: 'Categorías, liga, cuotas y usuarios', icon: <GearIcon /> },
+  ].filter((x) => (me.role !== 'contador' || x.to === '/configuracion') && pageAllowed(me.role, x.to));
+  const moreOn = extra.some((x) => path.startsWith(x.to)) || path.startsWith('/usuarios');
   const count = items.length + (extra.length > 0 ? 1 : 0);
   const at = more || moreOn ? items.length : items.findIndex((i) => i.on);
   return (

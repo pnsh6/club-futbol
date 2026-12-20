@@ -16,7 +16,7 @@ describe('header del club', () => {
     expect(sectionFor('/deportivo/partidos/abc/mensaje')).toBe('Mensaje del partido');
     expect(sectionFor('/deportivo/partidos/abc/planilla')).toBe('Planilla');
     render(<MemoryRouter initialEntries={['/deportivo/partidos/abc']}><ClubHeader /></MemoryRouter>);
-    expect(screen.getByRole('navigation', { name: 'Secciones' }).querySelectorAll('a')).toHaveLength(3);
+    expect(screen.getByRole('navigation', { name: 'Secciones' }).querySelectorAll('a')).toHaveLength(4);
     expect(screen.getByRole('link', { name: 'Deportivo' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('navigation', { name: 'Deportivo' })).toHaveTextContent('Partidos');
   });
@@ -32,7 +32,10 @@ describe('header del club', () => {
     expect(sectionFor('/finanzas')).toBe('Cuotas del mes');
     expect(sectionFor('/finanzas/jugadores')).toBe('Pagos por jugador');
     expect(sectionFor('/finanzas/jugadores/abc')).toBe('Pagos del jugador');
-    expect(sectionFor('/finanzas/configuracion')).toBe('Ajustes');
+    expect(sectionFor('/configuracion')).toBe('Configuración');
+    expect(sectionFor('/configuracion/liga')).toBe('Liga y partidos');
+    expect(sectionFor('/configuracion/cuotas')).toBe('Cuotas y caja');
+    expect(sectionFor('/configuracion/categorias')).toBe('Categorías');
     expect(sectionFor('/finanzas/caja')).toBe('Caja del club');
     expect(sectionFor('/finanzas/caja/gastos/nuevo')).toBe('Nuevo gasto');
     expect(sectionFor('/finanzas/caja/gastos/abc')).toBe('Gasto');
@@ -45,7 +48,7 @@ describe('header del club', () => {
     expect(within(main).getByRole('link', { name: 'Plantel' })).toHaveAttribute('aria-current', 'page');
     const sub = screen.getByRole('navigation', { name: 'Plantel' });
     expect(sub).toHaveTextContent('Plantel');
-    expect(sub).toHaveTextContent('Categorías');
+    expect(sub).not.toHaveTextContent('Categorías');
     expect(sub).not.toHaveTextContent('Cuotas');
     unmount();
     render(<MemoryRouter initialEntries={['/finanzas/jugadores/x']}><ClubHeader /></MemoryRouter>);
@@ -54,7 +57,7 @@ describe('header del club', () => {
     expect(fin).toHaveTextContent('Cuotas');
     expect(fin).toHaveTextContent('Jugadores');
     expect(fin).toHaveTextContent('Caja');
-    expect(fin).toHaveTextContent('Ajustes');
+    expect(fin).not.toHaveTextContent('Ajustes');
   });
   it('muestra logo, nombre del club y sección', () => {
     render(<MemoryRouter initialEntries={['/catalogo']}><ClubHeader /></MemoryRouter>);
@@ -70,7 +73,7 @@ describe('header del club', () => {
     fireEvent.click(within(bar).getByRole('button', { name: 'Más' }));
     const more = screen.getByRole('dialog', { name: 'Más' });
     expect(within(more).getByRole('link', { name: /Entrenador/ })).toHaveAttribute('href', '/deportivo/entrenador');
-    expect(within(more).getByRole('link', { name: /Usuarios y accesos/ })).toBeInTheDocument();
+    expect(within(more).getByRole('link', { name: /Configuración/ })).toHaveAttribute('href', '/configuracion');
   });
   it('la barra de abajo se achica al bajar y vuelve al subir', async () => {
     render(<MemoryRouter initialEntries={['/plantel']}><ClubHeader /></MemoryRouter>);

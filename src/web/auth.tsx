@@ -23,7 +23,10 @@ export function pageAllowed(role: Role, path: string): boolean {
   if (role === 'jugador') return path === '/club' || path === '/mi-perfil';
   if (role === 'pf' && path.endsWith('/planificar')) return false;
   if (role === 'dt' || role === 'pf') return path.startsWith('/deportivo/entrenador');
-  if (path.startsWith('/usuarios') || path.startsWith('/deportivo/configuracion')) return false;
+  if (path.startsWith('/usuarios') || path.startsWith('/deportivo/configuracion') || path.startsWith('/configuracion/liga')) return false;
+  if (path === '/configuracion') return areas.length > 0;
+  if (path.startsWith('/configuracion/cuotas')) return areas.includes('Finanzas');
+  if (path.startsWith('/configuracion/categorias')) return areas.includes('Plantel');
   if (path.startsWith('/finanzas')) return areas.includes('Finanzas');
   if (path.startsWith('/deportivo')) return areas.includes('Deportivo');
   if (path === '/club' || path === '/mi-perfil') return false;

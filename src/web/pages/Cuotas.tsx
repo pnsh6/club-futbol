@@ -35,7 +35,7 @@ export default function Cuotas({ today = todayInChile() }: { today?: string }) {
 
   if (base.error) return <p className="error" role="alert">No se pudieron cargar las cuotas.</p>;
   if (!base.data) return <EsqueletoLista />;
-  if (!season) return <p className="muted">No hay una temporada actual. Márcala en Plantel › Categorías.</p>;
+  if (!season) return <p className="muted">No hay una temporada actual. Márcala en Configuración › Categorías y temporadas.</p>;
   const year = seasonYear(season.name) ?? '';
   const rows = (data?.rows ?? []).filter((r) => !onlyDebtors || r.state === 'vencido');
 

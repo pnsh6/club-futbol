@@ -30,9 +30,21 @@ debts.get('/debts', async (c) => {
       .bind(...chunk).all<{ id: string; first_names: string; last_names: string; rut: string }>();
     for (const r of results) names.set(r.id, r);
   }
+  // Categoría de la temporada actual (la principal si tiene varias), para filtrar la lista por serie.
+  const cats = new Map<string, { id: string; name: string }>();
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const { results } = await db.prepare(`SELECT e.player_id, c.id, c.name FROM enrollments e JOIN categories c ON c.id = e.category_id
+      JOIN seasons s ON s.id = e.season_id AND s.is_current = 1
+      WHERE e.player_id IN (${chunk.map(() => '?').join(',')}) ORDER BY e.role = 'principal' DESC, c.sort, c.name`)
+      .bind(...chunk).all<{ player_id: string; id: string; name: string }>();
+    for (const r of results) if (!cats.has(r.player_id)) cats.set(r.player_id, { id: r.id, name: r.name });
+  }
   const items = list.map(({ payments, ...d }) => {
     const p = names.get(d.playerId)!;
-    return { ...d, fullName: `${p.first_names} ${p.last_names}`, shortName: shortName(p.first_names, p.last_names), rut: p.rut, lastPaidOn: payments[0]?.paidOn ?? null };
+    const cat = cats.get(d.playerId);
+    return { ...d, fullName: `${p.first_names} ${p.last_names}`, shortName: shortName(p.first_names, p.last_names), rut: p.rut, lastPaidOn: payments[0]?.paidOn ?? null,
+      categoryId: cat?.id ?? null, categoryName: cat?.name ?? null };
   });
   // Primero los que deben (los vencidos arriba, luego por saldo); al final los ya pagados.
   items.sort((a, b) => Number(b.balance > 0) - Number(a.balance > 0) || Number(b.overdue) - Number(a.overdue) || b.balance - a.balance || a.shortName.localeCompare(b.shortName, 'es'));

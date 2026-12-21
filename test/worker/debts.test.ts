@@ -58,6 +58,9 @@ describe('deudas de temporadas anteriores', () => {
     expect(r.data.items.map((i: any) => i.shortName)).toEqual(['Luis Soto', 'Gonzalo Núñez']);
     expect(r.data.items[1]).toMatchObject({ balance: 25000, lastPaidOn: '2026-12-07', concepts: ['cuotas'] });
     expect(r.data.items[0].concepts).toEqual(['cuotas', 'indumentaria']);
+    // Categoría de la temporada actual, para filtrar; quien no está inscrito va sin categoría.
+    expect(r.data.items[1]).toMatchObject({ categoryId: CAT, categoryName: 'Senior' });
+    expect(r.data.items[0]).toMatchObject({ categoryId: null, categoryName: null });
   });
 
   it('el estado de cuotas trae la deuda anterior aparte', async () => {

@@ -147,7 +147,7 @@ export type OldDebtView = {
   overdue: boolean;
   payments: OldDebtPayment[];
 };
-export type OldDebtListItem = Omit<OldDebtView, 'payments'> & { fullName: string; shortName: string; rut: string; lastPaidOn: string | null };
+export type OldDebtListItem = Omit<OldDebtView, 'payments'> & { fullName: string; shortName: string; rut: string; lastPaidOn: string | null; categoryId: string | null; categoryName: string | null };
 export type OldDebtList = {
   year: number;
   summary: { total: number; paid: number; waived: number; pending: number; owing: number };

@@ -37,29 +37,56 @@ it('Finanzas › Jugadores: recuadro de deudas y chip aparte de las cuotas', asy
   expect(within(list).getByText('Cuotas al día')).toBeInTheDocument();
 });
 
+const LIST = (u: URL) => ({
+  year: Number(u.searchParams.get('year')),
+  summary: { total: 0, paid: 0, waived: 0, pending: 0, owing: 0 },
+  items: [
+    { ...debt({ id: 'd2', playerId: 'p2', amount: 90000, balance: 90000, concepts: ['cuotas', 'indumentaria'], detail: null, dueOn: '2027-04-05', overdue: true }), fullName: 'Luis Soto Vera', shortName: 'Luis Soto', rut: '15357433-2', lastPaidOn: null, categoryId: 'c-dor', categoryName: 'Dorados' },
+    { ...debt({ id: 'd4', playerId: 'p4', amount: 30000, balance: 30000 }), fullName: 'Ana Rojas', shortName: 'Ana Rojas', rut: '1-9', lastPaidOn: null, categoryId: 'c-ss', categoryName: 'Súper senior' },
+    { ...debt({ id: 'd3', playerId: 'p3', amount: 15000, paid: 15000, balance: 0 }), fullName: 'Juan Pérez', shortName: 'Juan Pérez', rut: '1-9', lastPaidOn: '2027-01-03', categoryId: null, categoryName: null },
+  ],
+});
+
 it('lista de deudas del año con resumen', async () => {
-  mockApi({
-    'GET /api/seasons': SEASONS,
-    'GET /api/debts': (u: URL) => ({
-      year: Number(u.searchParams.get('year')),
-      summary: { total: 210000, paid: 35000, waived: 0, pending: 175000, owing: 3 },
-      items: [
-        { ...debt({ id: 'd2', playerId: 'p2', amount: 90000, balance: 90000, concepts: ['cuotas', 'indumentaria'], detail: null, dueOn: '2027-04-05', overdue: true }), fullName: 'Luis Soto Vera', shortName: 'Luis Soto', rut: '1-9', lastPaidOn: null },
-        { ...debt({ id: 'd3', playerId: 'p3', amount: 15000, paid: 15000, balance: 0 }), fullName: 'Juan Pérez', shortName: 'Juan Pérez', rut: '1-9', lastPaidOn: '2027-01-03' },
-      ],
-    }),
-  });
+  mockApi({ 'GET /api/seasons': SEASONS, 'GET /api/debts': LIST });
   renderAt('/finanzas/deudas', '/finanzas/deudas', <Deudas />);
   expect(await screen.findByRole('heading', { name: 'Deudas 2026' })).toBeInTheDocument();
-  expect(screen.getByText('$175.000')).toBeInTheDocument();
-  expect(screen.getByText(/Cobrado \$35\.000 de \$210\.000/)).toBeInTheDocument();
+  expect(screen.getByText(/Cobrado \$15\.000 de \$135\.000/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('radio', { name: 'Todas · 3' }));
   const list = screen.getByRole('list', { name: 'Deudas 2026' });
   const luis = within(list).getByRole('link', { name: /Luis Soto/ });
   expect(luis).toHaveAttribute('href', '/finanzas/jugadores/p2');
-  expect(luis).toHaveTextContent('Cuotas y indumentaria · plazo 05/04');
+  expect(luis).toHaveTextContent('Dorados · Cuotas y indumentaria · plazo 05/04');
   expect(luis).toHaveTextContent('Plazo vencido');
-  expect(within(list).getByRole('link', { name: /Juan Pérez/ })).toHaveTextContent('Pagada el 03/01/2027');
+  expect(within(list).getByRole('link', { name: /Juan Pérez/ })).toHaveTextContent('Sin categoría · Pagada el 03/01/2027');
   expect(screen.getByRole('link', { name: '+ Registrar deuda' })).toHaveAttribute('href', '/finanzas/deudas/nueva');
+});
+
+it('filtra las deudas por categoría, estado y búsqueda', async () => {
+  mockApi({ 'GET /api/seasons': SEASONS, 'GET /api/debts': LIST });
+  renderAt('/finanzas/deudas', '/finanzas/deudas', <Deudas />);
+  const names = () => within(screen.getByRole('list', { name: 'Deudas 2026' })).getAllByRole('link').map((a) => a.querySelector('strong')!.textContent);
+  // Por defecto: solo los que deben, mayor deuda primero.
+  await screen.findByRole('heading', { name: 'Deudas 2026' });
+  expect(names()).toEqual(['Luis Soto', 'Ana Rojas']);
+  await userEvent.click(screen.getByRole('radio', { name: 'A-Z' }));
+  expect(names()).toEqual(['Ana Rojas', 'Luis Soto']);
+  await userEvent.click(screen.getByRole('radio', { name: 'Plazo vencido · 1' }));
+  expect(names()).toEqual(['Luis Soto']);
+  await userEvent.click(screen.getByRole('radio', { name: 'Pagadas · 1' }));
+  expect(names()).toEqual(['Juan Pérez']);
+  // Categoría: el resumen pasa a ser el de esa serie.
+  await userEvent.click(screen.getByRole('radio', { name: 'Deben · 2' }));
+  await userEvent.click(screen.getByRole('tab', { name: 'Súper senior' }));
+  expect(names()).toEqual(['Ana Rojas']);
+  expect(screen.getByText('Por cobrar · Súper senior')).toBeInTheDocument();
+  expect(screen.getByText(/Cobrado \$0 de \$30\.000/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('tab', { name: 'Todas' }));
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), '15.357');
+  expect(names()).toEqual(['Luis Soto']);
+  await userEvent.clear(screen.getByRole('searchbox', { name: 'Buscar' }));
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'xyz');
+  expect(screen.getByText('Nadie coincide con “xyz”.')).toBeInTheDocument();
 });
 
 it('registra la deuda de una persona que no está en la app', async () => {

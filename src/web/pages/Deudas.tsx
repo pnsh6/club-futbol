@@ -9,6 +9,7 @@ import { useCan } from '../auth';
 import { DebtFields, debtBody, emptyDebtForm, type DebtForm } from '../components/DebtPanel';
 import { EsqueletoLista, EsqueletoPanel } from '../components/Esqueleto';
 import { Ocupado } from '../components/Cargando';
+import { CategoryTabs } from '../components/CategoryTabs';
 import { clp, formatDate } from '../labels';
 import { useToast } from '../toast';
 import { useAsync } from '../useAsync';
@@ -41,30 +42,47 @@ export function DeudasRecuadro() {
   );
 }
 
+const SIN_CAT = 'sin';
+
 /** Finanzas › Deudas del año anterior: cuánto falta por cobrar, quién debe y acceso a registrar. */
 export function Deudas() {
   const year = useDebtYear();
   const canWrite = useCan('POST', '/debts');
   const res = useAsync(() => (year === null ? Promise.resolve(null) : api.debts.list(year)), [year]);
+  const [cat, setCat] = useState('');
   if (year === null || (!res.data && !res.error)) return <EsqueletoLista texto="Cargando deudas…" />;
   if (res.error || !res.data) return <p className="error">No se pudieron cargar las deudas.</p>;
-  const { summary: s, items } = res.data;
+  const all = res.data.items;
+  // Pestañas solo con las categorías que tienen deudas (y "Sin categoría" si hay alguien sin inscribir).
+  const cats = [...new Map(all.filter((d) => d.categoryId).map((d) => [d.categoryId!, { id: d.categoryId!, name: d.categoryName! }])).values()]
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  if (all.some((d) => !d.categoryId)) cats.push({ id: SIN_CAT, name: 'Sin categoría' });
+  const catValue = cats.some((c) => c.id === cat) ? cat : '';
+  const inCat = all.filter((d) => !catValue || (catValue === SIN_CAT ? !d.categoryId : d.categoryId === catValue));
+  // De mayor a menor deuda; los que ya pagaron quedan al final (orden que trae el servidor).
+  const sorted = [...inCat].sort((a, b) => b.balance - a.balance || a.shortName.localeCompare(b.shortName, 'es'));
+  // El resumen sigue a la categoría elegida: así se ve cuánto debe cada serie.
+  const s = {
+    total: inCat.reduce((a, d) => a + d.amount, 0), paid: inCat.reduce((a, d) => a + d.paid, 0), waived: inCat.reduce((a, d) => a + d.waived, 0),
+    pending: inCat.reduce((a, d) => a + d.balance, 0), owing: inCat.filter((d) => d.balance > 0).length,
+  };
   const pct = s.total ? Math.round(((s.paid + s.waived) / s.total) * 100) : 0;
   return (
     <section className="deudas">
       <div className="page-head"><h1>Deudas {year}</h1></div>
       <p className="muted small">Lo que quedó debiendo cada persona de la temporada {year}. No impide inscribirse en {year + 1}; si pasa el plazo sin pagar, queda no habilitada para los partidos.</p>
+      {all.length > 0 && <CategoryTabs cats={cats} value={catValue} onChange={setCat} allowAll />}
       <div className="panel debt-summary">
-        <div className="debt-total-row"><span>Por cobrar</span><b>{clp(s.pending)}</b></div>
+        <div className="debt-total-row"><span>Por cobrar{catValue ? ` · ${cats.find((c) => c.id === catValue)?.name}` : ''}</span><b>{clp(s.pending)}</b></div>
         <div className="debt-bar" role="progressbar" aria-label="Cobrado" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
         <small className="muted">Cobrado {clp(s.paid)} de {clp(s.total)}{s.waived ? ` · condonado ${clp(s.waived)}` : ''} · {s.owing === 1 ? '1 persona debe' : `${s.owing} personas deben`}</small>
       </div>
       {canWrite && <div className="actions debt-new"><Link className="btn primary" to="/finanzas/deudas/nueva">+ Registrar deuda</Link></div>}
-      {items.length === 0 ? (
+      {all.length === 0 ? (
         <div className="panel"><p className="muted">Aún no hay deudas de {year}. Regístralas una por una; si la persona no está en la app, se crea ahí mismo.</p></div>
       ) : (
         <ul className="cards" aria-label={`Deudas ${year}`}>
-          {items.map((d) => (
+          {sorted.map((d) => (
             <li key={d.id}>
               <Link to={`/finanzas/jugadores/${d.playerId}`} className={`card${d.balance === 0 ? ' paid' : ''}`}>
                 <span className="avatar placeholder" aria-hidden="true">{d.fullName[0]}</span>
@@ -74,6 +92,7 @@ export function Deudas() {
                     : `${debtWhat(d)}${d.paid ? ` · abonó ${clp(d.paid)} de ${clp(d.amount)}` : ''}${d.dueOn ? ` · plazo ${formatDate(d.dueOn).slice(0, 5)}` : ''}`}</span>
                 </span>
                 <span className="card-flags">
+                  <span className="chip">{d.categoryName ?? 'Sin categoría'}</span>
                   {d.balance === 0 ? <span className="chip fee-al_dia">Pagada</span> : <span className="chip old-debt">{clp(d.balance)}</span>}
                   {d.overdue && <span className="chip danger">Plazo vencido</span>}
                 </span>

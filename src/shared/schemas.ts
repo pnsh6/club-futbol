@@ -140,6 +140,40 @@ export const paymentSchema = z.object({
   note: opt,
 });
 
+const debtConcepts = z.array(z.enum(['cuotas', 'inscripcion', 'indumentaria', 'otro'])).min(1).max(4)
+  .transform((c) => [...new Set(c)]);
+export const oldDebtFieldsSchema = z.object({
+  amount: z.number().int().min(1).max(10_000_000),
+  concepts: debtConcepts,
+  detail: optShortDebt(),
+  dueOn: date.nullish().transform((v) => v ?? null),
+});
+function optShortDebt() { return z.string().trim().max(200).nullish().transform((v) => (v ? v : null)); }
+/** Registrar una deuda: a un jugador que ya está o creando uno nuevo con lo mínimo. */
+export const oldDebtCreateSchema = oldDebtFieldsSchema.extend({
+  year: z.number().int().min(2000).max(2100),
+  playerId: z.string().min(1).nullish(),
+  newPlayer: z.object({
+    rut: z.string(),
+    firstNames: z.string().trim().min(1).max(120),
+    lastNames: z.string().trim().min(1).max(120),
+    birthDate: date,
+    phone: opt,
+  }).nullish(),
+}).refine((d) => !!d.playerId !== !!d.newPlayer, { message: 'jugador_requerido', path: ['playerId'] });
+export const oldDebtPaySchema = z.object({
+  paidOn: date,
+  amount: z.number().int().min(1).max(10_000_000),
+  method: z.enum(['transferencia', 'efectivo', 'otro']),
+  note: opt,
+});
+export const oldDebtWaiveSchema = z.object({
+  /** Monto perdonado en total (0 = quitar la condonación). */
+  amount: z.number().int().min(0).max(10_000_000),
+  reason: z.string().trim().max(200).nullish().transform((v) => (v ? v : null)),
+}).refine((w) => w.amount === 0 || !!w.reason, { message: 'motivo_requerido', path: ['reason'] });
+export const howToPaySchema = z.object({ text: z.string().trim().max(500).nullish().transform((v) => (v ? v : null)) });
+
 export const waiverSchema = z.object({
   seasonId: z.string().min(1),
   month,

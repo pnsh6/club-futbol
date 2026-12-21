@@ -95,7 +95,7 @@ export function CajaResumen() {
                 <span className="caja-t">
                   {m.expenseId ? <Link to={`/finanzas/caja/gastos/${m.expenseId}`}>{m.description}</Link> : m.description}
                   <small>
-                    {m.kind === 'cuotas' ? m.detail : `${dayDate(m.date)} · ${m.detail}`}
+                    {m.kind === 'cuotas' || m.kind === 'deudas' ? m.detail : `${dayDate(m.date)} · ${m.detail}`}
                     {m.receiptUrl && <> · <a href={m.receiptUrl} target="_blank" rel="noreferrer">comprobante</a></>}
                     {m.kind === 'ingreso' && m.id && (confirmIncome === m.id ? (
                       <> · <button type="button" className="link danger" onClick={async () => {

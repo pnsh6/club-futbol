@@ -12,7 +12,12 @@ export type Category = { id: string; name: string; kind: CategoryKind; birthYear
   leagueUrl?: string | null; leagueTeam?: string | null };
 export type Season = { id: string; name: string; isCurrent: boolean };
 
-export type FeeStatus = { status: 'al_dia' | 'atrasado' | 'sin_informacion'; amountDue?: number; lastPaymentOn?: string };
+export type FeeStatus = {
+  status: 'al_dia' | 'atrasado' | 'sin_informacion'; amountDue?: number; lastPaymentOn?: string;
+  /** Deuda de temporadas anteriores cargada como monto total (aparte de las cuotas). Solo si queda saldo. */
+  oldDebt?: OldDebtStatus;
+};
+export type OldDebtStatus = { year: number; balance: number; dueOn: string | null; overdue: boolean };
 
 export type Guardian = { id?: string; name: string; rut: string | null; phone: string; email: string | null; relation: string; isPrimary: boolean };
 
@@ -131,7 +136,23 @@ export type PlayerSeasonFees = {
   override: { monthlyAmount: number; reason: string | null } | null;
   months: import('./fees').MonthView[] | null;
 };
-export type PlayerFees = { status: FeeStatus; seasons: PlayerSeasonFees[]; payments: PaymentView[] };
+export type PlayerFees = { status: FeeStatus; seasons: PlayerSeasonFees[]; payments: PaymentView[]; debts: OldDebtView[]; howToPay: string | null };
+
+export type DebtConcept = 'cuotas' | 'inscripcion' | 'indumentaria' | 'otro';
+export type OldDebtPayment = { id: string; paidOn: string; amount: number; method: PaymentMethod; note: string | null };
+export type OldDebtView = {
+  id: string; playerId: string; year: number; amount: number; concepts: DebtConcept[]; detail: string | null; dueOn: string | null;
+  paid: number; waived: number; waivedReason: string | null; balance: number;
+  /** Pasó el plazo y queda saldo: no habilitado para partidos. */
+  overdue: boolean;
+  payments: OldDebtPayment[];
+};
+export type OldDebtListItem = Omit<OldDebtView, 'payments'> & { fullName: string; shortName: string; rut: string; lastPaidOn: string | null };
+export type OldDebtList = {
+  year: number;
+  summary: { total: number; paid: number; waived: number; pending: number; owing: number };
+  items: OldDebtListItem[];
+};
 export type FeeMonthRow = { playerId: string; fullName: string; shortName: string; categoryName: string; state: import('./fees').MonthState; amount: number; paid: number; due: number };
 export type FeeMonthView = {
   seasonId: string; month: number; settings: import('./fees').FeeSettings;
@@ -160,7 +181,7 @@ export type MatchStats = { seasonName: string | null; team: import('./matches').
 /** Vista del entrenador. */
 export type SquadPlayer = {
   playerId: string; name: string; nickname: string | null; position: string | null; positionName: string | null;
-  injured: boolean; suspended: boolean; yellows: number; played: number; goals: number;
+  injured: boolean; suspended: boolean; blocked: boolean; yellows: number; played: number; goals: number;
 };
 export type Squad = { total: number; players: SquadPlayer[] };
 export type CoachMatchLine = { matchId: string; date: string; rival: string; goalsFor: number | null; goalsAgainst: number | null; attended: boolean; goals: number; yellow: number; red: boolean };
@@ -168,7 +189,7 @@ export type CoachEvent = { kind: 'roja' | 'amarillas' | 'liga' | 'lesion'; date:
 export type CoachPlayer = {
   player: { id: string; firstNames: string; lastNames: string; nickname: string | null; photoUrl: string | null; age: number | null; shirtNumber: number | null; categoryId: string | null; categoryName: string | null;
     position: string | null; positionName: string | null; secondary: string[]; status: string; statusNote: string | null };
-  condition: { injured: boolean; suspended: boolean; yellows: number };
+  condition: { injured: boolean; suspended: boolean; blocked: boolean; yellows: number };
   season: { name: string | null; played: number; total: number; goals: number; yellow: number; red: number; league: { goals: number; yellows: number } | null };
   next: { matchId: string; date: string; rival: string; status: import('./matches').CallStatus } | null;
   matches: CoachMatchLine[];

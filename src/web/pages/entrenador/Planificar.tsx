@@ -10,7 +10,7 @@ import { BalonGira } from '../../components/Cargando';
 import { EsqueletoPagina } from '../../components/Esqueleto';
 
 const DEFAULT: Lines = [1, 4, 4, 2];
-const canPlay = (r: MatchRow) => !r.injured && !r.suspended && (r.status === 'va' || r.status === 'por_confirmar');
+const canPlay = (r: MatchRow) => !r.injured && !r.suspended && !r.blocked && (r.status === 'va' || r.status === 'por_confirmar');
 const LINE_NAME = (i: number, n: number) => (i === 0 ? 'Arquero' : i === 1 ? 'Defensa' : i === n - 1 ? 'Delantera' : `Línea ${i + 1}`);
 
 /** Planificar partido: formación, once en la cancha, banca (confirmados sin ubicar) y estrategia. */

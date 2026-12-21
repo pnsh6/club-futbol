@@ -6,11 +6,13 @@ export const CALL_STATUSES: CallStatus[] = ['va', 'no_va', 'por_confirmar', 'tra
 export type CallRow = {
   playerId: string; name: string; categoryName: string; kind: 'plantel' | 'apoyo';
   status: CallStatus; note: string | null; goalkeeper: boolean; injured: boolean; owes: boolean; suspended: boolean;
+  /** Venció el plazo de una deuda anterior: no habilitado por secretaría (sin decir el motivo al DT). */
+  blocked: boolean;
 };
 
 export type MatchInfo = { date: string; rival: string; presentationTime: string | null; kickoffTime: string | null; field: string | null; phrase: string | null };
 
-export type Mark = '✅' | '❌' | '🔜' | '⚒️' | '♿' | '🟥';
+export type Mark = '✅' | '❌' | '🔜' | '⚒️' | '♿' | '🟥' | '🚫';
 export const STATUS_MARK: Record<CallStatus, Mark> = { va: '✅', no_va: '❌', por_confirmar: '🔜', trabajo: '⚒️' };
 
 export const LEGEND = ['Voy partido ✅', 'No voy ❌', 'Por confirmar 🔜', 'Lesionado ♿', 'Trabajo ⚒️', 'Suspendido 🟥'].join('\n');
@@ -30,6 +32,7 @@ export const timeLabel = (t: string) => t.replace(/^0(\d)/, '$1');
 export function effectiveMark(r: CallRow): Mark {
   if (r.injured) return '♿';
   if (r.suspended) return '🟥';
+  if (r.blocked) return '🚫';
   return STATUS_MARK[r.status];
 }
 
@@ -81,8 +84,8 @@ const ORDER_MARK: Partial<Record<Mark, number>> = { '✅': 0, '🔜': 1, '⚒️
  */
 export function coachBoard(rows: CoachRow[]): { groups: CoachGroup[]; out: CoachRow[] } {
   const byName = (a: CoachRow, b: CoachRow) => a.name.localeCompare(b.name, 'es');
-  const out = rows.filter((r) => r.injured || r.suspended).sort(byName);
-  const ok = rows.filter((r) => !r.injured && !r.suspended);
+  const out = rows.filter((r) => r.injured || r.suspended || r.blocked).sort(byName);
+  const ok = rows.filter((r) => !r.injured && !r.suspended && !r.blocked);
   const groups: CoachGroup[] = [];
   for (const g of GROUP_ORDER) {
     const list = ok.filter((r) => positionGroup(r.position, r.positionName) === g)
@@ -129,7 +132,8 @@ export function dtMessage(m: MatchInfo, rows: CallRow[]): string {
     const list = orderRows(support.filter((r) => r.categoryName === cat));
     blocks.push(`Apoyo ${cat.toLowerCase()}:\n${list.map(line).join('\n')}`);
   }
-  blocks.push(LEGEND);
+  // "No habilitado" solo se explica si alguien lo está (no se dice el motivo: el DT no ve cuotas).
+  blocks.push(rows.some((r) => r.blocked && !r.injured && !r.suspended) ? `${LEGEND}\nNo habilitado 🚫` : LEGEND);
   return blocks.join('\n\n');
 }
 

@@ -16,6 +16,7 @@ import Cuotas from './pages/Cuotas';
 import DeportivoConfig from './pages/DeportivoConfig';
 import Configuracion from './pages/Configuracion';
 import { FinanzasConfiguracion, FinanzasJugador, FinanzasJugadores } from './pages/Finanzas';
+import { Deudas, NuevaDeuda } from './pages/Deudas';
 import { CajaResumen, GastoDetalle, GastosPendientes, NuevoGasto, NuevoIngreso } from './pages/Caja';
 import Ficha from './pages/Ficha';
 import Importar from './pages/Importar';
@@ -62,6 +63,8 @@ function Shell() {
           <Route path="/finanzas" element={<Cuotas />} />
           <Route path="/finanzas/jugadores" element={<Split list={<FinanzasJugadores />} empty="Elige un jugador para ver sus pagos." />} />
           <Route path="/finanzas/jugadores/:id" element={<Split list={<FinanzasJugadores />}><FinanzasJugador /></Split>} />
+          <Route path="/finanzas/deudas" element={<Deudas />} />
+          <Route path="/finanzas/deudas/nueva" element={<NuevaDeuda />} />
           <Route path="/finanzas/caja" element={<CajaResumen />} />
           <Route path="/finanzas/caja/gastos/nuevo" element={<NuevoGasto />} />
           <Route path="/finanzas/caja/gastos/:id" element={<Split list={<CajaResumen />}><GastoDetalle /></Split>} />

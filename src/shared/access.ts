@@ -55,6 +55,9 @@ const RULES: Rule[] = [
   { m: 'W', re: /^\/fees\/config$/, roles: MONEY_WRITE },
   { m: 'W', re: new RegExp(`^/players/${ID}/(payments|fee-override|waivers)$`), roles: MONEY_WRITE },
   { m: 'W', re: new RegExp(`^/payments/${ID}$`), roles: MONEY_WRITE },
+  // Deudas de temporadas anteriores (monto total por persona)
+  { m: 'GET', re: /^\/(debts|fees\/how-to-pay)$/, roles: MONEY_READ },
+  { m: 'W', re: new RegExp(`^/(debts(/${ID}(/(payments|waive))?)?|debt-payments/${ID}|fees/how-to-pay)$`), roles: MONEY_WRITE },
   // Caja
   { m: 'GET', re: /^\/caja\//, roles: MONEY_READ },
   { m: 'W', re: /^\/caja\//, roles: MONEY_WRITE },

@@ -90,7 +90,7 @@ export type UpcomingItem = {
   seq: number; of: number | null; dueOn: string; amount: number; overdue: boolean;
 };
 export type Movement = {
-  kind: 'cuotas' | 'ingreso' | 'gasto'; date: string; description: string; detail: string; amount: number;
+  kind: 'cuotas' | 'deudas' | 'ingreso' | 'gasto'; date: string; description: string; detail: string; amount: number;
   id: string | null; expenseId?: string; receiptUrl?: string | null;
 };
 export type CashSummary = CashTotals & {

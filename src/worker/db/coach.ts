@@ -3,6 +3,7 @@ import { suspensionAfter } from '../../shared/matches';
 import { initialName } from '../../shared/names';
 import type { CoachEvent, CoachPlayer, MatchPlan, Squad } from '../../shared/types';
 import { fileUrl } from './players';
+import { blockedByDebt } from './debts';
 import { SELECT_MATCH, chrono, leagueSuspensions, playedHistory, toEvent, type MatchRec } from './matches';
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -12,7 +13,7 @@ async function currentSeason(db: D1Database) {
 }
 
 /** Plantel de la categoría para el entrenador: condición, partidos jugados y goles (sin datos de dinero). */
-export async function coachSquad(db: D1Database, categoryId: string): Promise<Squad> {
+export async function coachSquad(db: D1Database, categoryId: string, today: string): Promise<Squad> {
   const season = await currentSeason(db);
   if (!season) return { total: 0, players: [] };
   const { results } = await db.prepare(
@@ -22,6 +23,7 @@ export async function coachSquad(db: D1Database, categoryId: string): Promise<Sq
   ).bind(categoryId, season.id).all<{ id: string; first_names: string; last_names: string; nickname: string | null; primary_position: string | null; status: string; position_name: string | null }>();
   const h = await playedHistory(db, categoryId, season.id);
   const byLeague = await leagueSuspensions(db, h, categoryId);
+  const blocked = await blockedByDebt(db, results.map((r) => r.id), today);
   const players = results.map((r) => {
     const mine = h.matches.map((m) => h.get(m.id, r.id));
     const s = suspensionAfter(mine.map(toEvent));
@@ -30,6 +32,7 @@ export async function coachSquad(db: D1Database, categoryId: string): Promise<Sq
       position: r.primary_position, positionName: r.position_name,
       injured: r.status === 'lesionado',
       suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(r.id, null),
+      blocked: blocked.has(r.id),
       yellows: s.yellows,
       played: mine.filter((x) => x?.attended).length,
       goals: mine.reduce((a, x) => a + (x?.goals ?? 0), 0),
@@ -57,7 +60,7 @@ export async function coachPlayer(db: D1Database, today: string, id: string): Pr
       position: p.primary_position, positionName: p.position_name ?? null, secondary: secCodes.filter((c) => c !== p.primary_position).map(posName),
       status: p.status, statusNote: p.status_note ?? null,
     },
-    condition: { injured: p.status === 'lesionado', suspended: false, yellows: 0 },
+    condition: { injured: p.status === 'lesionado', suspended: false, blocked: (await blockedByDebt(db, [id], today)).has(id), yellows: 0 },
     season: { name: season?.name ?? null, played: 0, total: 0, goals: 0, yellow: 0, red: 0, league: null },
     next: null, matches: [], events: [],
   };
@@ -68,7 +71,7 @@ export async function coachPlayer(db: D1Database, today: string, id: string): Pr
     const byLeague = await leagueSuspensions(db, h, enr.category_id);
     const mine = h.matches.map((m) => ({ m, r: h.get(m.id, id) }));
     const s = suspensionAfter(mine.map((x) => toEvent(x.r)));
-    out.condition = { injured: p.status === 'lesionado', suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(id, null), yellows: s.yellows };
+    out.condition = { ...out.condition, suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(id, null), yellows: s.yellows };
     out.season = {
       name: season.name, total: h.matches.length,
       played: mine.filter((x) => x.r?.attended).length,

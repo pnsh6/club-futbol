@@ -75,17 +75,18 @@ caja.get('/caja/summary', async (c) => {
   const db = c.env.DB;
   const today = c.var.today;
   const month = /^\d{4}-\d{2}$/.test(c.req.query('month') ?? '') ? c.req.query('month')! : today.slice(0, 7);
-  const [opening, expenses, fees, incomes, expensePays] = await Promise.all([
+  const [opening, expenses, fees, incomes, expensePays, debtPays] = await Promise.all([
     loadOpening(db),
     loadExpenses(db, today),
     db.prepare('SELECT paid_on, amount FROM payments').all<{ paid_on: string; amount: number }>(),
     db.prepare('SELECT * FROM other_incomes').all<any>(),
     db.prepare('SELECT p.*, e.description, c.name AS category_name, e.kind, e.installments FROM expense_payments p JOIN expenses e ON e.id = p.expense_id JOIN expense_categories c ON c.id = e.category_id').all<any>(),
+    db.prepare('SELECT p.paid_on, p.amount, d.year FROM old_debt_payments p JOIN old_debts d ON d.id = p.debt_id').all<{ paid_on: string; amount: number; year: number }>(),
   ]);
   const unpaid = expenses.flatMap((e) => e.items.filter((i) => !i.paidOn).map((i) => ({ e, i })));
   const totals = cashTotals({
     opening,
-    inflows: [...fees.results.map((f) => ({ date: f.paid_on, amount: f.amount })), ...incomes.results.map((i) => ({ date: i.received_on, amount: i.amount }))],
+    inflows: [...fees.results.map((f) => ({ date: f.paid_on, amount: f.amount })), ...debtPays.results.map((f) => ({ date: f.paid_on, amount: f.amount })), ...incomes.results.map((i) => ({ date: i.received_on, amount: i.amount }))],
     outflows: expensePays.results.map((p) => ({ date: p.paid_on, amount: p.amount })),
     unpaid: unpaid.map(({ i }) => ({ dueOn: i.dueOn, amount: i.amount })),
     today,
@@ -99,12 +100,19 @@ caja.get('/caja/summary', async (c) => {
 
   const inMonth = (d: string) => d.startsWith(month);
   const monthFees = fees.results.filter((f) => inMonth(f.paid_on));
+  const monthDebts = debtPays.results.filter((f) => inMonth(f.paid_on));
   const [, mm] = month.split('-').map(Number);
   const movements: Movement[] = [
     ...(monthFees.length ? [{
       kind: 'cuotas' as const, date: monthFees.reduce((a, f) => (f.paid_on > a ? f.paid_on : a), ''), id: null,
       description: 'Cuotas recibidas', detail: `${monthFees.length === 1 ? '1 pago hecho' : `${monthFees.length} pagos hechos`} en ${MONTH_NAMES[mm]} (de cualquier mes)`,
       amount: monthFees.reduce((a, f) => a + f.amount, 0),
+    }] : []),
+    ...(monthDebts.length ? [{
+      kind: 'deudas' as const, date: monthDebts.reduce((a, f) => (f.paid_on > a ? f.paid_on : a), ''), id: null,
+      description: `Deudas ${[...new Set(monthDebts.map((f) => f.year))].sort().join(' y ')} cobradas`,
+      detail: `${monthDebts.length === 1 ? '1 pago hecho' : `${monthDebts.length} pagos hechos`} en ${MONTH_NAMES[mm]}`,
+      amount: monthDebts.reduce((a, f) => a + f.amount, 0),
     }] : []),
     ...incomes.results.filter((i) => inMonth(i.received_on)).map((i) => ({
       kind: 'ingreso' as const, date: i.received_on, id: i.id, description: i.description, detail: INCOME_LABEL[i.kind], amount: i.amount, receiptUrl: fileUrl(i.receipt_key),

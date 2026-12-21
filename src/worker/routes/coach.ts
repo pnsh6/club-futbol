@@ -24,7 +24,7 @@ const planSchema = z.object({
 coach.get('/coach/squad', async (c) => {
   const id = c.req.query('categoryId');
   if (!id) throw new ApiError(400, 'datos_invalidos');
-  return c.json(await coachSquad(c.env.DB, id));
+  return c.json(await coachSquad(c.env.DB, id, c.var.today));
 });
 
 coach.get('/coach/players/:id', async (c) => {

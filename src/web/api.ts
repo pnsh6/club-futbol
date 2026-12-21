@@ -1,5 +1,5 @@
 import type {
-  Category, CoachPlayer, MatchPlan, Squad, FeeConfig, MatchDetail, MatchListItem, MatchStats, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
+  Category, CoachPlayer, MatchPlan, Squad, FeeConfig, MatchDetail, MatchListItem, MatchStats, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, OldDebtList, OldDebtView, DebtConcept, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
 } from '../shared/types';
 import type { CallStatus } from '../shared/matches';
 import type { LeagueData } from '../shared/league';
@@ -128,6 +128,18 @@ export const api = {
     month: (seasonId: string, month: number, categoryId?: string) =>
       call<FeeMonthView>('GET', `/api/fees/month${qs({ seasonId, month: String(month), categoryId })}`),
   },
+  debts: {
+    list: (year: number) => call<OldDebtList>('GET', `/api/debts${qs({ year: String(year) })}`),
+    create: (body: { year: number; playerId?: string | null; newPlayer?: { rut: string; firstNames: string; lastNames: string; birthDate: string; phone: string | null } | null; amount: number; concepts: DebtConcept[]; detail: string | null; dueOn: string | null }) =>
+      call<{ id: string; playerId: string }>('POST', '/api/debts', body),
+    update: (id: string, body: { amount: number; concepts: DebtConcept[]; detail: string | null; dueOn: string | null }) => call<OldDebtView>('PUT', `/api/debts/${id}`, body),
+    remove: (id: string) => call<void>('DELETE', `/api/debts/${id}`),
+    pay: (id: string, body: { paidOn: string; amount: number; method: PaymentMethod; note: string | null }) => call<{ id: string }>('POST', `/api/debts/${id}/payments`, body),
+    deletePayment: (id: string) => call<void>('DELETE', `/api/debt-payments/${id}`),
+    waive: (id: string, body: { amount: number; reason: string | null }) => call<OldDebtView>('PUT', `/api/debts/${id}/waive`, body),
+    howToPay: () => call<{ text: string | null }>('GET', '/api/fees/how-to-pay'),
+    saveHowToPay: (text: string | null) => call<{ text: string | null }>('PUT', '/api/fees/how-to-pay', { text }),
+  },
   caja: {
     summary: (month?: string) => call<CashSummary>('GET', `/api/caja/summary${qs({ month })}`),
     createExpense: (body: { description: string; categoryId: string; kind: ExpenseKind; amount: number; installments?: number; firstDue: string; paidOn?: string | null; paidCount?: number; note?: string | null }) =>
@@ -191,6 +203,8 @@ export type SheetInput = { goalsFor: number | null; goalsAgainst: number | null;
 export const ERROR_TEXT: Record<string, string> = {
   rut_invalido: 'RUT inválido',
   rut_duplicado: 'Ya existe un jugador con ese RUT',
+  deuda_duplicada: 'Esa persona ya tiene una deuda registrada para ese año. Edítala desde sus pagos.',
+  monto_menor_que_pagado: 'El monto no puede ser menor que lo ya pagado y condonado',
   credenciales: 'RUT o clave incorrectos',
   usuario_duplicado: 'Ya existe un usuario con ese RUT',
   bloqueado_temporal: 'Muchos intentos fallidos. Espera 15 minutos e intenta de nuevo.',

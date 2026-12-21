@@ -3,6 +3,7 @@ import { formatRut } from '../../../shared/rut';
 import { api } from '../../api';
 import { useMe } from '../../auth';
 import FeeSummary from '../../components/FeeSummary';
+import { DebtAlert, DebtCard } from '../../components/DebtPanel';
 import PlayerHeader from '../../components/PlayerHeader';
 import { DOC_LABEL, EXPIRY_LABEL, formatDate } from '../../labels';
 import { useAsync } from '../../useAsync';
@@ -12,13 +13,15 @@ import { EsqueletoFicha } from '../../components/Esqueleto';
 export default function MiPerfil() {
   const me = useMe();
   const id = me.playerId ?? '';
-  const res = useAsync(() => Promise.all([api.players.get(id), api.positions.list(), api.matches.sports(id).catch(() => null)]), [id]);
+  const res = useAsync(() => Promise.all([api.players.get(id), api.positions.list(), api.matches.sports(id).catch(() => null), api.fees.playerFees(id).catch(() => null)]), [id]);
   if (res.loading) return <EsqueletoFicha />;
   if (res.error || !res.data) return <p className="error">No se pudo cargar tu perfil.</p>;
-  const [d, pos, sp] = res.data;
+  const [d, pos, sp, fees] = res.data;
+  const debts = fees?.debts ?? [];
   const p = d.player;
   return (
     <section className="mi-perfil">
+      <DebtAlert debts={debts} />
       <PlayerHeader detail={d} positions={pos.items} />
       {sp && (
         <>
@@ -37,7 +40,8 @@ export default function MiPerfil() {
           </div>
         </>
       )}
-      <FeeSummary playerId={p.id} fee={d.fee} />
+      {debts.map((x) => <DebtCard key={x.id} debt={x} howToPay={fees?.howToPay ?? null} />)}
+      <FeeSummary playerId={p.id} fee={d.fee} debtLine={false} />
       <h2 className="sec">Mis datos</h2>
       <div className="panel">
         <dl className="facts">

@@ -87,6 +87,8 @@ function CallList({ rows, matchId, onChange, removable }: { rows: MatchRow[]; ma
             <div className="st"><span className="auto">♿ Lesionado · viene de la ficha</span></div>
           ) : r.suspended ? (
             <div className="st"><span className="auto susp">🟥 Suspendido</span></div>
+          ) : r.blocked ? (
+            <div className="st"><span className="auto susp">🚫 No habilitado · deuda anterior vencida</span></div>
           ) : (
             <div className="st" role="group" aria-label={`Estado de ${r.name}`}>
               {BUTTONS.map((b) => (
@@ -287,7 +289,7 @@ export function PlanillaPartido() {
       const row = r as MatchRow;
       return {
         playerId: row.playerId, name: row.name, kind: row.kind,
-        attended: played ? row.attended : row.status === 'va' && !row.injured && !row.suspended,
+        attended: played ? row.attended : row.status === 'va' && !row.injured && !row.suspended && !row.blocked,
         goals: row.goals, yellow: row.yellow, red: row.red, redGames: row.redGames ? String(row.redGames) : '',
       };
     }));

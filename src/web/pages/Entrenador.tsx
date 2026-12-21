@@ -148,6 +148,7 @@ export function Liga({ categoryId }: { categoryId: string }) {
 function condition(p: SquadPlayer) {
   if (p.injured) return <span className="cond" title="Lesionado">♿ lesionado</span>;
   if (p.suspended) return <span className="cond" title="Suspendido">🟥 suspendido</span>;
+  if (p.blocked) return <span className="cond" title="No habilitado por secretaría">🚫 no habilitado</span>;
   if (p.yellows === 2) return <span className="cond" aria-label="2 amarillas" title="2 amarillas: con la 3ª se pierde 1 fecha">🟨🟨</span>;
   return null;
 }
@@ -159,13 +160,13 @@ function Plantel({ categoryId }: { categoryId: string }) {
   if (!sq.data) return <EsqueletoLista texto="Cargando plantel…" />;
   const groups = GROUP_ORDER.map((g) => ({ g, list: sq.data!.players.filter((p) => positionGroup(p.position, p.positionName) === g) })).filter((x) => x.list.length);
   const n = sq.data.players.length;
-  const out = sq.data.players.filter((p) => p.injured || p.suspended).length;
+  const out = sq.data.players.filter((p) => p.injured || p.suspended || p.blocked).length;
   return (
     <>
       <h2 className="sec">Plantel · {n} jugadores{out ? ` · ${out} fuera` : ''}</h2>
       <div className="panel plantel-dt">
         {groups.map(({ g, list }) => {
-          const ok = list.filter((p) => !p.injured && !p.suspended).length;
+          const ok = list.filter((p) => !p.injured && !p.suspended && !p.blocked).length;
           return (
             <details key={g} className="pg">
               <summary><span>{GROUP_ICON[g]} {GROUP_LABEL[g]}</span><b>{ok === list.length ? list.length : `${ok} de ${list.length}`}</b></summary>

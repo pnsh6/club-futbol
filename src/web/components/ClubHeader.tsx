@@ -26,6 +26,8 @@ export function sectionFor(path: string): string {
   if (path === '/finanzas' || path === '/finanzas/') return 'Cuotas del mes';
   if (path === '/finanzas/jugadores') return 'Pagos por jugador';
   if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return 'Pagos del jugador';
+  if (path === '/finanzas/deudas') return 'Deudas';
+  if (path === '/finanzas/deudas/nueva') return 'Registrar deuda';
   if (path === '/finanzas/caja') return 'Caja del club';
   if (path === '/finanzas/caja/pendientes') return 'Gastos por pagar';
   if (path === '/finanzas/caja/gastos/nuevo') return 'Nuevo gasto';
@@ -134,6 +136,8 @@ export function backFor(path: string): { to: string; label: string } | null {
   if (path === '/usuarios' || /^\/configuracion\/.+/.test(path)) return { to: '/configuracion', label: 'Configuración' };
   if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return { to: '/finanzas/jugadores', label: 'Jugadores' };
   if (/^\/finanzas\/caja\/.+/.test(path)) return { to: '/finanzas/caja', label: 'Caja' };
+  if (path === '/finanzas/deudas') return { to: '/finanzas/jugadores', label: 'Jugadores' };
+  if (path === '/finanzas/deudas/nueva') return { to: '/finanzas/deudas', label: 'Deudas' };
   if ((m = /^\/deportivo\/partidos\/([^/]+)\/(editar|mensaje|planilla)$/.exec(path))) return { to: `/deportivo/partidos/${m[1]}`, label: 'Partido' };
   if (/^\/deportivo\/partidos\/[^/]+$/.test(path)) return { to: '/deportivo', label: 'Partidos' };
   if (/^\/deportivo\/entrenador\/.+/.test(path)) return { to: '/deportivo/entrenador', label: 'Entrenador' };

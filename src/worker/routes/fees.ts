@@ -4,6 +4,7 @@ import { feeConfigSchema, feeOverrideSchema, paymentSchema, waiverSchema } from 
 import type { FeeConfig, FeeMonthRow, FeeMonthView, PaymentView, PlayerFees } from '../../shared/types';
 import { seasonYear } from '../../shared/eligibility';
 import { loadPlayerFees } from '../db/fees';
+import { debtStatusByPlayer, getHowToPay, loadDebts } from '../db/debts';
 import { ApiError, isUniqueViolation, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
 import { shortName } from '../../shared/names';
@@ -114,7 +115,11 @@ fees.get('/players/:id/fees', async (c) => {
       note: r.note ?? null, source: r.source, months: allocations.map((a) => a.month), allocations,
     };
   });
-  const body: PlayerFees = { status: data.status, seasons: data.seasons, payments };
+  const [debtList, oldDebt, howToPay] = await Promise.all([
+    loadDebts(db, c.var.today, { playerIds: [id] }), debtStatusByPlayer(db, [id], c.var.today), getHowToPay(db),
+  ]);
+  const status = oldDebt.get(id) ? { ...data.status, oldDebt: oldDebt.get(id) } : data.status;
+  const body: PlayerFees = { status, seasons: data.seasons, payments, debts: debtList, howToPay };
   return c.json(body);
 });
 

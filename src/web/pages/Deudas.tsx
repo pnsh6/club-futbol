@@ -88,10 +88,11 @@ export function Deudas() {
                 <span className="avatar placeholder" aria-hidden="true">{d.fullName[0]}</span>
                 <span className="card-body">
                   <strong title={d.fullName}>{d.shortName}</strong>
-                  <span className="muted small">{!catValue ? `${d.categoryName ?? 'Sin categoría'} · ` : ''}{d.balance === 0 ? `Pagada${d.lastPaidOn ? ` el ${formatDate(d.lastPaidOn)}` : ''}`
+                  <span className="muted small">{d.balance === 0 ? `Pagada${d.lastPaidOn ? ` el ${formatDate(d.lastPaidOn)}` : ''}`
                     : `${debtWhat(d)}${d.paid ? ` · abonó ${clp(d.paid)} de ${clp(d.amount)}` : ''}${d.dueOn ? ` · plazo ${formatDate(d.dueOn).slice(0, 5)}` : ''}`}</span>
                 </span>
                 <span className="card-flags">
+                  <span className="chip">{d.categoryName ?? 'Sin categoría'}</span>
                   {d.balance === 0 ? <span className="chip fee-al_dia">Pagada</span> : <span className="chip old-debt">{clp(d.balance)}</span>}
                   {d.overdue && <span className="chip danger">Plazo vencido</span>}
                 </span>

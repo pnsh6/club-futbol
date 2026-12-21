@@ -55,9 +55,11 @@ it('lista de deudas del año con resumen', async () => {
   const list = screen.getByRole('list', { name: 'Deudas 2026' });
   const luis = within(list).getByRole('link', { name: /Luis Soto/ });
   expect(luis).toHaveAttribute('href', '/finanzas/jugadores/p2');
-  expect(luis).toHaveTextContent('Dorados · Cuotas y indumentaria · plazo 05/04');
+  expect(luis).toHaveTextContent('Cuotas y indumentaria · plazo 05/04');
   expect(luis).toHaveTextContent('Plazo vencido');
-  expect(within(list).getByRole('link', { name: /Juan Pérez/ })).toHaveTextContent('Sin categoría · Pagada el 03/01/2027');
+  expect(within(luis).getByText('Dorados')).toHaveClass('chip');
+  expect(within(within(list).getByRole('link', { name: /Juan Pérez/ })).getByText('Sin categoría')).toHaveClass('chip');
+  expect(within(list).getByRole('link', { name: /Juan Pérez/ })).toHaveTextContent('Pagada el 03/01/2027');
   expect(screen.getByRole('link', { name: '+ Registrar deuda' })).toHaveAttribute('href', '/finanzas/deudas/nueva');
 });
 

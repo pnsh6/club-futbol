@@ -10,7 +10,6 @@ import { DebtFields, debtBody, emptyDebtForm, type DebtForm } from '../component
 import { EsqueletoLista, EsqueletoPanel } from '../components/Esqueleto';
 import { Ocupado } from '../components/Cargando';
 import { CategoryTabs } from '../components/CategoryTabs';
-import { searchKey } from '../../shared/search';
 import { clp, formatDate } from '../labels';
 import { useToast } from '../toast';
 import { useAsync } from '../useAsync';
@@ -43,10 +42,6 @@ export function DeudasRecuadro() {
   );
 }
 
-type Estado = 'deben' | 'vencidas' | 'pagadas' | 'todas';
-const ESTADOS: [Estado, string][] = [['deben', 'Deben'], ['vencidas', 'Plazo vencido'], ['pagadas', 'Pagadas'], ['todas', 'Todas']];
-type OrdenDeuda = 'monto' | 'az';
-const ORDENES: [OrdenDeuda, string][] = [['monto', 'Mayor deuda'], ['az', 'A-Z']];
 const SIN_CAT = 'sin';
 
 /** Finanzas › Deudas del año anterior: cuánto falta por cobrar, quién debe y acceso a registrar. */
@@ -54,9 +49,6 @@ export function Deudas() {
   const year = useDebtYear();
   const canWrite = useCan('POST', '/debts');
   const res = useAsync(() => (year === null ? Promise.resolve(null) : api.debts.list(year)), [year]);
-  const [q, setQ] = useState('');
-  const [estado, setEstado] = useState<Estado>('deben');
-  const [orden, setOrden] = useState<OrdenDeuda>('monto');
   const [cat, setCat] = useState('');
   if (year === null || (!res.data && !res.error)) return <EsqueletoLista texto="Cargando deudas…" />;
   if (res.error || !res.data) return <p className="error">No se pudieron cargar las deudas.</p>;
@@ -66,19 +58,15 @@ export function Deudas() {
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   if (all.some((d) => !d.categoryId)) cats.push({ id: SIN_CAT, name: 'Sin categoría' });
   const catValue = cats.some((c) => c.id === cat) ? cat : '';
-  const key = searchKey(q);
   const inCat = all.filter((d) => !catValue || (catValue === SIN_CAT ? !d.categoryId : d.categoryId === catValue));
-  const found = key ? inCat.filter((d) => searchKey(`${d.fullName} ${d.rut}`).includes(key)) : inCat;
-  const shown = found.filter((d) => estado === 'todas' || (estado === 'pagadas' ? d.balance === 0 : estado === 'vencidas' ? d.overdue : d.balance > 0));
-  const sorted = orden === 'az' ? [...shown].sort((a, b) => a.shortName.localeCompare(b.shortName, 'es')) : shown;
+  // De mayor a menor deuda; los que ya pagaron quedan al final (orden que trae el servidor).
+  const sorted = [...inCat].sort((a, b) => b.balance - a.balance || a.shortName.localeCompare(b.shortName, 'es'));
   // El resumen sigue a la categoría elegida: así se ve cuánto debe cada serie.
   const s = {
     total: inCat.reduce((a, d) => a + d.amount, 0), paid: inCat.reduce((a, d) => a + d.paid, 0), waived: inCat.reduce((a, d) => a + d.waived, 0),
     pending: inCat.reduce((a, d) => a + d.balance, 0), owing: inCat.filter((d) => d.balance > 0).length,
   };
   const pct = s.total ? Math.round(((s.paid + s.waived) / s.total) * 100) : 0;
-  const count = (k: Estado) => found.filter((d) => k === 'todas' || (k === 'pagadas' ? d.balance === 0 : k === 'vencidas' ? d.overdue : d.balance > 0)).length;
-  const vacio = estado === 'pagadas' ? 'Nadie ha pagado todavía.' : estado === 'vencidas' ? 'Nadie tiene el plazo vencido.' : estado === 'deben' ? 'Nadie debe.' : 'No hay deudas.';
   return (
     <section className="deudas">
       <div className="page-head"><h1>Deudas {year}</h1></div>
@@ -93,43 +81,24 @@ export function Deudas() {
       {all.length === 0 ? (
         <div className="panel"><p className="muted">Aún no hay deudas de {year}. Regístralas una por una; si la persona no está en la app, se crea ahí mismo.</p></div>
       ) : (
-        <>
-          <div className="search-row">
-            <input type="search" aria-label="Buscar" placeholder="Buscar por nombre o RUT" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-          <div className="sort-chips" role="radiogroup" aria-label="Estado">
-            {ESTADOS.map(([k, label]) => (
-              <button key={k} type="button" role="radio" aria-checked={estado === k} className={estado === k ? 'on' : undefined} onClick={() => setEstado(k)}>{label} · {count(k)}</button>
-            ))}
-          </div>
-          <div className="sort-chips" role="radiogroup" aria-label="Orden">
-            {ORDENES.map(([k, label]) => (
-              <button key={k} type="button" role="radio" aria-checked={orden === k} className={orden === k ? 'on' : undefined} onClick={() => setOrden(k)}>{label}</button>
-            ))}
-          </div>
-          {sorted.length === 0 ? (
-            <div className="panel"><p className="muted">{key ? `Nadie coincide con “${q.trim()}”.` : vacio}</p></div>
-          ) : (
-            <ul className="cards" aria-label={`Deudas ${year}`}>
-              {sorted.map((d) => (
-                <li key={d.id}>
-                  <Link to={`/finanzas/jugadores/${d.playerId}`} className={`card${d.balance === 0 ? ' paid' : ''}`}>
-                    <span className="avatar placeholder" aria-hidden="true">{d.fullName[0]}</span>
-                    <span className="card-body">
-                      <strong title={d.fullName}>{d.shortName}</strong>
-                      <span className="muted small">{!catValue ? `${d.categoryName ?? 'Sin categoría'} · ` : ''}{d.balance === 0 ? `Pagada${d.lastPaidOn ? ` el ${formatDate(d.lastPaidOn)}` : ''}`
-                        : `${debtWhat(d)}${d.paid ? ` · abonó ${clp(d.paid)} de ${clp(d.amount)}` : ''}${d.dueOn ? ` · plazo ${formatDate(d.dueOn).slice(0, 5)}` : ''}`}</span>
-                    </span>
-                    <span className="card-flags">
-                      {d.balance === 0 ? <span className="chip fee-al_dia">Pagada</span> : <span className="chip old-debt">{clp(d.balance)}</span>}
-                      {d.overdue && <span className="chip danger">Plazo vencido</span>}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <ul className="cards" aria-label={`Deudas ${year}`}>
+          {sorted.map((d) => (
+            <li key={d.id}>
+              <Link to={`/finanzas/jugadores/${d.playerId}`} className={`card${d.balance === 0 ? ' paid' : ''}`}>
+                <span className="avatar placeholder" aria-hidden="true">{d.fullName[0]}</span>
+                <span className="card-body">
+                  <strong title={d.fullName}>{d.shortName}</strong>
+                  <span className="muted small">{!catValue ? `${d.categoryName ?? 'Sin categoría'} · ` : ''}{d.balance === 0 ? `Pagada${d.lastPaidOn ? ` el ${formatDate(d.lastPaidOn)}` : ''}`
+                    : `${debtWhat(d)}${d.paid ? ` · abonó ${clp(d.paid)} de ${clp(d.amount)}` : ''}${d.dueOn ? ` · plazo ${formatDate(d.dueOn).slice(0, 5)}` : ''}`}</span>
+                </span>
+                <span className="card-flags">
+                  {d.balance === 0 ? <span className="chip fee-al_dia">Pagada</span> : <span className="chip old-debt">{clp(d.balance)}</span>}
+                  {d.overdue && <span className="chip danger">Plazo vencido</span>}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

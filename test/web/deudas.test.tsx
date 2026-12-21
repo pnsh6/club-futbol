@@ -52,7 +52,6 @@ it('lista de deudas del año con resumen', async () => {
   renderAt('/finanzas/deudas', '/finanzas/deudas', <Deudas />);
   expect(await screen.findByRole('heading', { name: 'Deudas 2026' })).toBeInTheDocument();
   expect(screen.getByText(/Cobrado \$15\.000 de \$135\.000/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('radio', { name: 'Todas · 3' }));
   const list = screen.getByRole('list', { name: 'Deudas 2026' });
   const luis = within(list).getByRole('link', { name: /Luis Soto/ });
   expect(luis).toHaveAttribute('href', '/finanzas/jugadores/p2');
@@ -62,31 +61,20 @@ it('lista de deudas del año con resumen', async () => {
   expect(screen.getByRole('link', { name: '+ Registrar deuda' })).toHaveAttribute('href', '/finanzas/deudas/nueva');
 });
 
-it('filtra las deudas por categoría, estado y búsqueda', async () => {
+it('filtra por serie y ordena de mayor a menor deuda', async () => {
   mockApi({ 'GET /api/seasons': SEASONS, 'GET /api/debts': LIST });
   renderAt('/finanzas/deudas', '/finanzas/deudas', <Deudas />);
   const names = () => within(screen.getByRole('list', { name: 'Deudas 2026' })).getAllByRole('link').map((a) => a.querySelector('strong')!.textContent);
-  // Por defecto: solo los que deben, mayor deuda primero.
   await screen.findByRole('heading', { name: 'Deudas 2026' });
-  expect(names()).toEqual(['Luis Soto', 'Ana Rojas']);
-  await userEvent.click(screen.getByRole('radio', { name: 'A-Z' }));
-  expect(names()).toEqual(['Ana Rojas', 'Luis Soto']);
-  await userEvent.click(screen.getByRole('radio', { name: 'Plazo vencido · 1' }));
-  expect(names()).toEqual(['Luis Soto']);
-  await userEvent.click(screen.getByRole('radio', { name: 'Pagadas · 1' }));
-  expect(names()).toEqual(['Juan Pérez']);
-  // Categoría: el resumen pasa a ser el de esa serie.
-  await userEvent.click(screen.getByRole('radio', { name: 'Deben · 2' }));
+  expect(names()).toEqual(['Luis Soto', 'Ana Rojas', 'Juan Pérez']);
+  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  // Serie: el resumen pasa a ser el de esa serie.
   await userEvent.click(screen.getByRole('tab', { name: 'Súper senior' }));
   expect(names()).toEqual(['Ana Rojas']);
   expect(screen.getByText('Por cobrar · Súper senior')).toBeInTheDocument();
   expect(screen.getByText(/Cobrado \$0 de \$30\.000/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('tab', { name: 'Todas' }));
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), '15.357');
-  expect(names()).toEqual(['Luis Soto']);
-  await userEvent.clear(screen.getByRole('searchbox', { name: 'Buscar' }));
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'xyz');
-  expect(screen.getByText('Nadie coincide con “xyz”.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('tab', { name: 'Sin categoría' }));
+  expect(names()).toEqual(['Juan Pérez']);
 });
 
 it('registra la deuda de una persona que no está en la app', async () => {

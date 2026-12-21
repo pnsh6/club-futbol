@@ -10,6 +10,7 @@ import { EsqueletoLista } from '../../components/Esqueleto';
 function hint(r: CoachRow): string | null {
   if (r.injured) return 'lesionado';
   if (r.suspended) return 'suspendido';
+  if (r.blocked) return 'no habilitado (secretaría)';
   if (r.status === 'trabajo') return 'trabaja';
   if (r.status === 'no_va') return 'no va';
   return null;
@@ -57,7 +58,7 @@ export default function QuienVa() {
           )}
           {board.out.length > 0 && (
             <>
-              <h2 className="sec">Lesionados y suspendidos · {board.out.length}</h2>
+              <h2 className="sec">{board.out.some((r) => r.blocked && !r.injured && !r.suspended) ? 'No pueden jugar' : 'Lesionados y suspendidos'} · {board.out.length}</h2>
               <div className="panel coach-list">
                 <ul className="plain">{board.out.map((r) => <Line key={r.playerId} r={r} />)}</ul>
               </div>

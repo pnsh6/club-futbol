@@ -21,6 +21,7 @@ export default function JugadorDT() {
   const sub = [p.categoryName && `${p.categoryName}${p.shirtNumber !== null ? ` #${p.shirtNumber}` : ''}`, p.positionName ?? p.position, p.age !== null && `${p.age} años`].filter(Boolean).join(' · ');
   const cond = c.injured ? { cls: 'bad', text: `♿ Lesionado${p.statusNote ? ` · ${p.statusNote}` : ''}` }
     : c.suspended ? { cls: 'bad', text: '🟥 Suspendido' }
+    : c.blocked ? { cls: 'bad', text: '🚫 No habilitado (secretaría)' }
       : c.yellows === 2 ? { cls: 'warn', text: '🟨🟨 2 amarillas · con la 3ª se pierde 1 fecha' }
         : { cls: 'ok', text: '✅ Disponible' };
   return (

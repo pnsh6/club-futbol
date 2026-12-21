@@ -113,6 +113,7 @@ export async function loadMatchDetail(env: Env, today: string, id: string): Prom
       injured: r.player_status === 'lesionado',
       owes: fees.get(r.player_id)?.status === 'atrasado',
       suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(r.player_id, m),
+      blocked: !!fees.get(r.player_id)?.oldDebt?.overdue,
       attended: Boolean(r.attended),
       goals: r.goals,
       yellow: r.yellow,

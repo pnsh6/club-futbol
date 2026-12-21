@@ -3,13 +3,13 @@ import { MONTH_SHORT } from '../../shared/fees';
 import { useCan } from '../auth';
 import type { FeeStatus } from '../../shared/types';
 import { api } from '../api';
-import { FEE_LABEL, clp } from '../labels';
+import { FEE_LABEL, clp, formatDate } from '../labels';
 import { useAsync } from '../useAsync';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Resumen de cuotas para la ficha (Plantel): condición, cuotas pagadas / con abono / sin pagar, pagado y deuda. Con `links`, lleva a los pagos y a registrar uno. */
-export default function FeeSummary({ playerId, fee, links = false }: { playerId: string; fee: FeeStatus; links?: boolean }) {
+export default function FeeSummary({ playerId, fee, links = false, debtLine = true }: { playerId: string; fee: FeeStatus; links?: boolean; debtLine?: boolean }) {
   const canPay = useCan('POST', `/players/${playerId}/payments`);
   const res = useAsync(() => api.fees.playerFees(playerId), [playerId]);
   const f = res.data;
@@ -44,6 +44,11 @@ export default function FeeSummary({ playerId, fee, links = false }: { playerId:
           </dl>
         </>
       )}
+      {debtLine && (f?.debts ?? []).filter((d) => d.balance > 0).map((d) => (
+        <dl key={d.id} className="facts debt-line">
+          <div className="row"><dt>Deuda {d.year}{d.overdue ? ' · plazo vencido' : d.dueOn ? ` · plazo ${formatDate(d.dueOn)}` : ''}</dt><dd className="old-debt-amt">{clp(d.balance)}</dd></div>
+        </dl>
+      ))}
       {links && canPay && (unpaid > 0 || partial.length > 0) && <Link className="btn wide" to={`/finanzas/jugadores/${playerId}?pagar=1`}>$ Registrar pago</Link>}
     </section>
   );

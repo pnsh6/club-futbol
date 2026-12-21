@@ -12,6 +12,8 @@ import { overdueReminder, whatsappUrl } from '../../shared/reminder';
 import { clp, dayDate } from '../labels';
 import { useAsync } from '../useAsync';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
+import { DebtPanel } from '../components/DebtPanel';
+import { ComoPagarPanel, DeudasRecuadro } from './Deudas';
 import { EsqueletoFicha, EsqueletoLista, EsqueletoPagina } from '../components/Esqueleto';
 
 type Orden = 'deuda' | 'az' | 'con_deuda';
@@ -34,13 +36,14 @@ export function FinanzasJugadores() {
   const onlyDebtors = orden === 'con_deuda';
   const list = useAsync(() => api.players.list({ q: debounced, status: 'todos', categoryId: categoryId || undefined, fee: onlyDebtors ? 'atrasado' : undefined }), [debounced, onlyDebtors, categoryId]);
   // Los dados de baja solo aparecen si quedaron debiendo: esa deuda no se puede perder de vista.
-  const items = (list.data?.items ?? []).filter((p) => p.status !== 'baja' || p.fee.status === 'atrasado');
-  const due = (p: (typeof items)[number]) => (p.fee.status === 'atrasado' ? p.fee.amountDue ?? 0 : 0);
+  const items = (list.data?.items ?? []).filter((p) => p.status !== 'baja' || p.fee.status === 'atrasado' || !!p.fee.oldDebt);
+  const due = (p: (typeof items)[number]) => (p.fee.status === 'atrasado' ? p.fee.amountDue ?? 0 : 0) + (p.fee.oldDebt?.balance ?? 0);
   const sorted = orden === 'az' ? [...items].sort((a, b) => a.shortName.localeCompare(b.shortName, 'es'))
     : [...items].sort((a, b) => due(b) - due(a) || a.shortName.localeCompare(b.shortName, 'es'));
 
   return (
     <section>
+      <DeudasRecuadro />
       <CategoryTabs cats={activeCats} value={categoryId} onChange={setCategoryId} allowAll />
       <div className="search-row">
         <input type="search" aria-label="Buscar" placeholder="Buscar por nombre o RUT" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -68,9 +71,10 @@ export function FinanzasJugadores() {
                     <span className="muted small">{principal?.name ?? 'Sin categoría'}{p.status === 'baja' ? ' · Dado de baja' : ''}</span>
                   </span>
                   <span className="card-flags">
-                    {p.fee.status === 'atrasado' ? <span className="chip danger">Debe {clp(p.fee.amountDue ?? 0)}</span>
-                      : p.fee.status === 'al_dia' ? <span className="chip fee-al_dia">Al día</span>
-                      : <span className="chip">Sin información</span>}
+                    {p.fee.oldDebt && <span className="chip old-debt">Debe {p.fee.oldDebt.year} {clp(p.fee.oldDebt.balance)}</span>}
+                    {p.fee.status === 'atrasado' ? <span className="chip danger">{p.fee.oldDebt ? 'Cuotas: debe' : 'Debe'} {clp(p.fee.amountDue ?? 0)}</span>
+                      : p.fee.status === 'al_dia' ? <span className="chip fee-al_dia">{p.fee.oldDebt ? 'Cuotas al día' : 'Al día'}</span>
+                      : <span className="chip">{p.fee.oldDebt ? 'Sin inscribir' : 'Sin información'}</span>}
                   </span>
                 </Link>
               </li>
@@ -88,6 +92,7 @@ export function FinanzasJugador() {
   const detail = useAsync(() => Promise.all([api.players.get(id), api.positions.list()]), [id]);
   const fees = useAsync(() => api.fees.playerFees(id), [id]);
   const [paying, setPaying] = useState(false);
+  const [debtPaying, setDebtPaying] = useState(false);
   const [params, setParams] = useSearchParams();
   // ?pagar=1 (desde la ficha o "Registrar pago" del inicio): abre la hoja de pago al cargar.
   useEffect(() => {
@@ -109,12 +114,21 @@ export function FinanzasJugador() {
   const monthly = current?.override?.monthlyAmount ?? current?.monthlyAmount ?? null;
   const lastPayment = f?.payments.reduce<string | null>((a, x) => (!a || x.paidOn > a ? x.paidOn : a), null) ?? null;
   const debt = f?.status.amountDue ?? 0;
-  const canPay = !!f?.seasons.some((s) => (s.months ?? []).some((m) => m.state === 'vencido' || m.state === 'pendiente'));
-  const reminder = f && p.phone ? overdueReminder(p.firstNames, CLUB.name, f.seasons) : null;
-  const openPayment = () => {
+  const canPayFees = !!f?.seasons.some((s) => (s.months ?? []).some((m) => m.state === 'vencido' || m.state === 'pendiente'));
+  const openDebt = (f?.debts ?? []).find((x) => x.balance > 0) ?? null;
+  const canPay = canPayFees || !!openDebt;
+  const reminder = f && p.phone ? overdueReminder(p.firstNames, CLUB.name, f.seasons, f.debts) : null;
+  const openFeesPayment = () => {
     setPaying(true);
-    setTimeout(() => document.querySelector('.pay-sheet, .fees-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0);
+    setTimeout(() => document.querySelector('.fees-card .pay-sheet, .fees-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0);
   };
+  // Con deuda anterior, el pago parte por ahí (la más antigua) y ahí se puede elegir abonar a las cuotas.
+  const openPayment = () => {
+    if (!openDebt) return openFeesPayment();
+    setDebtPaying(true);
+    setTimeout(() => document.querySelector('.debt-pay, .debt-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0);
+  };
+  const reloadAll = () => { fees.reload(); detail.reload(); };
 
   return (
     <article className="ficha">
@@ -123,9 +137,10 @@ export function FinanzasJugador() {
         positions={positions}
         tools={<Link className="btn icon" to={`/jugadores/${p.id}`} aria-label="Ver ficha" title="Ver ficha"><IdCardIcon /></Link>}
         facts={f && <>
-          {f.status.status === 'atrasado' ? <span className="chip danger">Debe {clp(debt)}</span>
-            : f.status.status === 'al_dia' ? <span className="chip fee-al_dia">Al día</span>
-            : <span className="chip">Sin información</span>}
+          {f.status.oldDebt && <span className="chip old-debt">Debe {f.status.oldDebt.year} {clp(f.status.oldDebt.balance)}</span>}
+          {f.status.status === 'atrasado' ? <span className="chip danger">{f.status.oldDebt ? `Cuotas ${current?.seasonName ?? ''} debe` : 'Debe'} {clp(debt)}</span>
+            : f.status.status === 'al_dia' ? <span className="chip fee-al_dia">{f.status.oldDebt ? `Cuotas ${current?.seasonName ?? ''} al día` : 'Al día'}</span>
+            : <span className="chip">{f.status.oldDebt ? 'Sin inscribir' : 'Sin información'}</span>}
           {monthly !== null && <span className="chip">{current?.override ? 'Cuota diferenciada' : 'Cuota'} {clp(monthly)}/mes</span>}
           {lastPayment && <span className="chip">Último pago {dayDate(lastPayment)}</span>}
           {months.length > 0 && <span className="chip">{paidCount} de {months.length} pagadas</span>}
@@ -137,6 +152,10 @@ export function FinanzasJugador() {
           {p.phone && <a className="action" href={whatsappUrl(p.phone)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span>WhatsApp</span></a>}
         </> : undefined}
       />
+      {(f?.debts ?? []).map((x) => (
+        <DebtPanel key={x.id} debt={x} today={todayInChile()} paying={debtPaying && x.id === openDebt?.id} setPaying={setDebtPaying}
+          feesLabel={canPayFees && current ? `Cuotas ${current.seasonName}` : null} onPayFees={openFeesPayment} onChanged={reloadAll} />
+      ))}
       <FeesPanel playerId={id} today={todayInChile()} res={fees} paying={paying} setPaying={setPaying} onChanged={detail.reload} />
     </article>
   );
@@ -151,6 +170,7 @@ export function FinanzasConfiguracion() {
   return (
     <>
       <OpeningPanel />
+      <ComoPagarPanel />
       <FeeConfigPanel seasonId={current.id} seasonName={current.name} />
       <ExpenseCategoriesPanel />
     </>

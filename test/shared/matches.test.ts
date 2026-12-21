@@ -3,7 +3,7 @@ import { LEGEND, coachBoard, countMarks, groupIsShort, positionGroup, type Coach
 
 const row = (name: string, over: Partial<CallRow> = {}): CallRow => ({
   playerId: name, name, categoryName: 'Super Senior', kind: 'plantel', status: 'por_confirmar', note: null,
-  goalkeeper: false, injured: false, owes: false, suspended: false, ...over,
+  goalkeeper: false, injured: false, owes: false, suspended: false, blocked: false, ...over,
 });
 const info: MatchInfo = { date: '2026-12-12', rival: 'Judiciales', presentationTime: '08:45', kickoffTime: '09:30', field: '3', phrase: 'PARTIDO MÁS IMPORTANTE DEL AÑO MUCHACHOS!!!!' };
 

@@ -16,6 +16,7 @@ import { caja } from './routes/caja';
 import { matches } from './routes/matches';
 import { league } from './routes/league';
 import { coach } from './routes/coach';
+import { debts } from './routes/debts';
 import { getLeagueSettings, syncLeague } from './league-sync';
 import { todayInChile } from '../shared/dates';
 
@@ -48,6 +49,7 @@ app.route('/api', rosters);
 app.route('/api', importer);
 app.route('/api', fees);
 app.route('/api', caja);
+app.route('/api', debts);
 app.route('/api', matches);
 app.route('/api', league);
 app.route('/api', coach);

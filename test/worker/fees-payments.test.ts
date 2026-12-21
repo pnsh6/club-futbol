@@ -95,7 +95,7 @@ describe('pagos y meses sin cobro', () => {
   });
 
   it('jugador sin inscripción: sin información', async () => {
-    expect(await fees(loose)).toEqual({ status: { status: 'sin_informacion' }, seasons: [], payments: [] });
+    expect(await fees(loose)).toEqual({ debts: [], howToPay: null, status: { status: 'sin_informacion' }, seasons: [], payments: [] });
     expect((await api('/api/players/nope/fees')).status).toBe(404);
   });
 });

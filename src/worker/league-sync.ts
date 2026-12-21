@@ -144,7 +144,8 @@ async function fillRedGames(db: D1Database, categoryId: string, seasonId: string
 }
 
 /** Lee la liga para todas las categorías configuradas y guarda el resultado. */
-export async function syncLeague(env: Env, today: string, getHtml: (url: string) => Promise<string> = fetchLeagueHtml): Promise<CategoryRun[]> {
+/** onlyCategoryId: leer solo esa serie (botón de cada categoría). */
+export async function syncLeague(env: Env, today: string, getHtml: (url: string) => Promise<string> = fetchLeagueHtml, onlyCategoryId?: string): Promise<CategoryRun[]> {
   const db = env.DB;
   const s = await getLeagueSettings(db);
   const { results: cats } = await db.prepare(`SELECT c.id, c.name, sc.league_url, sc.league_team FROM categories c
@@ -152,7 +153,7 @@ export async function syncLeague(env: Env, today: string, getHtml: (url: string)
                                                  WHERE sc.active=1 AND sc.league_url IS NOT NULL AND sc.league_team IS NOT NULL ORDER BY c.sort, c.name`)
     .all<{ id: string; name: string; league_url: string; league_team: string }>();
   const out: CategoryRun[] = [];
-  for (const c of cats) {
+  for (const c of cats.filter((x) => !onlyCategoryId || x.id === onlyCategoryId)) {
     let run: CategoryRun;
     try {
       const html = await getHtml(c.league_url);
@@ -167,6 +168,6 @@ export async function syncLeague(env: Env, today: string, getHtml: (url: string)
     await db.prepare('INSERT INTO league_runs (category_id, ran_at, ok, info) VALUES (?,?,?,?) ON CONFLICT (category_id) DO UPDATE SET ran_at=excluded.ran_at, ok=excluded.ok, info=excluded.info')
       .bind(c.id, nowIso(), run.ok ? 1 : 0, JSON.stringify(run)).run();
   }
-  await db.prepare('UPDATE league_settings SET last_run_at=?, last_ok=? WHERE id=1').bind(nowIso(), out.every((r) => r.ok) ? 1 : 0).run();
+  if (!onlyCategoryId) await db.prepare('UPDATE league_settings SET last_run_at=?, last_ok=? WHERE id=1').bind(nowIso(), out.every((r) => r.ok) ? 1 : 0).run();
   return out;
 }

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ApiFailure, api, errorText, type LeagueConfig, type LeagueRun, type LeagueSettingsInput } from '../api';
 import { useAsync } from '../useAsync';
-import { Ocupado } from '../components/Cargando';
 import { EsqueletoPagina } from '../components/Esqueleto';
 
 const when = (iso: string) =>
@@ -30,18 +29,11 @@ const IMPORTS: { key: keyof LeagueSettingsInput; label: string }[] = [
 
 function LigaPanel({ cfg, onChange }: { cfg: LeagueConfig; onChange: () => void }) {
   const [f, setF] = useState<LeagueSettingsInput>(cfg.settings);
-  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [runs, setRuns] = useState<LeagueRun[] | null>(null);
   useEffect(() => setF(cfg.settings), [cfg.settings]);
   const save = async (next: LeagueSettingsInput) => {
     setF(next); setMsg(null);
     try { await api.leagueConfig.save(next); onChange(); } catch (e) { setMsg(e instanceof ApiFailure ? errorText(e.code) : 'Error'); }
-  };
-  const sync = async () => {
-    setBusy(true); setMsg(null);
-    try { const r = await api.leagueConfig.sync(); setRuns(r.items); onChange(); } catch { setMsg('No se pudo leer la liga. Intenta de nuevo.'); }
-    setBusy(false);
   };
   const s = cfg.settings;
   return (
@@ -49,16 +41,7 @@ function LigaPanel({ cfg, onChange }: { cfg: LeagueConfig; onChange: () => void 
       <h3>Liga</h3>
       <label>Nombre<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} onBlur={() => f.name.trim() && f.name !== s.name && save(f)} /></label>
       <label>Sitio<input value={f.siteUrl} inputMode="url" onChange={(e) => setF({ ...f, siteUrl: e.target.value })} onBlur={() => f.siteUrl !== s.siteUrl && save(f)} /></label>
-      <label className="check"><input type="checkbox" checked={f.autoDaily} onChange={(e) => save({ ...f, autoDaily: e.target.checked })} /> Leer la liga todos los días a las 7:00</label>
-      <div className="kv"><span>Última lectura</span>
-        {s.lastRunAt ? <span className={s.lastOk ? 'ok' : 'warn'}>{when(s.lastRunAt)} · {s.lastOk ? 'sin problemas' : 'con problemas'}</span> : <span className="muted">Nunca</span>}
-      </div>
-      <button type="button" className="btn" onClick={sync} disabled={busy}><Ocupado si={busy} texto="Leyendo la liga…">Leer la liga ahora</Ocupado></button>
-      {runs && (
-        <ul className="plain small" aria-label="Resultado de la lectura">
-          {runs.length === 0 ? <li className="muted">Ninguna categoría tiene su página de la liga.</li> : runs.map((r) => <li key={r.categoryId}><strong>{r.name}:</strong> {runSummary(r)}</li>)}
-        </ul>
-      )}
+      <label className="check"><input type="checkbox" checked={f.autoDaily} onChange={(e) => save({ ...f, autoDaily: e.target.checked })} /> Leer la liga todos los días a las 7:00 (todas las series)</label>
       {msg && <p className="error" role="alert">{msg}</p>}
       <h3 className="sub">Qué se trae de la liga</h3>
       {IMPORTS.map((x) => (
@@ -104,7 +87,21 @@ export default function DeportivoConfig() {
       <LigaPanel cfg={d} onChange={reload} />
       <div className="panel">
         <h3>Series</h3>
-        <p className="muted small">La página de la liga, el nombre del equipo y los jugadores que lee la liga (goles y tarjetas) se configuran dentro de cada categoría.</p>
+        <p className="muted small">Cada serie se lee desde su categoría: ahí van su página de la liga, el equipo, el botón para leerla y sus jugadores.</p>
+        <ul className="plain">
+          {d.categories.map((c) => {
+            const ok = Boolean(c.leagueUrl && c.leagueTeam);
+            return (
+              <li key={c.id} className="serie">
+                <div className="top">
+                  <strong>{c.name}</strong>
+                  {ok ? <span className={`pill ${c.lastRun && !c.lastRun.ok ? 'w' : 'g'}`}>{c.lastRun ? (c.lastRun.ok ? 'Leída' : 'Con problemas') : 'Sin leer'}</span> : <span className="pill n">Sin página de la liga</span>}
+                </div>
+                {ok && c.lastRun && <span className="muted small">{when(c.lastRun.at)} · {runSummary(c.lastRun)}</span>}
+              </li>
+            );
+          })}
+        </ul>
         <Link className="btn" to="/configuracion/categorias">Ir a Categorías</Link>
       </div>
     </section>

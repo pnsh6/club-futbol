@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { callUpdateSchema, matchCreateSchema, matchFieldsSchema, selfCallSchema, sheetSchema, supportSchema } from '../../shared/schemas';
-import { createMatch, getMatch, listMatches, loadMatchDetail, matchStats, playerSports } from '../db/matches';
+import { createMatch, getMatch, listMatches, loadMatchDetail, matchStats, matchSummary, playerSports } from '../db/matches';
 import { fileUrl } from '../db/players';
 import { ApiError, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
@@ -23,7 +23,7 @@ matches.get('/matches/stats', async (c) => {
   return c.json(await matchStats(c.env.DB, id));
 });
 
-matches.get('/matches', async (c) => c.json({ items: await listMatches(c.env, c.var.today, c.req.query('categoryId') || undefined) }));
+matches.get('/matches', async (c) => c.json({ items: await listMatches(c.env, c.var.today, c.req.query('categoryId') || undefined, c.var.user?.role === 'jugador' ? c.var.user.playerId : null) }));
 
 matches.post('/matches', async (c) => {
   const b = await parseBody(c, matchCreateSchema);
@@ -76,6 +76,18 @@ async function myCall(c: any) {
   const blocked = row.suspended ? 'suspendido' : row.injured ? 'lesionado' : null;
   return { m: detail.match, row, open: !detail.match.played && detail.match.date >= c.var.today && !blocked, blocked, me };
 }
+
+/** Partido jugado, como lo ve el jugador. */
+matches.get('/matches/:id/resumen', async (c) => {
+  const me = c.var.user;
+  if (!me?.playerId) throw new ApiError(403, 'sin_permiso');
+  const m = await requireMatch(c.env.DB, c.req.param('id'));
+  const s = await matchSummary(c.env.DB, m, me.playerId);
+  // Puede ver los de sus categorías y aquellos en que jugó de apoyo.
+  if (!s.mine) requireCategory(c, m.category_id);
+  if (!m.played) throw new ApiError(404, 'no_encontrado');
+  return c.json(s);
+});
 
 matches.get('/matches/:id/yo', async (c) => {
   const { row, open, blocked } = await myCall(c);

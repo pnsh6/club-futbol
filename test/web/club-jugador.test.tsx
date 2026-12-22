@@ -28,4 +28,43 @@ describe('inicio del jugador', () => {
     expect(urls).toContain('/api/matches/nuevo/yo');
     expect(urls).not.toContain('/api/matches/viejo/yo');
   });
+
+  const show = (who: Me, routes: Record<string, unknown>) => {
+    mockApi(routes as never);
+    render(<MemoryRouter><ToastProvider><WithMe me={who}><Club /></WithMe></ToastProvider></MemoryRouter>);
+  };
+  const soon = () => ({ ...match('hoy', 'Judiciales', todayInChile()), presentationTime: '10:05', mine: { status: 'por_confirmar', blocked: false, attended: false, goals: 0, yellow: 0, red: false } });
+
+  it('realza solo el de esta semana, con la hora de presentación; los demás van en tarjeta normal', async () => {
+    show(me, {
+      'GET /api/matches': { items: [soon(), match('lejos', 'Los Robles', addDays(20)), { ...match('ya', 'Unión Norte', addDays(-7)), played: true, goalsFor: 3, goalsAgainst: 1, mine: { status: 'va', blocked: false, attended: true, goals: 1, yellow: 0, red: false } }] },
+      'GET /api/matches/:id/yo': { status: 'por_confirmar', open: true, blocked: null },
+      'GET /api/league': { configured: false },
+    });
+    const hot = await screen.findByRole('article', { name: /Judiciales/ });
+    expect(hot).toHaveClass('hero');
+    expect(hot).toHaveTextContent('Presentación');
+    expect(screen.getByRole('article', { name: /Los Robles/ })).toHaveClass('cc');
+    const past = screen.getByRole('link', { name: /Resumen.*Unión Norte/ });
+    expect(past).toHaveAttribute('href', '/club/partidos/ya');
+    expect(past).toHaveTextContent('Jugaste · 1 gol');
+  });
+
+  it('con dos categorías muestra pestañas y avisa dónde falta confirmar', async () => {
+    show({ ...me, categoryIds: ['c1', 'c2'] }, {
+      'GET /api/categories': { items: [{ id: 'c1', name: 'Senior' }, { id: 'c2', name: 'Junior' }] },
+      'GET /api/matches': { items: [soon()] },
+      'GET /api/matches/:id/yo': { status: 'por_confirmar', open: true, blocked: null },
+      'GET /api/league': { configured: false },
+    });
+    expect(await screen.findByRole('tab', { name: /Junior/ })).toBeInTheDocument();
+    expect(await screen.findAllByRole('img', { name: 'por confirmar' })).toHaveLength(2);
+  });
+
+  it('sin partidos lo explica al jugador', async () => {
+    show(me, { 'GET /api/matches': { items: [] }, 'GET /api/league': { configured: false } });
+    expect(await screen.findByText('Todavía no hay partidos')).toBeInTheDocument();
+    expect(await screen.findByText(/cuando parta el campeonato/)).toBeInTheDocument();
+    expect(screen.queryByText(/planilla/)).not.toBeInTheDocument();
+  });
 });

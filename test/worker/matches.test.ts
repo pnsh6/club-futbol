@@ -95,6 +95,23 @@ describe('partidos', () => {
     expect(list.find((m: any) => m.id === id)).toMatchObject({ played: true, goalsFor: 3, attended: 3 });
   });
 
+  it('el jugador ve lo suyo en la lista y el resumen, nunca las tarjetas de otros', async () => {
+    const id = await newMatch({ date: '2026-11-02' });
+    const me = { as: { role: 'jugador', categories: [CAT], player: plain } };
+    expect((await api(`/api/matches/${id}/resumen`, me)).status).toBe(404);
+    await sheet(id, [{ playerId: gk, goals: 0, yellow: 1, red: false, redGames: null }, { playerId: plain, goals: 2, yellow: 0, red: false, redGames: null }], 2, 1);
+    const item = (await api(`/api/matches?categoryId=${CAT}`, me)).data.items.find((m: any) => m.id === id);
+    expect(item).toMatchObject({ presentationTime: '08:45', mine: { attended: true, goals: 2, blocked: false } });
+    expect((await api(`/api/matches?categoryId=${CAT}`)).data.items[0].mine).toBeUndefined();
+    const r = await api(`/api/matches/${id}/resumen`, me);
+    expect(r.data).toMatchObject({ match: { goalsFor: 2, goalsAgainst: 1 }, mine: { attended: true, goals: 2, yellow: 0, red: false } });
+    expect(r.data.scorers).toEqual([{ playerId: plain, name: expect.any(String), goals: 2 }]);
+    expect(JSON.stringify(r.data)).not.toContain(gk);
+    // Otra categoría y sin haber estado en el partido: no.
+    expect((await api(`/api/matches/${id}/resumen`, { as: { role: 'jugador', categories: ['cat-dorados'], player: support } })).status).toBe(403);
+    expect((await api(`/api/matches/${id}/resumen`, { as: { role: 'dt', categories: [CAT] } })).status).toBe(403);
+  });
+
   it('3 amarillas suspenden el partido siguiente; roja sin fechas espera fallo', async () => {
     const cat = 'cat-diamante';
     const a = await createPlayer({ firstNames: 'Ama', lastNames: 'Rilla', birthDate: '1970-01-01' });

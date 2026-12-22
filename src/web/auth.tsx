@@ -20,7 +20,7 @@ export function useCan(method: 'POST' | 'PUT' | 'DELETE', apiPath: string): bool
 export function pageAllowed(role: Role, path: string): boolean {
   if (role === 'admin') return true;
   const areas = areasFor(role);
-  if (role === 'jugador') return path === '/club' || path === '/mi-perfil' || path === '/mi-perfil/editar';
+  if (role === 'jugador') return path === '/club' || /^\/club\/partidos\/[^/]+$/.test(path) || path === '/mi-perfil' || path === '/mi-perfil/editar';
   if (role === 'pf' && path.endsWith('/planificar')) return false;
   if (role === 'dt' || role === 'pf') return path.startsWith('/deportivo/entrenador');
   if (path.startsWith('/usuarios') || path.startsWith('/deportivo/configuracion') || path.startsWith('/configuracion/liga')) return false;
@@ -29,7 +29,7 @@ export function pageAllowed(role: Role, path: string): boolean {
   if (path.startsWith('/configuracion/categorias')) return areas.includes('Plantel');
   if (path.startsWith('/finanzas')) return areas.includes('Finanzas');
   if (path.startsWith('/deportivo')) return areas.includes('Deportivo');
-  if (path === '/club' || path.startsWith('/mi-perfil')) return false;
+  if (path === '/club' || path.startsWith('/club/') || path.startsWith('/mi-perfil')) return false;
   if (path === '/') return true;
   if (role === 'directorio' && /(\/nuevo|\/editar|\/planilla|^\/importar)$/.test(path)) return false;
   return areas.includes('Plantel');

@@ -158,6 +158,21 @@ export function suspensionAfter(history: CardEvent[]): { pendingGames: number; a
   return { pendingGames: pending, awaitingRuling: awaiting, yellows };
 }
 
+/** Desde aquí, la liga lo usa para decir "expulsado de la liga" y no un número de fechas. */
+export const EXPELLED = 900;
+
+/** Suspensión vigente: fechas que quedan, a la espera de que la liga las defina, o expulsado de la liga. */
+export type Suspension = { kind: 'fechas'; games: number } | { kind: 'fallo' } | { kind: 'expulsado' };
+
+/** Une lo que dice la planilla con el castigo publicado por la liga. Es la misma sanción vista dos veces: vale la mayor, no la suma. */
+export function suspensionLeft(sheet: ReturnType<typeof suspensionAfter>, leagueLeft: number): Suspension | null {
+  const games = Math.max(sheet.pendingGames, leagueLeft);
+  // La planilla descuenta fechas de a una: un 999 nunca baja de 900 en una temporada.
+  if (games >= EXPELLED - 100) return { kind: 'expulsado' };
+  if (sheet.awaitingRuling && leagueLeft === 0) return { kind: 'fallo' };
+  return games > 0 ? { kind: 'fechas', games } : null;
+}
+
 export type Result = 'G' | 'E' | 'P';
 export type TeamStats = { played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number; performance: number; cleanSheets: number; last5: Result[]; avgPlayers: number };
 
@@ -176,4 +191,12 @@ export function teamStats(games: { goalsFor: number | null; goalsAgainst: number
     last5: res.slice(-5),
     avgPlayers: played ? Math.round(g.reduce((a, x) => a + x.attended, 0) / played) : 0,
   };
+}
+
+const dec1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('es-CL');
+
+/** Promedio en palabras: "1 cada 2,7 partidos"; si hay uno o más por partido, "1,3 por partido". Null si no hay qué promediar. */
+export function cadaPartidos(count: number, played: number): string | null {
+  if (count <= 0 || played <= 0) return null;
+  return count >= played ? `${dec1(count / played)} por partido` : `1 cada ${dec1(played / count)} partidos`;
 }

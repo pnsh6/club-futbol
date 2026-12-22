@@ -43,6 +43,7 @@ describe('lectura de la liga', () => {
     expect(p).toMatchObject({ red: true, redGames: 2, suspended: false });
     const next = (await api(`/api/matches/${manual}`)).data.rows.find((r: any) => r.playerId === lagos);
     expect(next.suspended).toBe(true);
+    expect((await api(`/api/players/${lagos}/sports`)).data).toMatchObject({ suspended: true, suspension: { kind: 'fechas', games: 2 } });
     expect(st.categories.find((c: any) => c.id === CAT).lastRun).toMatchObject({ ok: true, linked: 2 });
     const stats = (await api(`/api/matches/stats?categoryId=${CAT}`)).data;
     expect(stats.league.goals).toEqual([{ name: 'G. Núñez', playerId: nunez, value: 4 }]);

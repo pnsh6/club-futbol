@@ -182,7 +182,7 @@ export type MatchDetail = {
   rows: MatchRow[];
   photos: { id: string; url: string }[];
 };
-export type PlayerSports = { seasonName: string | null; played: number; total: number; goals: number; yellow: number; red: number; suspended: boolean };
+export type PlayerSports = { seasonName: string | null; played: number; total: number; goals: number; yellow: number; red: number; suspended: boolean; suspension: import('./matches').Suspension | null };
 
 export type PlayerStatLine = { playerId: string; name: string; goals: number; attended: number; yellow: number; red: number };
 export type LeagueLine = { name: string; playerId: string | null; value: number };

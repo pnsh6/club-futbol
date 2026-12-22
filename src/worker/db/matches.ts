@@ -1,4 +1,4 @@
-import { countMarks, suspensionAfter, teamStats, type CallStatus, type CardEvent } from '../../shared/matches';
+import { countMarks, suspensionAfter, suspensionLeft, EXPELLED, teamStats, type CallStatus, type CardEvent } from '../../shared/matches';
 import { displayName, initialName } from '../../shared/names';
 import type { MatchDetail, MatchListItem, MatchRow, MatchStats, PlayerSports } from '../../shared/types';
 import { getFeeProvider } from '../fees';
@@ -68,21 +68,27 @@ export function before(h: Awaited<ReturnType<typeof playedHistory>>, m: MatchRec
 
 /**
  * Castigos de la liga para jugadores vinculados: devuelve, para un partido (o null = el próximo),
- * si el jugador sigue suspendido. Fechas cumplidas = partidos jugados de la categoría después del
+ * cuántas fechas le quedan al jugador (0 = puede jugar, Infinity = expulsado de la liga). Fechas cumplidas = partidos jugados de la categoría después del
  * último partido jugado antes de que apareciera el castigo; 900+ fechas = expulsado de la liga.
  */
-export async function leagueSuspensions(db: D1Database, h: Awaited<ReturnType<typeof playedHistory>>, categoryId: string) {
+export async function leagueGamesLeft(db: D1Database, h: Awaited<ReturnType<typeof playedHistory>>, categoryId: string) {
   const { results } = await db.prepare(`SELECT n.player_id, s.games, s.first_seen FROM league_sanctions s
                                         JOIN league_names n ON n.category_id = s.category_id AND n.league_name = s.league_name
                                         WHERE s.category_id=? AND n.player_id IS NOT NULL`).bind(categoryId).all<{ player_id: string; games: number; first_seen: string }>();
-  return (playerId: string, target: MatchRec | null) => results.some((r) => {
-    if (r.player_id !== playerId) return false;
+  return (playerId: string, target: MatchRec | null) => results.reduce((most, r) => {
+    if (r.player_id !== playerId) return most;
     const expelledOn = h.matches.filter((x) => x.match_date <= r.first_seen).map((x) => x.match_date).pop() ?? r.first_seen;
-    if (target && target.match_date <= expelledOn) return false;
-    if (r.games >= 900) return true;
+    if (target && target.match_date <= expelledOn) return most;
+    if (r.games >= EXPELLED) return Infinity;
     const served = before(h, target).filter((x) => x.match_date > expelledOn).length;
-    return served < r.games;
-  });
+    return Math.max(most, r.games - served);
+  }, 0);
+}
+
+/** Lo mismo, como sí o no: ¿sigue suspendido por la liga? */
+export async function leagueSuspensions(...args: Parameters<typeof leagueGamesLeft>) {
+  const left = await leagueGamesLeft(...args);
+  return (playerId: string, target: MatchRec | null) => left(playerId, target) > 0;
 }
 
 export async function getMatch(db: D1Database, id: string): Promise<MatchRec | null> {
@@ -203,11 +209,11 @@ export async function playerSports(db: D1Database, playerId: string): Promise<Pl
     .prepare(`SELECT e.category_id, s.id AS season_id, s.name AS season_name FROM enrollments e JOIN seasons s ON s.id = e.season_id
               WHERE e.player_id=? AND s.is_current=1 ORDER BY e.role = 'principal' DESC LIMIT 1`)
     .bind(playerId).first<{ category_id: string; season_id: string; season_name: string }>();
-  if (!enr) return { seasonName: null, played: 0, total: 0, goals: 0, yellow: 0, red: 0, suspended: false };
+  if (!enr) return { seasonName: null, played: 0, total: 0, goals: 0, yellow: 0, red: 0, suspended: false, suspension: null };
   const h = await playedHistory(db, enr.category_id, enr.season_id);
   const mine = h.matches.map((m) => h.get(m.id, playerId));
   const s = suspensionAfter(mine.map(toEvent));
-  const byLeague = await leagueSuspensions(db, h, enr.category_id);
+  const suspension = suspensionLeft(s, (await leagueGamesLeft(db, h, enr.category_id))(playerId, null));
   return {
     seasonName: enr.season_name,
     played: mine.filter((x) => x?.attended).length,
@@ -215,7 +221,8 @@ export async function playerSports(db: D1Database, playerId: string): Promise<Pl
     goals: mine.reduce((a, x) => a + (x?.goals ?? 0), 0),
     yellow: mine.reduce((a, x) => a + (x?.yellow ?? 0), 0),
     red: mine.filter((x) => x?.red).length,
-    suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(playerId, null),
+    suspended: suspension !== null,
+    suspension,
   };
 }
 

@@ -139,19 +139,69 @@ it('pagos del jugador: deuda aparte, el pago parte por la deuda y se puede abona
   await waitFor(() => expect(paid).toMatchObject({ amount: 30000, method: 'transferencia', note: null }));
 });
 
-it('el jugador ve su deuda, el plazo y cómo pagar', async () => {
+const perfil = (debts: unknown[], sports: object = {}) => {
   mockApi({
     'GET /api/players/:id': playerDetail(),
     'GET /api/positions': { items: POSITIONS },
-    'GET /api/players/:id/sports': { seasonName: '2027', played: 0, total: 0, goals: 0, yellow: 0, red: 0, suspended: false },
-    'GET /api/players/:id/fees': { status: { status: 'al_dia' }, seasons: [], payments: [], howToPay: 'Cuenta Vista 123',
-      debts: [debt({ paid: 30000, balance: 30000, payments: [{ id: 'q', paidOn: '2027-01-10', amount: 30000, method: 'transferencia', note: null }] })] },
+    'GET /api/players/:id/sports': { seasonName: '2027', played: 0, total: 0, goals: 0, yellow: 0, red: 0, suspended: false, suspension: null, ...sports },
+    'GET /api/players/:id/fees': { status: { status: 'al_dia' }, seasons: [], payments: [], howToPay: 'Cuenta Vista 123', debts },
   });
   renderAt('/mi-perfil', '/mi-perfil', <WithMe me={{ id: 'u', name: 'Gonzalo', role: 'jugador', categoryIds: null, playerId: 'p1' }}><MiPerfil /></WithMe>);
-  expect(await screen.findByText('Tienes una deuda de 2026: $30.000')).toBeInTheDocument();
-  expect(screen.getByText('Págala antes del 05/05/2027 para seguir habilitado en los partidos.')).toBeInTheDocument();
-  const card = screen.getByRole('region', { name: 'Deuda temporada 2026' });
-  expect(within(card).getByText('Ya pagaste')).toBeInTheDocument();
-  expect(within(card).getByText('Cuenta Vista 123')).toBeInTheDocument();
-  expect(within(card).queryByRole('button')).toBeNull();
+};
+
+it('el jugador ve su deuda una sola vez, con el plazo y cómo pagar', async () => {
+  perfil([debt({ paid: 20000, balance: 40000, payments: [{ id: 'q', paidOn: '2027-01-10', amount: 20000, method: 'transferencia', note: null }] })]);
+  const card = await screen.findByRole('region', { name: 'Deuda 2026' });
+  expect(screen.getAllByText('$40.000')).toHaveLength(1);
+  expect(within(card).getByText('Cuotas sep a dic')).toBeInTheDocument();
+  expect(within(card).getByText('Ya abonaste $20.000 de $60.000.')).toBeInTheDocument();
+  expect(within(card).getByText('Paga antes del 05/05/2027 para seguir jugando.')).toBeInTheDocument();
+  expect(screen.queryByText('Cuenta Vista 123')).toBeNull();
+  await userEvent.click(within(card).getByRole('button', { name: 'Cómo pagar' }));
+  const sheet = screen.getByRole('dialog', { name: 'Cómo pagar' });
+  expect(within(sheet).getByText('Cuenta Vista 123')).toBeInTheDocument();
+  expect(within(sheet).getByText('Tus pagos: 10/01/2027 · $20.000')).toBeInTheDocument();
+});
+
+it('deuda vencida avisa que no puede jugar; la pagada queda en una línea', async () => {
+  perfil([debt({ overdue: true }), debt({ id: 'd0', year: 2025, paid: 60000, balance: 0 })]);
+  expect(await screen.findByText('Venció el 05/05/2027. No puedes jugar hasta pagarla.')).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Deuda 2025' })).toHaveTextContent('Deuda 2025Pagada');
+});
+
+it('mi temporada: partidos asistidos y promedios de goles y tarjetas', async () => {
+  perfil([], { played: 8, total: 10, goals: 3, yellow: 1, red: 1, suspended: true, suspension: { kind: 'fechas', games: 2 } });
+  expect(await screen.findByRole('img', { name: 'Asististe a 8 de 10 partidos' })).toBeInTheDocument();
+  expect(screen.getByText('1 cada 2,7 partidos')).toBeInTheDocument();
+  expect(screen.getByText('1 cada 4 partidos')).toBeInTheDocument();
+  expect(screen.getByText('Antigüedad').nextSibling).toHaveTextContent('1 año');
+});
+
+it('mi temporada sin partidos: ceros, sin promedios', async () => {
+  perfil([]);
+  expect(await screen.findByRole('img', { name: 'Asististe a 0 de 0 partidos' })).toBeInTheDocument();
+  expect(screen.queryByText(/cada|por partido/)).toBeNull();
+});
+
+it('suspendido: aviso arriba con las fechas que quedan', async () => {
+  perfil([], { suspended: true, suspension: { kind: 'fechas', games: 3 } });
+  const card = await screen.findByRole('region', { name: 'Suspensión' });
+  expect(card).toHaveTextContent('Suspendido');
+  expect(card).toHaveTextContent('3 fechas');
+  expect(card.compareDocumentPosition(screen.getByRole('heading', { name: 'Gonzalo Núñez' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it.each([
+  [{ kind: 'fechas', games: 1 }, '1 fecha'],
+  [{ kind: 'fallo' }, 'La liga aún no define cuántas fechas son.'],
+  [{ kind: 'expulsado' }, 'Estás expulsado de la liga.'],
+])('suspensión %o', async (suspension, text) => {
+  perfil([], { suspended: true, suspension });
+  expect(await screen.findByRole('region', { name: 'Suspensión' })).toHaveTextContent(text);
+});
+
+it('sin suspensión no hay aviso', async () => {
+  perfil([]);
+  await screen.findByRole('heading', { name: 'Gonzalo Núñez' });
+  expect(screen.queryByRole('region', { name: 'Suspensión' })).toBeNull();
 });

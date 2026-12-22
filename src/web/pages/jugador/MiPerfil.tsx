@@ -6,6 +6,7 @@ import FeeSummary from '../../components/FeeSummary';
 import { DebtCard } from '../../components/DebtPanel';
 import PlayerHeader from '../../components/PlayerHeader';
 import SeasonStats from '../../components/SeasonStats';
+import SuspensionCard from '../../components/SuspensionCard';
 import { DOC_LABEL, EXPIRY_LABEL, formatDate } from '../../labels';
 import { Link } from 'react-router';
 import { useAsync } from '../../useAsync';
@@ -23,6 +24,7 @@ export default function MiPerfil() {
   const p = d.player;
   return (
     <section className="mi-perfil">
+      {sp?.suspension && <SuspensionCard suspension={sp.suspension} />}
       {debts.filter((x) => x.balance > 0).map((x) => <DebtCard key={x.id} debt={x} howToPay={fees?.howToPay ?? null} />)}
       <PlayerHeader detail={d} positions={pos.items} />
       {sp && <SeasonStats stats={sp} />}

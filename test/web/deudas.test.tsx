@@ -174,7 +174,6 @@ it('mi temporada: partidos asistidos y promedios de goles y tarjetas', async () 
   expect(await screen.findByRole('img', { name: 'Asististe a 8 de 10 partidos' })).toBeInTheDocument();
   expect(screen.getByText('1 cada 2,7 partidos')).toBeInTheDocument();
   expect(screen.getByText('1 cada 4 partidos')).toBeInTheDocument();
-  expect(screen.getByText('Suspendido: te quedan 2 fechas')).toBeInTheDocument();
   expect(screen.getByText('Antigüedad').nextSibling).toHaveTextContent('1 año');
 });
 
@@ -182,4 +181,27 @@ it('mi temporada sin partidos: ceros, sin promedios', async () => {
   perfil([]);
   expect(await screen.findByRole('img', { name: 'Asististe a 0 de 0 partidos' })).toBeInTheDocument();
   expect(screen.queryByText(/cada|por partido/)).toBeNull();
+});
+
+it('suspendido: aviso arriba con las fechas que quedan', async () => {
+  perfil([], { suspended: true, suspension: { kind: 'fechas', games: 3 } });
+  const card = await screen.findByRole('region', { name: 'Suspensión' });
+  expect(card).toHaveTextContent('Suspendido');
+  expect(card).toHaveTextContent('3 fechas');
+  expect(card.compareDocumentPosition(screen.getByRole('heading', { name: 'Gonzalo Núñez' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it.each([
+  [{ kind: 'fechas', games: 1 }, '1 fecha'],
+  [{ kind: 'fallo' }, 'La liga aún no define cuántas fechas son.'],
+  [{ kind: 'expulsado' }, 'Estás expulsado de la liga.'],
+])('suspensión %o', async (suspension, text) => {
+  perfil([], { suspended: true, suspension });
+  expect(await screen.findByRole('region', { name: 'Suspensión' })).toHaveTextContent(text);
+});
+
+it('sin suspensión no hay aviso', async () => {
+  perfil([]);
+  await screen.findByRole('heading', { name: 'Gonzalo Núñez' });
+  expect(screen.queryByRole('region', { name: 'Suspensión' })).toBeNull();
 });

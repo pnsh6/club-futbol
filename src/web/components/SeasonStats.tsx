@@ -1,13 +1,8 @@
-import { cadaPartidos, type Suspension } from '../../shared/matches';
+import { cadaPartidos } from '../../shared/matches';
 import type { PlayerSports } from '../../shared/types';
 
 const R = 46;
 const LARGO = 2 * Math.PI * R;
-
-const suspensionText = (x: Suspension) =>
-  x.kind === 'expulsado' ? 'Expulsado de la liga: no puedes jugar'
-    : x.kind === 'fallo' ? 'Suspendido: la liga aún no define cuántas fechas'
-      : `Suspendido: ${x.games === 1 ? 'te queda 1 fecha' : `te quedan ${x.games} fechas`}`;
 
 /** Temporada del jugador: anillo con los partidos asistidos del total, y goles y tarjetas con su promedio. */
 export default function SeasonStats({ stats: s }: { stats: PlayerSports }) {
@@ -36,7 +31,6 @@ export default function SeasonStats({ stats: s }: { stats: PlayerSports }) {
             </li>
           </ul>
         </div>
-        {s.suspension && <p className="fee-atrasado small">{suspensionText(s.suspension)}</p>}
       </div>
     </>
   );

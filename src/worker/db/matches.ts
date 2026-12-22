@@ -1,4 +1,4 @@
-import { countMarks, suspensionAfter, teamStats, type CallRow, type CallStatus, type CardEvent } from '../../shared/matches';
+import { countMarks, suspensionAfter, teamStats, type CallStatus, type CardEvent } from '../../shared/matches';
 import { displayName, initialName } from '../../shared/names';
 import type { MatchDetail, MatchListItem, MatchRow, MatchStats, PlayerSports } from '../../shared/types';
 import { getFeeProvider } from '../fees';
@@ -81,49 +81,82 @@ export async function getMatch(db: D1Database, id: string): Promise<MatchRec | n
   return db.prepare(`${SELECT_MATCH} WHERE m.id=?`).bind(id).first<MatchRec>();
 }
 
+type DetailRow = MP & {
+  nickname: string | null; first_names: string; last_names: string; primary_position: string | null; position_name: string | null; player_status: string; category_name: string | null;
+};
+
+/**
+ * Convocados de varios partidos, con cuotas y suspensiones. Cada cosa se lee una sola vez para todos
+ * (y el historial una vez por categoría y temporada): el plan gratis de D1 admite 50 consultas por llamada.
+ */
+async function loadMatchRows(env: Env, today: string, ms: MatchRec[]): Promise<Map<string, MatchRow[]>> {
+  const db = env.DB;
+  const called = new Map<string, DetailRow[]>(ms.map((m) => [m.id, []]));
+  for (let i = 0; i < ms.length; i += 90) {
+    const chunk = ms.slice(i, i + 90).map((m) => m.id);
+    const { results } = await db
+      .prepare(
+        `SELECT mp.*, p.nickname, p.first_names, p.last_names, p.primary_position, p.status AS player_status,
+                (SELECT ps.name FROM positions ps WHERE ps.code = p.primary_position) AS position_name,
+                (SELECT c.name FROM enrollments e JOIN categories c ON c.id = e.category_id
+                  WHERE e.player_id = p.id AND e.season_id = m.season_id ORDER BY e.role = 'principal' DESC LIMIT 1) AS category_name
+         FROM match_players mp JOIN players p ON p.id = mp.player_id JOIN matches m ON m.id = mp.match_id
+         WHERE mp.match_id IN (${chunk.map(() => '?').join(',')})`,
+      )
+      .bind(...chunk).all<DetailRow>();
+    for (const r of results) called.get(r.match_id)!.push(r);
+  }
+  const playerIds = [...new Set([...called.values()].flat().map((r) => r.player_id))];
+  const fees = await getFeeProvider(env, today).getMany(playerIds);
+
+  type History = { h: Awaited<ReturnType<typeof playedHistory>>; byLeague: Awaited<ReturnType<typeof leagueSuspensions>> };
+  const histories = new Map<string, History>();
+  const out = new Map<string, MatchRow[]>();
+  for (const m of ms) {
+    const key = `${m.category_id}|${m.season_id}`;
+    let hist = histories.get(key);
+    if (!hist) {
+      const h = await playedHistory(db, m.category_id, m.season_id);
+      hist = { h, byLeague: await leagueSuspensions(db, h, m.category_id) };
+      histories.set(key, hist);
+    }
+    const { h, byLeague } = hist;
+    const prev = before(h, m);
+    out.set(m.id, called.get(m.id)!.map((r) => {
+      const past = prev.map((x) => toEvent(h.get(x.id, r.player_id)));
+      const s = suspensionAfter(past);
+      const after = m.played ? suspensionAfter([...past, toEvent(r)]) : s;
+      return {
+        playerId: r.player_id,
+        name: displayName(r.nickname, r.first_names, r.last_names),
+        categoryName: r.category_name ?? '',
+        kind: r.kind,
+        status: r.status,
+        note: r.note,
+        goalkeeper: r.primary_position === 'AR',
+        injured: r.player_status === 'lesionado',
+        owes: fees.get(r.player_id)?.status === 'atrasado',
+        suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(r.player_id, m),
+        blocked: !!fees.get(r.player_id)?.oldDebt?.overdue,
+        attended: Boolean(r.attended),
+        goals: r.goals,
+        yellow: r.yellow,
+        red: Boolean(r.red),
+        redGames: r.red_games,
+        yellowsAfter: after.yellows,
+        position: r.primary_position,
+        positionName: r.position_name,
+      };
+    }));
+  }
+  return out;
+}
+
 export async function loadMatchDetail(env: Env, today: string, id: string): Promise<MatchDetail | null> {
   const db = env.DB;
   const m = await getMatch(db, id);
   if (!m) return null;
-  const { results } = await db
-    .prepare(
-      `SELECT mp.*, p.nickname, p.first_names, p.last_names, p.primary_position, p.status AS player_status,
-              (SELECT ps.name FROM positions ps WHERE ps.code = p.primary_position) AS position_name,
-              (SELECT c.name FROM enrollments e JOIN categories c ON c.id = e.category_id
-                WHERE e.player_id = p.id AND e.season_id = ? ORDER BY e.role = 'principal' DESC LIMIT 1) AS category_name
-       FROM match_players mp JOIN players p ON p.id = mp.player_id WHERE mp.match_id=?`,
-    )
-    .bind(m.season_id, id).all<MP & { nickname: string | null; first_names: string; last_names: string; primary_position: string | null; position_name: string | null; player_status: string; category_name: string | null }>();
-  const fees = await getFeeProvider(env, today).getMany(results.map((r) => r.player_id));
-  const h = await playedHistory(db, m.category_id, m.season_id);
-  const prev = before(h, m);
-  const byLeague = await leagueSuspensions(db, h, m.category_id);
-  const rows: MatchRow[] = results.map((r) => {
-    const past = prev.map((x) => toEvent(h.get(x.id, r.player_id)));
-    const s = suspensionAfter(past);
-    const after = m.played ? suspensionAfter([...past, toEvent(r)]) : s;
-    return {
-      playerId: r.player_id,
-      name: displayName(r.nickname, r.first_names, r.last_names),
-      categoryName: r.category_name ?? '',
-      kind: r.kind,
-      status: r.status,
-      note: r.note,
-      goalkeeper: r.primary_position === 'AR',
-      injured: r.player_status === 'lesionado',
-      owes: fees.get(r.player_id)?.status === 'atrasado',
-      suspended: s.pendingGames > 0 || s.awaitingRuling || byLeague(r.player_id, m),
-      blocked: !!fees.get(r.player_id)?.oldDebt?.overdue,
-      attended: Boolean(r.attended),
-      goals: r.goals,
-      yellow: r.yellow,
-      red: Boolean(r.red),
-      redGames: r.red_games,
-      yellowsAfter: after.yellows,
-      position: r.primary_position,
-      positionName: r.position_name,
-    };
-  });
+  const rows = (await loadMatchRows(env, today, [m])).get(m.id)!;
   const { results: photos } = await db.prepare('SELECT id, file_key FROM match_photos WHERE match_id=? ORDER BY uploaded_at').bind(id).all<{ id: string; file_key: string }>();
   return {
     match: {
@@ -141,17 +174,16 @@ export async function listMatches(env: Env, today: string, categoryId: string | 
   const where = categoryId ? 'WHERE m.season_id = (SELECT id FROM seasons WHERE is_current=1) AND m.category_id=?' : 'WHERE m.season_id = (SELECT id FROM seasons WHERE is_current=1)';
   const stmt = db.prepare(`${SELECT_MATCH} ${where}`);
   const { results: ms } = await (categoryId ? stmt.bind(categoryId) : stmt).all<MatchRec>();
-  const items: MatchListItem[] = [];
-  for (const m of ms) {
-    const d = await loadMatchDetail(env, today, m.id);
-    const rows = d!.rows as CallRow[];
-    items.push({
+  const rowsOf = await loadMatchRows(env, today, ms);
+  const items: MatchListItem[] = ms.map((m) => {
+    const rows = rowsOf.get(m.id)!;
+    return {
       id: m.id, categoryId: m.category_id, categoryName: m.category_name, date: m.match_date, rival: m.rival, kickoffTime: m.kickoff_time, field: m.field,
       played: Boolean(m.played), goalsFor: m.goals_for, goalsAgainst: m.goals_against,
-      counts: countMarks(rows), attended: d!.rows.filter((r) => r.attended).length,
-      yellows: d!.rows.reduce((a, r) => a + r.yellow, 0), reds: d!.rows.filter((r) => r.red).length,
-    });
-  }
+      counts: countMarks(rows), attended: rows.filter((r) => r.attended).length,
+      yellows: rows.reduce((a, r) => a + r.yellow, 0), reds: rows.filter((r) => r.red).length,
+    };
+  });
   const upcoming = items.filter((i) => !i.played).sort((a, b) => a.date.localeCompare(b.date) || (a.kickoffTime ?? '').localeCompare(b.kickoffTime ?? ''));
   const played = items.filter((i) => i.played).sort((a, b) => b.date.localeCompare(a.date) || (b.kickoffTime ?? '').localeCompare(a.kickoffTime ?? ''));
   return [...upcoming, ...played];

@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { checkLogin, createSession, insertUser, issueInvite, sessionUser, setPin } from '../../src/worker/db/users';
-import { nextRut } from './helpers';
+import { checkLogin, createSession, insertUser, grantAllPlayers, issueInvite, sessionUser, setPin } from '../../src/worker/db/users';
+import { countQueries, createPlayer, nextRut } from './helpers';
 
 const db = () => env.DB;
 const T0 = Date.parse('2026-12-10T12:00:00Z');
@@ -62,6 +62,15 @@ describe('clave y bloqueo', () => {
     expect((await checkLogin(db(), rut, '4829', T0)).ok).toBe(true);
     for (let i = 0; i < 4; i++) expect(await checkLogin(db(), rut, '0000', T0)).toMatchObject({ error: 'credenciales' });
   });
+  it('intentos simultáneos cuentan uno por uno', async () => {
+    const { id, rut } = await newUser();
+    await setPin(db(), id, '4829');
+    const rs = await Promise.all(Array.from({ length: 20 }, () => checkLogin(db(), rut, '0000', T0)));
+    expect(rs.filter((r) => !r.ok && r.error === 'credenciales')).toHaveLength(4);
+    expect(await checkLogin(db(), rut, '4829', T0)).toMatchObject({ error: 'bloqueado_temporal' });
+    const u = await db().prepare('SELECT failed_count FROM users WHERE id=?').bind(id).first<{ failed_count: number }>();
+    expect(u!.failed_count).toBe(5);
+  });
   it('RUT inexistente o usuario inactivo → credenciales', async () => {
     expect(await checkLogin(db(), '1-9', '1234', T0)).toMatchObject({ error: 'credenciales' });
     const { id, rut } = await newUser();
@@ -79,5 +88,19 @@ describe('sesiones', () => {
     const t = T0 + 13 * 3600_000;
     expect(await sessionUser(db(), short, t)).toBeNull();
     expect((await sessionUser(db(), long, t))?.user.id).toBe(id);
+  });
+});
+
+describe('dar acceso a todos', () => {
+  it('usa las mismas consultas con muchos jugadores y cada código sirve', async () => {
+    const ruts: Record<string, string> = {};
+    for (let i = 0; i < 20; i++) { const rut = nextRut(); ruts[await createPlayer({ rut })] = rut; }
+    const q = countQueries(db());
+    const items = await grantAllPlayers(q.db, T0);
+    expect(q.count()).toBe(2);
+    const mine = items.filter((i) => ruts[i.playerId]);
+    expect(mine).toHaveLength(20);
+    for (const i of mine) expect(await checkLogin(db(), ruts[i.playerId], i.code, T0)).toMatchObject({ ok: true, needsPin: true });
+    expect(await grantAllPlayers(db(), T0)).toEqual([]);
   });
 });

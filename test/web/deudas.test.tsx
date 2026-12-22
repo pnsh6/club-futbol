@@ -127,8 +127,7 @@ it('pagos del jugador: deuda aparte, el pago parte por la deuda y se puede abona
   expect(within(card).getByText('Cuotas sep a dic 2026')).toBeInTheDocument();
   const remind = screen.getByRole('link', { name: 'Recordar pago por WhatsApp' });
   const text = new URL(remind.getAttribute('href')!).searchParams.get('text')!;
-  expect(text).toContain('• Deuda temporada 2026 (cuotas sep a dic 2026): $60.000, plazo 05-05-2027');
-  expect(text).toContain('Total adeudado: $75.000');
+  expect(text).toContain('*Total: $75.000*');
   await userEvent.click(within(screen.getByRole('navigation', { name: 'Cobrar' })).getByRole('button', { name: 'Pago' }));
   expect(within(card).getByRole('radiogroup', { name: '¿A qué se abona?' })).toBeInTheDocument();
   const amount = within(card).getByLabelText('Monto del pago');

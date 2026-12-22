@@ -115,11 +115,12 @@ fees.get('/players/:id/fees', async (c) => {
       note: r.note ?? null, source: r.source, months: allocations.map((a) => a.month), allocations,
     };
   });
-  const [debtList, oldDebt, howToPay] = await Promise.all([
+  const [debtList, oldDebt, howToPay, access] = await Promise.all([
     loadDebts(db, c.var.today, { playerIds: [id] }), debtStatusByPlayer(db, [id], c.var.today), getHowToPay(db),
+    db.prepare('SELECT 1 FROM users WHERE player_id=? AND active=1 AND pin_hash IS NOT NULL').bind(id).first(),
   ]);
   const status = oldDebt.get(id) ? { ...data.status, oldDebt: oldDebt.get(id) } : data.status;
-  const body: PlayerFees = { status, seasons: data.seasons, payments, debts: debtList, howToPay };
+  const body: PlayerFees = { status, seasons: data.seasons, payments, debts: debtList, howToPay, hasAccess: !!access };
   return c.json(body);
 });
 

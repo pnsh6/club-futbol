@@ -146,7 +146,7 @@ export type PlayerSeasonFees = {
   override: { monthlyAmount: number; reason: string | null } | null;
   months: import('./fees').MonthView[] | null;
 };
-export type PlayerFees = { status: FeeStatus; seasons: PlayerSeasonFees[]; payments: PaymentView[]; debts: OldDebtView[]; howToPay: string | null };
+export type PlayerFees = { status: FeeStatus; seasons: PlayerSeasonFees[]; payments: PaymentView[]; debts: OldDebtView[]; howToPay: string | null; /** Ya entró a la app con su clave. */ hasAccess?: boolean };
 
 export type DebtConcept = 'cuotas' | 'inscripcion' | 'indumentaria' | 'otro';
 export type OldDebtPayment = { id: string; paidOn: string; amount: number; method: PaymentMethod; note: string | null };

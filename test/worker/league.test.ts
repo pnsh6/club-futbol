@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { syncLeague } from '../../src/worker/league-sync';
+import type { LeagueFull } from '../../src/shared/league';
+import { applyLeague, syncLeague } from '../../src/worker/league-sync';
 import { FULL } from '../fixtures/league-html';
-import { api, createPlayer } from './helpers';
+import { api, countQueries, createPlayer } from './helpers';
 
 const S = 'season-2027';
 const CAT = 'cat-super-senior';
@@ -86,5 +87,37 @@ describe('lectura de la liga', () => {
     expect((await api('/api/league/names', { method: 'PUT', json: { categoryId: CAT, leagueName: 'NADIE', playerId: lagos } })).status).toBe(404);
     expect((await api('/api/league/series/cat-junior', { method: 'PUT', json: { leagueUrl: 'https://otra.cl/x', leagueTeam: 'X' } })).status).toBe(400);
     expect((await api('/api/league/settings', { method: 'PUT', json: { name: '' } })).status).toBe(400);
+  });
+});
+
+describe('calendario completo', () => {
+  const TEAM = 'AGUILAS SSR';
+  const season = (n: number): LeagueFull => ({
+    groups: [], crests: {},
+    fixture: Array.from({ length: n }, (_, i) => ({
+      key: `full-${i}`, round: i + 1, date: `2027-${String(3 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`,
+      time: '10:00', field: '1', home: TEAM, away: `RIVAL ${i}`, homeGoals: null, awayGoals: null,
+    })) as any,
+    scorers: Array.from({ length: n }, (_, i) => ({ name: `NOMBRE${i} APELLIDO`, team: TEAM, value: 1 })),
+    yellows: [],
+    sanctions: Array.from({ length: n }, (_, i) => ({ name: `NOMBRE${i} APELLIDO`, team: TEAM, games: 1, trRound: 1, returnRound: 3, state: 'x', reason: 'y' })),
+  });
+  const all = { name: 'L', siteUrl: 'https://liganorte.cl', autoDaily: true, importFixture: true, importResults: true, importStats: true, importSanctions: true, lastRunAt: null, lastOk: null };
+  const cat = { id: 'cat-diamante', name: 'Diamante', team: TEAM };
+
+  it('usa dos consultas aunque traiga 40 partidos, castigos y nombres', async () => {
+    const q = countQueries(env.DB);
+    expect(await applyLeague(q.db, TODAY, cat, season(40), all)).toMatchObject({ ok: true, created: 40, names: 40, sanctions: 40 });
+    expect(q.count()).toBe(2);
+    expect(await applyLeague(env.DB, TODAY, cat, season(40), all)).toMatchObject({ ok: true, created: 0, names: 0, sanctions: 0 });
+  });
+
+  it('si algo falla no guarda nada a medias', async () => {
+    const bad = season(3);
+    bad.fixture.forEach((f, i) => { f.key = `bad-${i}`; f.date = '2027-11-0' + (i + 1); f.away = `MALO ${i}`; });
+    bad.sanctions = [{ ...bad.sanctions[0], name: 'OTRO NOMBRE', games: null as any }];
+    await expect(applyLeague(env.DB, TODAY, cat, bad, all)).rejects.toThrow();
+    const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM matches WHERE league_key LIKE 'bad-%'").first<{ n: number }>();
+    expect(r!.n).toBe(0);
   });
 });

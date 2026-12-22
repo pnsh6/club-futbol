@@ -8,19 +8,27 @@ import { nowIso, uuid } from '../http';
 
 type NewMatch = { categoryId: string; date: string; rival: string; presentationTime: string | null; kickoffTime: string | null; field: string | null; phrase: string | null; leagueKey?: string | null };
 
-/** Crea el partido con todos los inscritos activos de la categoría en "por confirmar". */
-export async function createMatch(db: D1Database, seasonId: string, b: NewMatch): Promise<string> {
+/** Sentencias para crear el partido con todos los inscritos activos de la categoría en "por confirmar". */
+export function createMatchStatements(db: D1Database, seasonId: string, b: NewMatch): { id: string; stmts: D1PreparedStatement[] } {
   const id = uuid();
   const now = nowIso();
-  await db.batch([
-    db.prepare(`INSERT INTO matches (id, category_id, season_id, match_date, rival, presentation_time, kickoff_time, field, phrase, league_key, created_at, updated_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
-      .bind(id, b.categoryId, seasonId, b.date, b.rival, b.presentationTime, b.kickoffTime, b.field, b.phrase, b.leagueKey ?? null, now, now),
-    db.prepare(`INSERT INTO match_players (match_id, player_id, kind)
-                SELECT ?, e.player_id, 'plantel' FROM enrollments e JOIN players p ON p.id = e.player_id
-                WHERE e.category_id=? AND e.season_id=? AND p.status <> 'baja'`)
-      .bind(id, b.categoryId, seasonId),
-  ]);
+  return {
+    id,
+    stmts: [
+      db.prepare(`INSERT INTO matches (id, category_id, season_id, match_date, rival, presentation_time, kickoff_time, field, phrase, league_key, created_at, updated_at)
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .bind(id, b.categoryId, seasonId, b.date, b.rival, b.presentationTime, b.kickoffTime, b.field, b.phrase, b.leagueKey ?? null, now, now),
+      db.prepare(`INSERT INTO match_players (match_id, player_id, kind)
+                  SELECT ?, e.player_id, 'plantel' FROM enrollments e JOIN players p ON p.id = e.player_id
+                  WHERE e.category_id=? AND e.season_id=? AND p.status <> 'baja'`)
+        .bind(id, b.categoryId, seasonId),
+    ],
+  };
+}
+
+export async function createMatch(db: D1Database, seasonId: string, b: NewMatch): Promise<string> {
+  const { id, stmts } = createMatchStatements(db, seasonId, b);
+  await db.batch(stmts);
   return id;
 }
 

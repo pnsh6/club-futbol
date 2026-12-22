@@ -10,7 +10,7 @@ export const FOOT_LABEL: Record<string, string> = { derecho: 'Derecho', izquierd
 export const HEALTH_LABEL: Record<string, string> = { fonasa: 'Fonasa', isapre: 'Isapre', otra: 'Otra' };
 export const KIND_LABEL: Record<string, string> = { adulta: 'Adulta', serie: 'Serie', escuela: 'Escuela' };
 
-export const clp = (n: number) => `$${n.toLocaleString('es-CL')}`;
+export const clp = (n: number) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('es-CL')}`;
 export const MONTH_STATE_LABEL: Record<string, string> = { pagado: 'Pagado', abonado: 'Abonado', sin_cobro: 'Sin cobro', pendiente: 'Pendiente', vencido: 'Vencido' };
 export const METHOD_LABEL: Record<string, string> = { transferencia: 'Transferencia', efectivo: 'Efectivo', otro: 'Otro' };
 

@@ -1,7 +1,7 @@
 import { addDays, ageOn, formatSeniority, seniorityMonths } from '../../shared/dates';
 import { playerSearchText, searchKey } from '../../shared/search';
 import type { GuardianInput, PlayerInput } from '../../shared/schemas';
-import type { FeeStatus, Guardian, Player, PlayerDetail, PlayerListItem } from '../../shared/types';
+import type { FeeStatus, Guardian, MissingData, Player, PlayerDetail, PlayerListItem } from '../../shared/types';
 import { nowIso, uuid } from '../http';
 import { playerEnrollments } from '../routes/enrollments';
 import { playerDocuments } from '../routes/files';
@@ -105,14 +105,14 @@ export function guardianInserts(db: D1Database, playerId: string, guardians: Gua
   );
 }
 
-export function insertPlayerStatements(db: D1Database, id: string, input: PlayerInput, rut: string, joinedOn: string) {
+export function insertPlayerStatements(db: D1Database, id: string, input: PlayerInput, rut: string, joinedOn: string, joinedEstimated = false) {
   const [cols, vals] = playerColumns(input, rut);
   const now = nowIso();
   return [
     db
       .prepare(`INSERT INTO players (id, ${cols.join(', ')}, status, status_changed_at, created_at, updated_at) VALUES (?, ${cols.map(() => '?').join(', ')}, 'activo', ?, ?, ?)`)
       .bind(id, ...vals, joinedOn, now, now),
-    db.prepare('INSERT INTO club_periods (id, player_id, joined_on) VALUES (?,?,?)').bind(uuid(), id, joinedOn),
+    db.prepare('INSERT INTO club_periods (id, player_id, joined_on, joined_estimated) VALUES (?,?,?,?)').bind(uuid(), id, joinedOn, joinedEstimated ? 1 : 0),
     ...guardianInserts(db, id, input.guardians ?? []),
   ];
 }
@@ -131,27 +131,42 @@ export type DetailExtras = {
 export async function getPlayerDetail(db: D1Database, id: string, today: string): Promise<PlayerDetail | null> {
   const row = await db.prepare('SELECT * FROM players WHERE id=?').bind(id).first();
   if (!row) return null;
-  const [g, p] = await db.batch([
+  const [g, p, prop] = await db.batch([
     db.prepare('SELECT * FROM guardians WHERE player_id=? ORDER BY is_primary DESC, name').bind(id),
     db.prepare('SELECT * FROM club_periods WHERE player_id=? ORDER BY joined_on').bind(id),
+    db.prepare('SELECT joined_year, position FROM player_proposals WHERE player_id=?').bind(id),
   ]);
   const guardians: Guardian[] = (g.results as any[]).map((r) => ({
     id: r.id, name: r.name, rut: r.rut, phone: r.phone, email: r.email, relation: r.relation, isPrimary: !!r.is_primary,
   }));
   const periods = (p.results as any[]).map((r) => ({ id: r.id, joinedOn: r.joined_on, leftOn: r.left_on, leaveReason: r.leave_reason }));
   const months = seniorityMonths(periods, today);
+  const joinedEstimated = (p.results as any[]).some((r) => !r.left_on && r.joined_estimated);
+  const pending = prop.results[0] as { joined_year: number | null; position: string | null } | undefined;
   return {
     player: rowToPlayer(row, today),
     guardians,
     periods,
-    seniority: { months, text: formatSeniority(months, periods.length) },
+    seniority: { months, text: joinedEstimated ? 'Antigüedad por confirmar' : formatSeniority(months, periods.length) },
+    joinedEstimated,
+    proposal: pending ? { joinedYear: pending.joined_year, position: pending.position } : null,
     enrollments: await playerEnrollments(db, id),
     documents: await playerDocuments(db, id, today),
     fee: { status: 'sin_informacion' },
   };
 }
 
-export type ListFilters = { q?: string; categoryId?: string; seasonId?: string; status?: string; docs?: string };
+/** Qué le falta a la ficha (fila de players con joined_estimated). */
+export function missingData(r: any): MissingData[] {
+  const out: MissingData[] = [];
+  if (!r.phone) out.push('telefono');
+  if (!r.emergency_name || !r.emergency_phone) out.push('emergencia');
+  if (!r.primary_position) out.push('posicion');
+  if (r.joined_estimated) out.push('ingreso');
+  return out;
+}
+
+export type ListFilters = { q?: string; categoryId?: string; seasonId?: string; status?: string; docs?: string; ficha?: string };
 
 export async function listPlayers(db: D1Database, f: ListFilters, today: string): Promise<Omit<PlayerListItem, 'fee'>[]> {
   const season = f.seasonId
@@ -178,7 +193,8 @@ export async function listPlayers(db: D1Database, f: ListFilters, today: string)
            (SELECT * FROM enrollments WHERE player_id = p.id AND season_id = ? ORDER BY role DESC) e
            JOIN categories c ON c.id = e.category_id) AS cats,
         (SELECT MIN(d.expires_on) FROM documents d WHERE d.player_id = p.id AND d.expires_on IS NOT NULL
-           AND d.uploaded_at = (SELECT MAX(d2.uploaded_at) FROM documents d2 WHERE d2.player_id = d.player_id AND d2.doc_type = d.doc_type)) AS next_expiry
+           AND d.uploaded_at = (SELECT MAX(d2.uploaded_at) FROM documents d2 WHERE d2.player_id = d.player_id AND d2.doc_type = d.doc_type)) AS next_expiry,
+        EXISTS (SELECT 1 FROM club_periods cp WHERE cp.player_id = p.id AND cp.left_on IS NULL AND cp.joined_estimated = 1) AS joined_estimated
        FROM players p WHERE ${where.join(' AND ')}
        ORDER BY p.last_names COLLATE NOCASE, p.first_names COLLATE NOCASE`,
     )
@@ -198,13 +214,14 @@ export async function listPlayers(db: D1Database, f: ListFilters, today: string)
       categories: JSON.parse(r.cats || '[]').filter((c: any) => c.name),
       docsAlert,
       photoUrl: fileUrl(r.photo_key),
+      missing: missingData(r),
       sortKey,
     };
   });
   // Orden por apellido sin tildes (SQLite NOCASE no ignora tildes).
   items.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   const clean = items.map(({ sortKey: _s, ...rest }) => rest);
-  return f.docs === 'alerta' ? clean.filter((i) => i.docsAlert) : clean;
+  return clean.filter((i) => (f.docs !== 'alerta' || i.docsAlert) && (f.ficha !== 'incompleta' || i.missing!.length > 0));
 }
 
 export function withFees<T extends { id: string }>(items: T[], fees: Map<string, FeeStatus>): (T & { fee: FeeStatus })[] {

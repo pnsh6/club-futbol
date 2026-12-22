@@ -4,7 +4,7 @@ import { isMinor, seniorityMonths, todayInChile } from '../../shared/dates';
 import { marksFrom, marksTo, type PositionMarks } from '../../shared/positions';
 import { formatPhone, formatPhoneInput, normalizePhone } from '../../shared/phone';
 import { formatRut, formatRutInput, normalizeRut } from '../../shared/rut';
-import type { Category, PlayerDetail, Position, Season } from '../../shared/types';
+import type { Category, ClubPeriod, PlayerDetail, Position, Season } from '../../shared/types';
 import { ApiFailure, api, errorText, failureText } from '../api';
 import { EnrollmentsEditor, categoryState, toEnrollmentItems, type CategoryUsage, type EnrollmentDraft } from '../components/EnrollmentsEditor';
 import { seasonYear } from '../../shared/eligibility';
@@ -59,7 +59,8 @@ export default function JugadorForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [usage, setUsage] = useState<CategoryUsage>({});
-  const [clubMonths, setClubMonths] = useState<number | null>(null);
+  const [periods, setPeriods] = useState<ClubPeriod[]>([]);
+  const [joinedEstimated, setJoinedEstimated] = useState(false);
 
   useEffect(() => {
     Promise.all([api.positions.list(), api.categories.list(), api.seasons.list(), editing ? api.players.get(id!) : Promise.resolve(null)]).then(
@@ -68,8 +69,10 @@ export default function JugadorForm() {
         const cur = s.items.find((x) => x.isCurrent);
         if (cur) api.categories.usage(cur.id, editing ? id! : undefined).then((u) => setUsage(u.items)).catch(() => setUsage({}));
         if (d) {
-          setForm(fromDetail(d));
-          setClubMonths(d.seniority.months);
+          const open = d.periods.find((x) => !x.leftOn);
+          setForm({ ...fromDetail(d), joinedOn: d.joinedEstimated ? '' : open?.joinedOn ?? '' });
+          setPeriods(d.periods);
+          setJoinedEstimated(!!d.joinedEstimated);
           setMarks(marksFrom(d.player.primaryPosition, d.player.secondaryPositions));
           setGuardians(d.guardians.map((g) => ({ name: g.name, rut: g.rut ?? '', phone: formatPhone(g.phone), email: g.email ?? '', relation: g.relation, isPrimary: g.isPrimary })));
           const cur = d.enrollments.current;
@@ -88,7 +91,10 @@ export default function JugadorForm() {
     setForm((f) => ({ ...f, [k]: v }));
   };
   const setPhone = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: formatPhoneInput(e.target.value) }));
-  const yearsInClub = Math.floor((clubMonths ?? (form.joinedOn ? seniorityMonths([{ joinedOn: form.joinedOn, leftOn: null }], today) : 0)) / 12);
+  const openPeriod = periods.find((x) => !x.leftOn);
+  const yearsInClub = Math.floor(seniorityMonths(editing
+    ? periods.map((x) => (x === openPeriod && form.joinedOn ? { ...x, joinedOn: form.joinedOn } : x))
+    : form.joinedOn ? [{ joinedOn: form.joinedOn, leftOn: null }] : [], today) / 12);
   const season = seasonYear(catalog?.seasons.find((s) => s.isCurrent)?.name);
   const minor = !!form.birthDate && isMinor(form.birthDate, today);
   // Consentimiento: firmante y fecha se prellenan con lo ingresado (jugador o apoderado principal) y el día en curso.
@@ -155,6 +161,7 @@ export default function JugadorForm() {
       const playerId = editing ? id! : (createdId = (await api.players.create(body)).id);
       if (editing) await api.players.update(playerId, body);
       const season = catalog?.seasons.find((s) => s.isCurrent);
+      if (editing && form.joinedOn && openPeriod && (joinedEstimated || form.joinedOn !== openPeriod.joinedOn)) await api.players.setJoinedOn(playerId, form.joinedOn);
       stage = 'categorias';
       if (season) await api.players.setEnrollments(playerId, { seasonId: season.id, items: toEnrollmentItems(enrollment) });
       stage = 'foto';
@@ -201,7 +208,7 @@ export default function JugadorForm() {
           <label>Apellidos *<input value={form.lastNames} onChange={set('lastNames')} />{err('lastNames')}</label>
           <label>Apodo<input value={form.nickname} onChange={set('nickname')} placeholder="Como lo conocen en el equipo" maxLength={40} /></label>
           <label>Fecha de nacimiento *<input type="date" value={form.birthDate} onChange={set('birthDate')} max={today} />{err('birthDate')}</label>
-          {!editing && <label>Fecha de ingreso al club *<input type="date" value={form.joinedOn} onChange={set('joinedOn')} />{err('joinedOn')}</label>}
+          {(!editing || openPeriod) && <label>Fecha de ingreso al club{editing ? '' : ' *'}<input type="date" value={form.joinedOn} max={editing ? today : undefined} onChange={set('joinedOn')} />{joinedEstimated && !form.joinedOn && <span className="small">Por confirmar: nadie la ha indicado todavía.</span>}{err('joinedOn')}</label>}
           <label>Teléfono<input type="tel" inputMode="tel" value={form.phone} onChange={setPhone('phone')} placeholder="+56 9 12345678" />{err('phone')}</label>
           <label>Instagram
             <span className="input-icon"><InstagramIcon /><input value={form.instagram} onChange={set('instagram')} placeholder="usuario" autoCapitalize="none" autoCorrect="off" /></span>

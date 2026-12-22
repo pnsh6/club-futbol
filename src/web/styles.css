@@ -1174,3 +1174,9 @@ button.action { font-family: inherit; cursor: pointer; }
 .panel .form-section { margin-bottom: 0; }
 .debt-card .fee-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .match-head .vs { text-wrap: balance; }
+
+/* El jugador completa o edita sus datos */
+.completar { max-width: 480px; padding-top: 24px; text-align: center; }
+.completar > h1 { margin: 12px 0 4px; }
+.completar .panel { text-align: left; }
+.completar .actions > .btn { flex: 1 1 0; }

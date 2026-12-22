@@ -12,9 +12,10 @@ export function guard(): MiddlewareHandler<any> {
     if (path.startsWith('/auth/')) return next();
     const user = c.var.user as Me | undefined;
     if (!user) return c.json({ error: 'no_autorizado' }, 401);
-    // El jugador ve su propia ficha, sus cuotas y sus partidos.
-    const own = user.role === 'jugador' && user.playerId && c.req.method === 'GET'
-      && new RegExp(`^/players/${user.playerId}(/(fees|sports))?$`).test(path);
+    // El jugador ve su propia ficha, sus cuotas y sus partidos, y edita sus datos de contacto.
+    const own = user.role === 'jugador' && user.playerId && (
+      (c.req.method === 'GET' && new RegExp(`^/players/${user.playerId}(/(fees|sports))?$`).test(path))
+      || (c.req.method === 'PUT' && new RegExp(`^/players/${user.playerId}/self(-photo)?$`).test(path)));
     if (!own && !canUse(user.role, c.req.method, path)) return c.json({ error: 'sin_permiso' }, 403);
     if (user.categoryIds && BY_CATEGORY.test(path)) {
       const cat = c.req.query('categoryId');

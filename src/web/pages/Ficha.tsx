@@ -222,7 +222,7 @@ export default function Ficha() {
           <h2>Períodos en el club</h2>
           <ul className="plain">
             {d.periods.map((x) => (
-              <li key={x.id}>{formatDate(x.joinedOn)} → {x.leftOn ? `${formatDate(x.leftOn)} (${LEAVE_LABEL[x.leaveReason ?? 'otro']})` : 'actualidad'}</li>
+              <li key={x.id}>{!x.leftOn && d.joinedEstimated ? <>Ingreso por confirmar{canEdit && <> · <Link data-w to={`/jugadores/${p.id}/editar`}>Indicar fecha</Link></>}</> : formatDate(x.joinedOn)} → {x.leftOn ? `${formatDate(x.leftOn)} (${LEAVE_LABEL[x.leaveReason ?? 'otro']})` : 'actualidad'}</li>
             ))}
           </ul>
           {d.enrollments.history.length > 0 && (

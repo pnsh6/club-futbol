@@ -82,7 +82,16 @@ export type PlayerDetail = {
   enrollments: { current: EnrollmentView[]; history: { seasonId: string; seasonName: string; items: EnrollmentView[] }[] };
   documents: DocumentView[];
   fee: FeeStatus;
+  /** La fecha de ingreso no es real: se creó a la persona sin preguntarla. */
+  joinedEstimated?: boolean;
+  /** Lo que propuso el jugador y falta revisar. */
+  proposal?: PlayerProposal | null;
 };
+
+export type PlayerProposal = { joinedYear: number | null; position: string | null };
+export type ProposalItem = PlayerProposal & { playerId: string; shortName: string; fullName: string; positionName: string | null; categoryName: string | null };
+/** Lo que le falta a una ficha para estar completa. */
+export type MissingData = 'telefono' | 'emergencia' | 'posicion' | 'ingreso';
 
 export type PlayerListItem = {
   id: string;
@@ -96,6 +105,7 @@ export type PlayerListItem = {
   fee: FeeStatus;
   docsAlert: 'vencido' | 'por_vencer' | null;
   photoUrl: string | null;
+  missing?: MissingData[];
 };
 
 export type RosterRow = { fullName: string; rut: string; birthDate: string; leagueRegistrationNo: string | null; shirtNumber: number | null; role: EnrollmentRole };

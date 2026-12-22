@@ -71,7 +71,8 @@ export default function Club() {
   const league = useAsync(() => (categoryId ? api.league(categoryId).catch(() => null) : Promise.resolve(null)), [categoryId]);
   if (!categoryId) return <div className="panel"><p className="muted">Todavía no estás inscrito en una categoría esta temporada. Habla con el secretario.</p></div>;
   const items = list.data?.items ?? [];
-  const next = items.find((m) => !m.played);
+  // Un partido anterior sin resultado no es "el próximo": taparía el que hay que confirmar.
+  const next = items.find((m) => !m.played && m.date >= todayInChile());
   const played = items.filter((m) => m.played).slice(0, 5);
   const crests = league.data && league.data.configured ? league.data.crests : {};
   return (

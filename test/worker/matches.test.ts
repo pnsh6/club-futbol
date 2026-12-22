@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { api, createPlayer } from './helpers';
+import { listMatches, loadMatchDetail } from '../../src/worker/db/matches';
+import { api, countQueries, createPlayer } from './helpers';
 
 const S = 'season-2027';
 const CAT = 'cat-super-senior';
@@ -175,5 +176,27 @@ describe('planilla sin R2', () => {
     const r = await worker.fetch(new Request(`http://x/api/matches/${id}/photos`, { method: 'POST', body: new FormData() }), noR2);
     expect(r.status).toBe(503);
     expect((await worker.fetch(new Request(`http://x/api/matches/${id}`), noR2)).status).toBe(200);
+  });
+});
+
+describe('lista de partidos', () => {
+  it('no hace más consultas al sumar partidos y calza con el detalle', async () => {
+    const measure = async () => {
+      const q = countQueries(env.DB);
+      const items = await listMatches({ ...env, DB: q.db } as any, '2026-12-07', CAT);
+      return { items, count: q.count() };
+    };
+    await newMatch({ date: '2027-01-02' });
+    const before = await measure();
+    for (let i = 3; i < 23; i++) await newMatch({ date: `2027-01-${String(i).padStart(2, '0')}` });
+    const after = await measure();
+    expect(after.items.length).toBe(before.items.length + 20);
+    expect(after.count).toBe(before.count);
+    expect(after.count).toBeLessThan(25);
+    for (const m of after.items) {
+      const d = (await loadMatchDetail(env as any, '2026-12-07', m.id))!;
+      expect(m.attended).toBe(d.rows.filter((r) => r.attended).length);
+      expect(m.counts.va + m.counts.no_va + m.counts.por_confirmar + m.counts.fuera).toBe(d.rows.length);
+    }
   });
 });

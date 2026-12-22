@@ -56,3 +56,24 @@ export async function createPlayer(over: Record<string, unknown> = {}) {
   if (r.status !== 201) throw new Error(`createPlayer ${r.status} ${JSON.stringify(r.data)}`);
   return r.data.id as string;
 }
+
+/** Envuelve la base y cuenta consultas como D1: cada ejecución suma 1 y un batch completo también suma 1. */
+export function countQueries(real: D1Database) {
+  let n = 0;
+  const raw = new WeakMap<object, D1PreparedStatement>();
+  const wrap = (s: D1PreparedStatement): D1PreparedStatement => {
+    const w: any = {
+      bind: (...v: unknown[]) => wrap(s.bind(...v)),
+      first: (...a: []) => { n++; return s.first(...a); },
+      all: () => { n++; return s.all(); },
+      run: () => { n++; return s.run(); },
+    };
+    raw.set(w, s);
+    return w;
+  };
+  const db = {
+    prepare: (sql: string) => wrap(real.prepare(sql)),
+    batch: (xs: D1PreparedStatement[]) => { n++; return real.batch(xs.map((x) => raw.get(x)!)); },
+  } as unknown as D1Database;
+  return { db, count: () => n };
+}

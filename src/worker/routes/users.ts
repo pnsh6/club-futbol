@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { PICKS_CATEGORIES, type Role } from '../../shared/access';
 import { normalizeRut } from '../../shared/rut';
-import { dropSessions, insertUser, issueInvite, userById, userByPlayer, userByRut, type UserRow } from '../db/users';
+import { dropSessions, grantAllPlayers, insertUser, issueInvite, userById, userByPlayer, userByRut, type UserRow } from '../db/users';
 import { ApiError, isUniqueViolation, nowIso, parseBody } from '../http';
 import type { AppEnv } from '../index';
 
@@ -157,13 +157,11 @@ users.delete('/players/:id/access', async (c) => {
 
 /** Da acceso a todos los jugadores activos que aún no lo tienen. */
 users.post('/players/access/bulk', async (c) => {
-  const db = c.env.DB;
-  const { results } = await db.prepare(`SELECT p.id, p.rut, p.first_names, p.last_names, p.phone, p.status FROM players p
-    WHERE p.status <> 'baja'
-      AND NOT EXISTS (SELECT 1 FROM users u WHERE u.player_id = p.id AND u.active = 1)
-      AND NOT EXISTS (SELECT 1 FROM users u WHERE u.rut = p.rut AND u.role <> 'jugador')
-    ORDER BY p.last_names, p.first_names`).all<PlayerRow>();
-  const items: (AccessCode & { playerId: string })[] = [];
-  for (const p of results) items.push({ playerId: p.id, ...(await grantPlayer(db, p)) });
-  return c.json({ items });
+  try {
+    return c.json({ items: await grantAllPlayers(c.env.DB) });
+  } catch (e) {
+    // Otra persona dio acceso al mismo tiempo: no se guardó nada, basta con repetir.
+    if (isUniqueViolation(e)) throw new ApiError(409, 'usuario_duplicado');
+    throw e;
+  }
 });

@@ -1144,38 +1144,47 @@ button.action { font-family: inherit; cursor: pointer; }
 .debt-mine { background: rgba(120, 40, 160, .12); border-color: rgba(120, 40, 160, .25); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .debt-mine-top, .debt-done { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .debt-mine-top > div { min-width: 0; }
-.debt-mine h2, .debt-done h2 { font-size: var(--t-md); }
 .debt-mine p { font-size: var(--t-sm); }
-.debt-mine-top strong { font-size: var(--t-xl); font-weight: 800; letter-spacing: -.02em; color: #5b1f7a; }
+.debt-mine h2 + p, .suspension h2 + p { margin-top: 4px; }
+.debt-mine-top strong { font-size: var(--t-xl); font-weight: 700; letter-spacing: -.02em; color: #5b1f7a; }
 .debt-mine.bad { background: rgba(255, 90, 80, .14); border-color: rgba(192, 38, 27, .3); }
 .debt-mine.bad .debt-mine-top strong { color: var(--danger); }
-.how-to-pay { font-size: var(--t-md); white-space: pre-line; overflow-wrap: anywhere; }
+.how-to-pay { font-size: var(--t-sm); white-space: pre-line; overflow-wrap: anywhere; }
 
 /* Suspendido: lo primero que ve el jugador en su perfil */
 .suspension { display: flex; align-items: center; gap: 16px; color: #fff; background: linear-gradient(160deg, #cf2f22, #97170f); border-color: rgba(255, 255, 255, .35); }
 .suspension .red-card { flex: none; width: 26px; height: 36px; border-radius: 5px; background: #ff5a4c; border: 2px solid #fff; transform: rotate(8deg); }
 .suspension > div { flex: 1; min-width: 0; }
-.suspension p { margin-top: 2px; font-size: var(--t-sm); }
+.suspension p { font-size: var(--t-sm); }
 .suspension strong { flex: none; text-align: center; font-size: var(--t-sm); line-height: 1.2; }
-.suspension strong b { display: block; font-size: var(--t-2xl); line-height: 1; letter-spacing: -.02em; }
+.suspension strong b { display: block; font-size: var(--t-2xl); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+
+/* Mi perfil: las listas parten y terminan en el borde interior de la tarjeta (16), sin el aire extra de la primera y la última fila. */
+.mi-perfil dl.facts .row:first-child { padding-top: 0; }
+.mi-perfil dl.facts .row:last-child { padding-bottom: 0; }
+.mi-perfil .fee-summary-card dl.facts .row:first-child { padding-top: 12px; border-top: 1px solid var(--line); }
+.mi-perfil .fee-counts { gap: 4px; }
+.mi-perfil .panel > .btn.wide { margin-top: 4px; }
 
 /* Mi temporada: anillo de asistencia y promedios */
-.season-stats { display: flex; align-items: center; gap: 20px; }
+.season-stats { display: flex; align-items: center; gap: 16px; }
 .season-ring { position: relative; flex: none; width: 104px; height: 104px; display: grid; place-items: center; text-align: center; line-height: 1.1; }
 .season-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .season-ring .bg { stroke: var(--line); }
 .season-ring .fg { stroke: var(--green); }
 .season-ring b { font-size: var(--t-xl); }
 .season-ring small { font-weight: 600; color: var(--muted); }
-.season-ring span { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--muted); }
+.season-ring span { display: block; font-size: var(--t-sm); color: var(--muted); }
 .season-stats ul { flex: 1; min-width: 0; }
-.season-stats li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; font-size: var(--t-sm); }
+.season-stats li { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 12px 0; font-size: var(--t-sm); }
+.season-stats li:first-child { padding-top: 0; }
+.season-stats li:last-child { padding-bottom: 0; }
 .season-stats li + li { border-top: 1px solid var(--line); }
-.season-stats li > span { display: grid; }
-.season-stats li small { font-size: var(--t-xs); color: var(--muted); }
+.season-stats li > span { display: grid; gap: 4px; }
+.season-stats li small { font-size: var(--t-sm); color: var(--muted); }
 .season-stats li b { font-size: var(--t-lg); white-space: nowrap; }
-.season-stats .cards { display: flex; gap: 10px; }
-.season-stats .cards span { display: inline-flex; align-items: center; gap: 5px; }
+.season-stats .cards { display: flex; gap: 8px; }
+.season-stats .cards span { display: inline-flex; align-items: center; gap: 4px; }
 .season-stats .cards i { width: 11px; height: 15px; border-radius: 3px; background: #f2b90c; }
 .season-stats .cards i.red { background: #d3281c; }
 .debt-line { margin-top: 4px; }

@@ -117,7 +117,9 @@ export function FinanzasJugador() {
   const canPayFees = !!f?.seasons.some((s) => (s.months ?? []).some((m) => m.state === 'vencido' || m.state === 'pendiente'));
   const openDebt = (f?.debts ?? []).find((x) => x.balance > 0) ?? null;
   const canPay = canPayFees || !!openDebt;
-  const reminder = f && p.phone ? overdueReminder(p.firstNames, CLUB.name, f.seasons, f.debts) : null;
+  const reminder = f && p.phone ? overdueReminder({
+    firstName: p.firstNames, club: CLUB.name, today: todayInChile(), seasons: f.seasons, debts: f.debts, howToPay: f.howToPay, hasAccess: f.hasAccess, appUrl: window.location.origin,
+  }) : null;
   const openFeesPayment = () => {
     setPaying(true);
     setTimeout(() => document.querySelector('.fees-card .pay-sheet, .fees-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0);

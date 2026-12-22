@@ -88,9 +88,8 @@ it('muestra la cabecera común con datos de dinero y los botones de cobro', asyn
   const remind = within(nav).getByRole('link', { name: 'Recordar pago por WhatsApp' });
   const text = new URL(remind.getAttribute('href')!).searchParams.get('text');
   expect(remind.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/56912345678\?text=/);
-  expect(text).toContain('Hola Ana, te escribimos de CD Águilas.');
-  expect(text).toContain('• Noviembre 2026: $5.000 (abonaste $10.000)');
-  expect(text).toContain('Total adeudado: $20.000');
+  expect(text).toContain('Hola Ana 👋');
+  expect(text).toContain('*Total: $20.000*');
   expect(within(nav).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', 'https://wa.me/56912345678');
   await userEvent.click(within(nav).getByRole('button', { name: 'Pago' }));
   expect(screen.getByLabelText('Monto')).toHaveValue('20.000');

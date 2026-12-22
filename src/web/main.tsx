@@ -11,6 +11,8 @@ import { Split } from './components/Split';
 import Usuarios, { UsuarioForm, AccesoJugadores } from './pages/Usuarios';
 import Club from './pages/jugador/Club';
 import MiPerfil from './pages/jugador/MiPerfil';
+import MisDatos, { CompletarDatos } from './pages/jugador/MisDatos';
+import Propuestas from './pages/Propuestas';
 import Catalogo from './pages/Catalogo';
 import Cuotas from './pages/Cuotas';
 import DeportivoConfig from './pages/DeportivoConfig';
@@ -52,6 +54,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/plantel" element={<Split list={<Plantel />} empty="Elige un jugador para ver su ficha." />} />
+          <Route path="/propuestas" element={<Propuestas />} />
           <Route path="/jugadores/nuevo" element={<JugadorForm />} />
           <Route path="/jugadores/:id" element={<Split list={<Plantel />}><Ficha /></Split>} />
           <Route path="/jugadores/:id/editar" element={<JugadorForm />} />
@@ -91,6 +94,7 @@ function Shell() {
           <Route path="/usuarios/:id" element={<UsuarioForm />} />
           <Route path="/club" element={<Club />} />
           <Route path="/mi-perfil" element={<MiPerfil />} />
+          <Route path="/mi-perfil/editar" element={<MisDatos />} />
         </Routes>
         </Allowed>
       </main>
@@ -103,7 +107,7 @@ function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthGate>
-          <Shell />
+          <CompletarDatos><Shell /></CompletarDatos>
         </AuthGate>
       </ToastProvider>
     </BrowserRouter>

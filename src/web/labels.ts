@@ -7,6 +7,9 @@ export const DOC_LABEL: Record<string, string> = {
 };
 export const EXPIRY_LABEL: Record<string, string> = { vencido: 'Vencido', por_vencer: 'Por vencer', vigente: 'Vigente', sin_vencimiento: 'Sin vencimiento' };
 export const FOOT_LABEL: Record<string, string> = { derecho: 'Derecho', izquierdo: 'Izquierdo', ambos: 'Ambos' };
+export const MISSING_LABEL: Record<string, string> = { telefono: 'teléfono', emergencia: 'contacto de emergencia', posicion: 'posición', ingreso: 'fecha de ingreso' };
+/** "teléfono, posición y fecha de ingreso". */
+export const missingText = (m: string[]) => { const l = m.map((x) => MISSING_LABEL[x]); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`; };
 export const HEALTH_LABEL: Record<string, string> = { fonasa: 'Fonasa', isapre: 'Isapre', otra: 'Otra' };
 export const KIND_LABEL: Record<string, string> = { adulta: 'Adulta', serie: 'Serie', escuela: 'Escuela' };
 

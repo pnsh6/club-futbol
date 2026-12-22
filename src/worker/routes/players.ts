@@ -57,6 +57,11 @@ players.put('/players/:id', async (c) => {
       db.prepare(`UPDATE players SET ${cols.map((k) => `${k}=?`).join(', ')}, updated_at=? WHERE id=?`).bind(...vals, nowIso(), id),
       db.prepare('DELETE FROM guardians WHERE player_id=?').bind(id),
       ...guardianInserts(db, id, input.guardians ?? []),
+      // Si el club ya puso la posición, la que propuso el jugador deja de estar pendiente.
+      ...(input.primaryPosition ? [
+        db.prepare('UPDATE player_proposals SET position=NULL WHERE player_id=?').bind(id),
+        db.prepare('DELETE FROM player_proposals WHERE player_id=? AND joined_year IS NULL AND position IS NULL').bind(id),
+      ] : []),
     ]);
   } catch (e) {
     if (isUniqueViolation(e)) throw new ApiError(409, 'rut_duplicado', 'rut');

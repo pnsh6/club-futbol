@@ -21,6 +21,8 @@ export function sectionFor(path: string): string {
   if (path.startsWith('/usuarios')) return 'Usuarios';
   if (path === '/club') return 'Club';
   if (path === '/mi-perfil') return 'Mi perfil';
+  if (path === '/mi-perfil/editar') return 'Mis datos';
+  if (path === '/propuestas') return 'Propuestas';
   if (path.startsWith('/importar')) return 'Importar jugadores';
   if (path.startsWith('/nomina')) return 'Nómina';
   if (path === '/finanzas' || path === '/finanzas/') return 'Cuotas del mes';
@@ -131,7 +133,8 @@ export function backFor(path: string): { to: string; label: string } | null {
   let m: RegExpExecArray | null;
   if ((m = /^\/jugadores\/([^/]+)\/editar$/.exec(path))) return { to: `/jugadores/${m[1]}`, label: 'Ficha' };
   if (/^\/jugadores\/[^/]+$/.test(path) || /^\/(importar|nomina)$/.test(path)) return { to: '/plantel', label: 'Plantel' };
-  if (path === '/finanzas/caja/pendientes') return { to: '/', label: 'Inicio' };
+  if (path === '/finanzas/caja/pendientes' || path === '/propuestas') return { to: '/', label: 'Inicio' };
+  if (path === '/mi-perfil/editar') return { to: '/mi-perfil', label: 'Mi perfil' };
   if (/^\/usuarios\/.+/.test(path)) return { to: '/usuarios', label: 'Usuarios' };
   if (path === '/usuarios' || /^\/configuracion\/.+/.test(path)) return { to: '/configuracion', label: 'Configuración' };
   if (/^\/finanzas\/jugadores\/[^/]+$/.test(path)) return { to: '/finanzas/jugadores', label: 'Jugadores' };

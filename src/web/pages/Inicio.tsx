@@ -6,11 +6,11 @@ import { todayInChile } from '../../shared/dates';
 import type { Category, MatchListItem } from '../../shared/types';
 import { api } from '../api';
 import { useMe } from '../auth';
-import { clp, dayDate } from '../labels';
+import { clp, dayDate, missingText } from '../labels';
 import { useAsync } from '../useAsync';
 import { Hero } from './Partidos';
 import { QuienPago } from '../components/QuienPago';
-import { BallIcon, BankIcon, BellIcon, CashIcon, ChatIcon, ClockIcon, DocIcon, EyeIcon, KeyIcon, PlusIcon, ReceiptIcon } from '../components/Icons';
+import { BallIcon, BankIcon, BellIcon, CashIcon, ChatIcon, ClockIcon, DocIcon, EyeIcon, KeyIcon, PlusIcon, ReceiptIcon, UsersIcon } from '../components/Icons';
 import { useToast } from '../toast';
 import { EsqueletoKpis, EsqueletoPanel, EsqueletoPartido } from '../components/Esqueleto';
 
@@ -102,13 +102,14 @@ export default function Inicio() {
   const { sport, money, admin, users, acts } = parts;
 
   const d = useAsync(async () => {
-    const [players, matches, seasons, caja, userList, cats] = await Promise.all([
+    const [players, matches, seasons, caja, userList, cats, proposals] = await Promise.all([
       ok(api.players.list({ status: 'todos' })),
       sport ? ok(api.matches.list()) : null,
       money ? ok(api.seasons.list()) : null,
       money ? ok(api.caja.summary()) : null,
       users ? ok(api.users.list()) : null,
       ok(api.categories.list()),
+      admin ? ok(api.players.proposals()) : null,
     ]);
     const categories = (cats?.items ?? []).filter((c) => c.active);
     const season = seasons?.items.find((s) => s.isCurrent) ?? null;
@@ -117,7 +118,7 @@ export default function Inicio() {
     const items = matches?.items ?? [];
     const next = items.filter((m) => !m.played && m.date >= today).sort((a, b) => (a.date + (a.kickoffTime ?? '')).localeCompare(b.date + (b.kickoffTime ?? '')))[0] ?? null;
     const leagues = sport ? await Promise.all(categories.map((c) => ok(api.league(c.id)))) : [];
-    return { players: players?.items ?? null, matches: items, next, categories, leagues, fees, caja, userList, month };
+    return { players: players?.items ?? null, matches: items, next, categories, leagues, fees, caja, userList, month, proposals: proposals?.items ?? [] };
   }, [me.id]);
 
   const x = d.data;
@@ -127,6 +128,7 @@ export default function Inicio() {
   const debtors = list.filter((p) => p.fee.status === 'atrasado');
   const debt = debtors.reduce((a, p) => a + (p.fee.amountDue ?? 0), 0);
   const docs = current.filter((p) => p.docsAlert);
+  const incomplete = current.filter((p) => p.missing?.length);
   const noSheet = (x?.matches ?? []).filter((m) => !m.played && m.date < today).sort((a, b) => b.date.localeCompare(a.date));
   const played = (x?.matches ?? []).filter((m) => m.played);
 
@@ -159,6 +161,10 @@ export default function Inicio() {
     tasks.push({ key: 'conf', icon: <ChatIcon />, title: 'Confirmaciones del partido', text: `${plural(next.counts.por_confirmar, 'jugador sin responder', 'jugadores sin responder')} · ${next.rival} ${ddmm(next.date)}`, to: `/deportivo/partidos/${next.id}`, action: 'Revisar' });
   if (admin && docs.length)
     tasks.push({ key: 'docs', icon: <DocIcon />, title: 'Documentos vencidos o por vencer', text: `${docs[0].shortName}${docs.length > 1 ? ` y ${plural(docs.length - 1, 'más', 'más')}` : ''}`, to: '/plantel?docs=alerta', action: 'Revisar' });
+  if (admin && x?.proposals.length)
+    tasks.push({ key: 'propuestas', icon: <UsersIcon />, title: 'Propuestas de jugadores', text: `${plural(x.proposals.length, 'jugador indicó', 'jugadores indicaron')} su posición o antigüedad`, to: '/propuestas', action: 'Revisar' });
+  if (admin && incomplete.length)
+    tasks.push({ key: 'fichas', icon: <DocIcon />, title: incomplete.length === 1 ? 'Ficha incompleta' : `${incomplete.length} fichas incompletas`, text: incomplete.length === 1 ? `${incomplete[0].shortName}: falta ${missingText(incomplete[0].missing!)}` : 'Faltan datos de contacto, posición o ingreso', to: '/plantel?ficha=incompleta', action: 'Revisar' });
   if (sport && noSheet.length)
     tasks.push({ key: 'planilla', icon: <ReceiptIcon />, title: noSheet.length === 1 ? 'Planilla sin subir' : `${noSheet.length} planillas sin subir`, text: `vs ${noSheet[0].rival} · ${ddmm(noSheet[0].date)}`, to: `/deportivo/partidos/${noSheet[0].id}${me.role === 'directorio' ? '' : '/planilla'}`, action: 'Subir' });
   if (money && debtors.length)

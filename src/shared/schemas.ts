@@ -90,6 +90,26 @@ export const playerFieldsSchema = z.object({
   guardians: z.array(guardianSchema).optional().default([]),
 });
 
+/** Lo que el jugador puede cambiar de su propia ficha. Nombre, RUT, nacimiento y categoría son del club. */
+export const selfDataSchema = z.object({
+  phone: z.string().trim().min(1).max(40),
+  emergencyName: z.string().trim().min(1).max(120),
+  emergencyPhone: z.string().trim().min(1).max(40),
+  emergencyRelation: opt,
+  email: z.string().trim().max(200).nullish().transform((v) => (v ? v : null)).refine((v) => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { message: 'correo' }),
+  instagram,
+  nickname: z.string().trim().max(40).nullish().transform((v) => (v ? v : null)),
+  address: opt,
+  profession: opt,
+  healthProvider: z.enum(['fonasa', 'isapre', 'otra']).nullish().transform((v) => v ?? null),
+  healthProviderName: opt,
+  /** Propuestas: las confirma el club. */
+  joinedYear: z.number().int().min(1940).max(2100).nullish().transform((v) => v ?? null),
+  position: opt,
+});
+export const joinedOnSchema = z.object({ joinedOn: date });
+export const proposalReviewSchema = z.object({ accept: z.boolean() });
+
 export const playerCreateSchema = playerFieldsSchema.extend({ joinedOn: date });
 
 export type PlayerInput = z.infer<typeof playerFieldsSchema>;

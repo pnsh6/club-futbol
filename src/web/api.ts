@@ -1,5 +1,5 @@
 import type {
-  Category, CoachPlayer, MatchPlan, Squad, FeeConfig, MatchDetail, MatchListItem, MatchStats, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, OldDebtList, OldDebtView, DebtConcept, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, RosterResponse, Season,
+  Category, CoachPlayer, MatchPlan, Squad, FeeConfig, MatchDetail, MatchListItem, MatchStats, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, OldDebtList, OldDebtView, DebtConcept, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, ProposalItem, RosterResponse, Season,
 } from '../shared/types';
 import type { CallStatus } from '../shared/matches';
 import type { LeagueData } from '../shared/league';
@@ -36,7 +36,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 const fileForm = (file: File) => { const f = new FormData(); f.set('file', file); return f; };
 
-export type ListFilters = { q?: string; categoryId?: string; seasonId?: string; status?: string; fee?: string; docs?: string };
+export type ListFilters = { q?: string; categoryId?: string; seasonId?: string; status?: string; fee?: string; docs?: string; ficha?: string };
 
 const qs = (o: Record<string, string | undefined>) => {
   const p = new URLSearchParams();
@@ -85,6 +85,12 @@ export const api = {
       f.set('file', file);
       return call<{ photoUrl: string }>('PUT', `/api/players/${id}/photo`, f);
     },
+    /** Datos que edita el propio jugador. */
+    saveSelf: (id: string, body: SelfInput) => call<{ ok: true }>('PUT', `/api/players/${id}/self`, body),
+    uploadSelfPhoto: (id: string, file: File) => call<{ photoUrl: string }>('PUT', `/api/players/${id}/self-photo`, fileForm(file)),
+    setJoinedOn: (id: string, joinedOn: string) => call<{ ok: true }>('PUT', `/api/players/${id}/joined-on`, { joinedOn }),
+    proposals: () => call<{ items: ProposalItem[] }>('GET', '/api/proposals'),
+    reviewProposal: (id: string, accept: boolean) => call<{ ok: true }>('POST', `/api/players/${id}/proposal`, { accept }),
     uploadDocument: (id: string, file: File, docType: string, expiresOn: string | null) => {
       const f = new FormData();
       f.set('file', file);
@@ -197,11 +203,20 @@ export const api = {
   },
 };
 
+export type SelfInput = {
+  phone: string; emergencyName: string; emergencyPhone: string; emergencyRelation: string | null; email: string | null; instagram: string | null;
+  nickname: string | null; address: string | null; profession: string | null; healthProvider: string | null; healthProviderName: string | null;
+  joinedYear: number | null; position: string | null;
+};
 export type MatchInput = { date: string; rival: string; presentationTime: string | null; kickoffTime: string | null; field: string | null; phrase: string | null };
 export type SheetInput = { goalsFor: number | null; goalsAgainst: number | null; players: { playerId: string; goals: number; yellow: number; red: boolean; redGames: number | null }[] };
 
 export const ERROR_TEXT: Record<string, string> = {
   rut_invalido: 'RUT inválido',
+  telefono_invalido: 'Ingresa +56 9 y 8 dígitos',
+  telefono_repetido: 'Tiene que ser distinto de tu teléfono',
+  anio_invalido: 'Año no válido',
+  sin_periodo_vigente: 'El jugador está dado de baja: no tiene un ingreso vigente',
   rut_duplicado: 'Ya existe un jugador con ese RUT',
   deuda_duplicada: 'Esa persona ya tiene una deuda registrada para ese año. Edítala desde sus pagos.',
   monto_menor_que_pagado: 'El monto no puede ser menor que lo ya pagado y condonado',

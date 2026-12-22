@@ -76,7 +76,7 @@ debts.post('/debts', async (c) => {
     if (errors.length) throw new ApiError(400, errors[0].error, `newPlayer.${errors[0].field}`);
     if (await db.prepare('SELECT 1 FROM players WHERE rut=?').bind(rut).first()) throw new ApiError(409, 'rut_duplicado', 'newPlayer.rut');
     playerId = uuid();
-    stmts.push(...insertPlayerStatements(db, playerId, input, rut!, c.var.today));
+    stmts.push(...insertPlayerStatements(db, playerId, input, rut!, c.var.today, true));
   }
   const id = uuid();
   stmts.push(db.prepare('INSERT INTO old_debts (id, player_id, year, amount, concepts, detail, due_on, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?)')

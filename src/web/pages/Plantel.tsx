@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { api, type ListFilters } from '../api';
 import { AddPlayerIcon, FilterIcon, ImportIcon, RosterIcon } from '../components/Icons';
-import { FEE_LABEL, STATUS_LABEL } from '../labels';
+import { FEE_LABEL, STATUS_LABEL, missingText } from '../labels';
 import { useAsync } from '../useAsync';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
 import { EsqueletoLista } from '../components/Esqueleto';
@@ -12,8 +12,8 @@ export default function Plantel() {
   const [debounced, setDebounced] = useState('');
   const [params] = useSearchParams();
   const path = useLocation().pathname;
-  const [filters, setFilters] = useState<ListFilters>(() => (params.get('docs') === 'alerta' ? { docs: 'alerta' } : {}));
-  const [showFilters, setShowFilters] = useState(() => params.get('docs') === 'alerta');
+  const [filters, setFilters] = useState<ListFilters>(() => ({ ...(params.get('docs') === 'alerta' ? { docs: 'alerta' } : {}), ...(params.get('ficha') === 'incompleta' ? { ficha: 'incompleta' } : {}) }));
+  const [showFilters, setShowFilters] = useState(() => params.get('docs') === 'alerta' || params.get('ficha') === 'incompleta');
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q), 250);
     return () => clearTimeout(t);
@@ -24,7 +24,7 @@ export default function Plantel() {
   const [categories, seasons, positions] = catalog.data ?? [{ items: [] }, { items: [] }, { items: [] }];
   const posName = (code: string | null) => positions.items.find((p) => p.code === code)?.name ?? '';
   const set = (k: keyof ListFilters, v: string) => setFilters((f) => ({ ...f, [k]: v || undefined }));
-  const extraCount = (['seasonId', 'status', 'fee', 'docs'] as const).filter((k) => filters[k]).length;
+  const extraCount = (['seasonId', 'status', 'fee', 'docs', 'ficha'] as const).filter((k) => filters[k]).length;
   const activeCats = categories.items.filter((c) => c.active);
   const count = list.data?.items.length;
 
@@ -75,6 +75,12 @@ export default function Plantel() {
               <option value="alerta">Vencidos o por vencer</option>
             </select>
           </label>
+          <label>Ficha
+            <select value={filters.ficha ?? ''} onChange={(e) => set('ficha', e.target.value)}>
+              <option value="">Todas</option>
+              <option value="incompleta">Incompletas</option>
+            </select>
+          </label>
           {extraCount > 0 && <button type="button" className="link" onClick={() => setFilters({})}>Limpiar filtros</button>}
         </div>
       )}
@@ -98,6 +104,7 @@ export default function Plantel() {
                 <span className="card-body">
                   <strong title={p.fullName}>{p.shortName}</strong>
                   <span className="muted small">{[posName(p.primaryPosition), `${p.age} años`, principal && `${principal.name}${extra ? ` +${extra}` : ''}`].filter(Boolean).join(' · ')}</span>
+                  {filters.ficha && !!p.missing?.length && <span className="muted small">Falta {missingText(p.missing)}</span>}
                 </span>
                 <span className="card-flags">
                   {p.status !== 'activo' && <span className={`chip status-${p.status}`}>{STATUS_LABEL[p.status]}</span>}

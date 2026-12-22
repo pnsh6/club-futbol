@@ -46,6 +46,8 @@ const RULES: Rule[] = [
   // Jugadores
   { m: 'GET', re: new RegExp(`^/players(/${ID})?$`), roles: READ_PLAYERS },
   { m: 'W', re: new RegExp(`^/players(/${ID}(/(status|enrollments|photo|documents))?)?$`), roles: ADMIN_SEC },
+  { m: 'W', re: new RegExp(`^/players/${ID}/(joined-on|proposal)$`), roles: ADMIN_SEC },
+  { m: 'GET', re: /^\/proposals$/, roles: READ_ADMIN },
   { m: 'W', re: new RegExp(`^/documents/${ID}$`), roles: ADMIN_SEC },
   { m: 'W', re: /^\/import$/, roles: ADMIN_SEC },
   { m: 'GET', re: new RegExp(`^/players/${ID}/sports$`), roles: READ_ADMIN },

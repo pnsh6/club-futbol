@@ -6,6 +6,7 @@ import FeeSummary from '../../components/FeeSummary';
 import { DebtAlert, DebtCard } from '../../components/DebtPanel';
 import PlayerHeader from '../../components/PlayerHeader';
 import { DOC_LABEL, EXPIRY_LABEL, formatDate } from '../../labels';
+import { Link } from 'react-router';
 import { useAsync } from '../../useAsync';
 import { EsqueletoFicha } from '../../components/Esqueleto';
 
@@ -34,7 +35,7 @@ export default function MiPerfil() {
               <div><b>{sp.red}</b><span>Rojas</span></div>
             </div>
             <p className="small muted" style={{ margin: 0 }}>
-              Asistencia: {sp.played} de {sp.total} partidos{sp.total ? ` (${Math.round((sp.played / sp.total) * 100)}%)` : ''} · Antigüedad: {d.seniority.text}
+              Asistencia: {sp.played} de {sp.total} partidos{sp.total ? ` (${Math.round((sp.played / sp.total) * 100)}%)` : ''} · {d.joinedEstimated ? d.seniority.text : `Antigüedad: ${d.seniority.text}`}
               {sp.suspended ? ' · Suspendido para el próximo partido' : ''}
             </p>
           </div>
@@ -44,16 +45,21 @@ export default function MiPerfil() {
       <FeeSummary playerId={p.id} fee={d.fee} debtLine={false} />
       <h2 className="sec">Mis datos</h2>
       <div className="panel">
+        {d.proposal && <p className="muted small">El club está revisando lo que indicaste: {[pos.items.find((x) => x.code === d.proposal!.position)?.name, d.proposal.joinedYear && `en el club desde ${d.proposal.joinedYear}`].filter(Boolean).join(' · ')}.</p>}
         <dl className="facts">
           <div className="row"><dt>RUT</dt><dd>{formatRut(p.rut)}</dd></div>
           <div className="row"><dt>Nacimiento</dt><dd>{formatDate(p.birthDate)}</dd></div>
           <div className="row"><dt>Teléfono</dt><dd>{p.phone ? formatPhone(p.phone) : '—'}</dd></div>
           <div className="row"><dt>Correo</dt><dd>{p.email ?? '—'}</dd></div>
+          <div className="row"><dt>Instagram</dt><dd>{p.instagram ? `@${p.instagram}` : '—'}</dd></div>
+          <div className="row"><dt>Dirección</dt><dd>{p.address ?? '—'}</dd></div>
+          <div className="row"><dt>Emergencia</dt><dd>{p.emergencyName ? `${p.emergencyName}${p.emergencyPhone ? ` · ${formatPhone(p.emergencyPhone)}` : ''}` : '—'}</dd></div>
           <div className="row"><dt>Seguro</dt><dd>{p.hasInsurance ? 'Sí' : 'No'}</dd></div>
           <div className="row"><dt>Documentos</dt><dd>{d.documents.length ? d.documents.map((x) => `${DOC_LABEL[x.docType]}: ${EXPIRY_LABEL[x.expiry].toLowerCase()}${x.expiresOn ? ` (${formatDate(x.expiresOn)})` : ''}`).join(' · ') : '—'}</dd></div>
         </dl>
+        <Link className="btn wide" to="/mi-perfil/editar">Editar mis datos</Link>
       </div>
-      <p className="muted small" style={{ textAlign: 'center' }}>Si algún dato está malo, avísale al secretario.</p>
+      <p className="muted small" style={{ textAlign: 'center' }}>Si tu nombre, RUT o fecha de nacimiento están malos, avísale al secretario.</p>
     </section>
   );
 }

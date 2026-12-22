@@ -334,7 +334,7 @@ export function PlanillaPartido() {
     <section className="planilla">
       <div className="panel match-head">
         <span className="kicker">{matchDayLabel(data.match.date)} · {data.match.categoryName}</span>
-        <span className="vs" style={{ fontSize: '1.2rem' }}>🆚 {data.match.rival.toUpperCase()}</span>
+        <span className="vs" style={{ fontSize: 'var(--t-xl)' }}>🆚 {data.match.rival.toUpperCase()}</span>
         <div className="score-input">
           <label><span className="sr-only">Goles del club</span><input aria-label="Goles del club" type="number" min={0} max={99} inputMode="numeric" value={gf} onChange={(e) => setGf(e.target.value)} /></label>
           <span>–</span>

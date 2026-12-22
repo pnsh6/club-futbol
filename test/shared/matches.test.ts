@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEGEND, coachBoard, countMarks, groupIsShort, positionGroup, type CoachRow, dtMessage, effectiveMark, orderRows, suspensionAfter, type CallRow, type MatchInfo } from '../../src/shared/matches';
+import { LEGEND, cadaPartidos, coachBoard, countMarks, groupIsShort, positionGroup, type CoachRow, dtMessage, effectiveMark, orderRows, suspensionAfter, suspensionLeft, type CallRow, type MatchInfo } from '../../src/shared/matches';
 
 const row = (name: string, over: Partial<CallRow> = {}): CallRow => ({
   playerId: name, name, categoryName: 'Super Senior', kind: 'plantel', status: 'por_confirmar', note: null,
@@ -123,5 +123,33 @@ describe('vista del entrenador', () => {
     expect(groupIsShort(b.groups[0])).toBe(true);
     expect(groupIsShort(b.groups[1])).toBe(false);
     expect(groupIsShort(b.groups[2])).toBe(false);
+  });
+});
+
+describe('cadaPartidos', () => {
+  it('dice cada cuántos partidos, o cuántos por partido', () => {
+    expect(cadaPartidos(3, 8)).toBe('1 cada 2,7 partidos');
+    expect(cadaPartidos(2, 8)).toBe('1 cada 4 partidos');
+    expect(cadaPartidos(10, 8)).toBe('1,3 por partido');
+    expect(cadaPartidos(8, 8)).toBe('1 por partido');
+    expect(cadaPartidos(0, 8)).toBeNull();
+    expect(cadaPartidos(2, 0)).toBeNull();
+  });
+});
+
+describe('suspensionLeft', () => {
+  const sheet = (pendingGames: number, awaitingRuling = false) => ({ pendingGames, awaitingRuling, yellows: 0 });
+  it('planilla y liga no se suman; vale la mayor', () => {
+    expect(suspensionLeft(sheet(0), 0)).toBeNull();
+    expect(suspensionLeft(sheet(2), 3)).toEqual({ kind: 'fechas', games: 3 });
+    expect(suspensionLeft(sheet(1), 0)).toEqual({ kind: 'fechas', games: 1 });
+  });
+  it('espera el fallo hasta que la liga publica las fechas', () => {
+    expect(suspensionLeft(sheet(0, true), 0)).toEqual({ kind: 'fallo' });
+    expect(suspensionLeft(sheet(0, true), 4)).toEqual({ kind: 'fechas', games: 4 });
+  });
+  it('expulsado de la liga', () => {
+    expect(suspensionLeft(sheet(0), Infinity)).toEqual({ kind: 'expulsado' });
+    expect(suspensionLeft(sheet(898), 0)).toEqual({ kind: 'expulsado' });
   });
 });

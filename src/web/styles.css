@@ -1122,7 +1122,6 @@ button.action { font-family: inherit; cursor: pointer; }
 .deudas .card.paid { opacity: .65; }
 .debt-card .debt-total dd { font-size: var(--t-xl); }
 .debt-card .debt-total dt { align-self: center; }
-.debt-card dd.paid { color: #0a7a45; font-weight: 650; }
 .debt-actions { justify-content: space-between !important; }
 .debt-hint { margin: -4px 2px 0; }
 .debt-concepts { display: grid; gap: 8px; }
@@ -1142,13 +1141,35 @@ button.action { font-family: inherit; cursor: pointer; }
 .debt-target .opt.on { border: 2px solid var(--green); }
 .debt-target .opt > span { display: grid; }
 .debt-target .opt small { color: var(--muted); }
-.debt-alert { display: grid; gap: 2px; border-radius: 18px; padding: 16px 16px; background: rgba(120, 40, 160, .12); border: 1px solid rgba(120, 40, 160, .25); margin-bottom: 12px; }
-.debt-alert b { color: #5b1f7a; }
-.debt-alert span { font-size: var(--t-sm); }
-.debt-alert.bad { background: rgba(255, 90, 80, .14); border-color: rgba(192, 38, 27, .3); }
-.debt-alert.bad b { color: var(--danger); }
-.how-to-pay { background: rgba(255, 255, 255, .8); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px; font-size: var(--t-sm); }
-.how-to-pay p { margin: 2px 0 0; white-space: pre-line; }
+.debt-mine { background: rgba(120, 40, 160, .12); border-color: rgba(120, 40, 160, .25); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.debt-mine-top, .debt-done { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.debt-mine-top > div { min-width: 0; }
+.debt-mine h2, .debt-done h2 { font-size: var(--t-md); }
+.debt-mine p { font-size: var(--t-sm); }
+.debt-mine-top strong { font-size: var(--t-xl); font-weight: 800; letter-spacing: -.02em; color: #5b1f7a; }
+.debt-mine.bad { background: rgba(255, 90, 80, .14); border-color: rgba(192, 38, 27, .3); }
+.debt-mine.bad .debt-mine-top strong { color: var(--danger); }
+.how-to-pay { font-size: var(--t-md); white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Mi temporada: anillo de asistencia y promedios */
+.season-stats { display: flex; align-items: center; gap: 20px; }
+.season-ring { position: relative; flex: none; width: 104px; height: 104px; display: grid; place-items: center; text-align: center; line-height: 1.1; }
+.season-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.season-ring .bg { stroke: var(--line); }
+.season-ring .fg { stroke: var(--green); }
+.season-ring b { font-size: var(--t-xl); }
+.season-ring small { font-weight: 600; color: var(--muted); }
+.season-ring span { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--muted); }
+.season-stats ul { flex: 1; min-width: 0; }
+.season-stats li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; font-size: var(--t-sm); }
+.season-stats li + li { border-top: 1px solid var(--line); }
+.season-stats li > span { display: grid; }
+.season-stats li small { font-size: var(--t-xs); color: var(--muted); }
+.season-stats li b { font-size: var(--t-lg); white-space: nowrap; }
+.season-stats .cards { display: flex; gap: 10px; }
+.season-stats .cards span { display: inline-flex; align-items: center; gap: 5px; }
+.season-stats .cards i { width: 11px; height: 15px; border-radius: 3px; background: #f2b90c; }
+.season-stats .cards i.red { background: #d3281c; }
 .debt-line { margin-top: 4px; }
 
 /* ---- Arreglos de choque entre estilos ---- */

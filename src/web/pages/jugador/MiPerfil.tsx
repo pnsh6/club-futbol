@@ -3,8 +3,9 @@ import { formatRut } from '../../../shared/rut';
 import { api } from '../../api';
 import { useMe } from '../../auth';
 import FeeSummary from '../../components/FeeSummary';
-import { DebtAlert, DebtCard } from '../../components/DebtPanel';
+import { DebtCard } from '../../components/DebtPanel';
 import PlayerHeader from '../../components/PlayerHeader';
+import SeasonStats from '../../components/SeasonStats';
 import { DOC_LABEL, EXPIRY_LABEL, formatDate } from '../../labels';
 import { Link } from 'react-router';
 import { useAsync } from '../../useAsync';
@@ -22,33 +23,20 @@ export default function MiPerfil() {
   const p = d.player;
   return (
     <section className="mi-perfil">
-      <DebtAlert debts={debts} />
+      {debts.filter((x) => x.balance > 0).map((x) => <DebtCard key={x.id} debt={x} howToPay={fees?.howToPay ?? null} />)}
       <PlayerHeader detail={d} positions={pos.items} />
-      {sp && (
-        <>
-          <h2 className="sec">Mi temporada{sp.seasonName ? ` ${sp.seasonName}` : ''}</h2>
-          <div className="panel">
-            <div className="kpis k4">
-              <div><b>{sp.played}</b><span>Partidos</span></div>
-              <div><b>{sp.goals}</b><span>Goles</span></div>
-              <div><b>{sp.yellow}</b><span>Amarillas</span></div>
-              <div><b>{sp.red}</b><span>Rojas</span></div>
-            </div>
-            <p className="small muted" style={{ margin: 0 }}>
-              Asistencia: {sp.played} de {sp.total} partidos{sp.total ? ` (${Math.round((sp.played / sp.total) * 100)}%)` : ''} · {d.joinedEstimated ? d.seniority.text : `Antigüedad: ${d.seniority.text}`}
-              {sp.suspended ? ' · Suspendido para el próximo partido' : ''}
-            </p>
-          </div>
-        </>
-      )}
-      {debts.map((x) => <DebtCard key={x.id} debt={x} howToPay={fees?.howToPay ?? null} />)}
+      {sp && <SeasonStats stats={sp} />}
       <FeeSummary playerId={p.id} fee={d.fee} debtLine={false} />
+      {debts.filter((x) => x.balance === 0).map((x) => (
+        <section key={x.id} className="panel debt-done" aria-label={`Deuda ${x.year}`}><h2>Deuda {x.year}</h2><span className="chip fee-al_dia">Pagada</span></section>
+      ))}
       <h2 className="sec">Mis datos</h2>
       <div className="panel">
         {d.proposal && <p className="muted small">El club está revisando lo que indicaste: {[pos.items.find((x) => x.code === d.proposal!.position)?.name, d.proposal.joinedYear && `en el club desde ${d.proposal.joinedYear}`].filter(Boolean).join(' · ')}.</p>}
         <dl className="facts">
           <div className="row"><dt>RUT</dt><dd>{formatRut(p.rut)}</dd></div>
           <div className="row"><dt>Nacimiento</dt><dd>{formatDate(p.birthDate)}</dd></div>
+          <div className="row"><dt>Antigüedad</dt><dd>{d.joinedEstimated ? 'Por confirmar' : d.seniority.text.replace(/ en el club, en .*$/, '')}</dd></div>
           <div className="row"><dt>Teléfono</dt><dd>{p.phone ? formatPhone(p.phone) : '—'}</dd></div>
           <div className="row"><dt>Correo</dt><dd>{p.email ?? '—'}</dd></div>
           <div className="row"><dt>Instagram</dt><dd>{p.instagram ? `@${p.instagram}` : '—'}</dd></div>

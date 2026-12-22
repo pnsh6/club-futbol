@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { CONCEPT_LABEL, debtWhat } from '../../shared/reminder';
 import type { DebtConcept, OldDebtView, PaymentMethod } from '../../shared/types';
 import { ApiFailure, api, failureText } from '../api';
@@ -7,6 +7,7 @@ import { METHOD_LABEL, clp, formatDate } from '../labels';
 import { useToast } from '../toast';
 import { Ocupado } from './Cargando';
 import MoneyInput from './MoneyInput';
+import { Sheet } from './Sheet';
 
 const CONCEPTS = Object.keys(CONCEPT_LABEL) as DebtConcept[];
 
@@ -210,50 +211,35 @@ export function DebtPanel({ debt, today, paying, setPaying, feesLabel, onPayFees
   );
 }
 
-/** Lo que ve el propio jugador: cuánto debe de la temporada anterior, lo pagado, el plazo y cómo pagar. Solo lectura. */
+/** "Cuotas sep a dic 2026" bajo el título "Deuda 2026": el año no se repite. */
+const whatWithoutYear = (d: OldDebtView) => debtWhat(d).replace(new RegExp(`\\s+(de\\s+)?${d.year}$`), '');
+
+/** Lo que ve el propio jugador arriba de su perfil: cuánto le falta, hasta cuándo y cómo pagar. Solo lectura. */
 export function DebtCard({ debt, howToPay }: { debt: OldDebtView; howToPay: string | null }) {
-  const pct = debt.amount ? Math.round(((debt.paid + debt.waived) / debt.amount) * 100) : 0;
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   return (
-    <section className="panel debt-card" aria-label={`Deuda temporada ${debt.year}`}>
-      <div className="fee-head">
-        <h2>Deuda temporada {debt.year}</h2>
-        {debt.balance === 0 && <span className="chip fee-al_dia">Pagada</span>}
-      </div>
-      <dl className="facts debt-facts">
-        <div className="row"><dt>De qué es</dt><dd>{debtWhat(debt)}</dd></div>
-        <div className="row"><dt>Total</dt><dd>{clp(debt.amount)}</dd></div>
-        <div className="row"><dt>Ya pagaste</dt><dd className="paid">{clp(debt.paid)}</dd></div>
-        {debt.waived > 0 && <div className="row"><dt>Te perdonaron</dt><dd>{clp(debt.waived)}</dd></div>}
-      </dl>
-      <div className="debt-bar" role="progressbar" aria-label="Avance del pago" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
-      <dl className="facts debt-facts">
-        <div className="row debt-total"><dt>Te falta</dt><dd>{clp(debt.balance)}</dd></div>
-        {debt.dueOn && <div className="row"><dt>Plazo</dt><dd className={debt.overdue ? 'fee-atrasado' : undefined}>{formatDate(debt.dueOn)}{debt.overdue ? ' · vencido' : ''}</dd></div>}
-      </dl>
-      {debt.payments.length > 0 && <p className="muted small">Tus pagos: {debt.payments.map((p) => `${formatDate(p.paidOn)} · ${clp(p.amount)}`).join(' · ')}</p>}
-      {debt.balance > 0 && (
-        <div className="how-to-pay">
-          <strong>Cómo pagar</strong>
-          <p>{howToPay ?? 'Transfiere a la cuenta del club y envía el comprobante al tesorero.'}</p>
+    <section className={`panel debt-mine${debt.overdue ? ' bad' : ''}`} aria-label={`Deuda ${debt.year}`}>
+      <div className="debt-mine-top">
+        <div>
+          <h2>Deuda {debt.year}</h2>
+          <p>{whatWithoutYear(debt)}</p>
         </div>
+        <strong>{clp(debt.balance)}</strong>
+      </div>
+      <div>
+        {debt.paid > 0 && <p>Ya abonaste {clp(debt.paid)} de {clp(debt.amount)}.</p>}
+        {debt.waived > 0 && <p>El club te perdonó {clp(debt.waived)}.</p>}
+        <p>{debt.overdue ? `Venció el ${formatDate(debt.dueOn)}. No puedes jugar hasta pagarla.`
+          : debt.dueOn ? `Paga antes del ${formatDate(debt.dueOn)} para seguir jugando.` : 'Coordina el pago con el club.'}</p>
+      </div>
+      <button type="button" className="btn wide" onClick={() => setOpen(true)}>Cómo pagar</button>
+      {open && (
+        <Sheet title="Cómo pagar" onClose={close}>
+          <p className="how-to-pay">{howToPay ?? 'Transfiere a la cuenta del club y envía el comprobante al tesorero.'}</p>
+          {debt.payments.length > 0 && <p className="muted small">Tus pagos: {debt.payments.map((p) => `${formatDate(p.paidOn)} · ${clp(p.amount)}`).join(' · ')}</p>}
+        </Sheet>
       )}
     </section>
-  );
-}
-
-/** Aviso arriba del perfil del jugador cuando debe algo de una temporada anterior. */
-export function DebtAlert({ debts }: { debts: OldDebtView[] }) {
-  const owed = debts.filter((d) => d.balance > 0);
-  if (!owed.length) return null;
-  const total = owed.reduce((a, d) => a + d.balance, 0);
-  const years = [...new Set(owed.map((d) => d.year))].join(' y ');
-  const due = owed.map((d) => d.dueOn).filter((x): x is string => !!x).sort()[0];
-  const overdue = owed.some((d) => d.overdue);
-  return (
-    <div className={`debt-alert${overdue ? ' bad' : ''}`} role="status">
-      <b>Tienes una deuda de {years}: {clp(total)}</b>
-      <span>{overdue ? 'Pasó el plazo: no estás habilitado para los partidos hasta que la pagues.'
-        : due ? `Págala antes del ${formatDate(due)} para seguir habilitado en los partidos.` : 'Coordina el pago con el club.'}</span>
-    </div>
   );
 }

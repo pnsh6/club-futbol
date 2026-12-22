@@ -113,7 +113,14 @@ describe('partidos', () => {
     expect(await susp(ids[4], a)).toBe(false);
     expect(await susp(ids[4], b)).toBe(true);
     const st = (await api(`/api/players/${a}/sports`)).data;
-    expect(st).toMatchObject({ played: 3, total: 4, yellow: 3, goals: 0, suspended: false });
+    expect(st).toMatchObject({ played: 3, total: 4, yellow: 3, goals: 0, suspended: false, suspension: null });
+    const left = async () => (await api(`/api/players/${b}/sports`)).data.suspension;
+    expect(await left()).toEqual({ kind: 'fallo' });
+    // La liga fija 3 fechas: ya se cumplió una (22/10); con otro partido jugado queda 1.
+    await sheet(ids[2], [y(a), { playerId: b, goals: 0, yellow: 0, red: true, redGames: 3 }]);
+    expect(await left()).toEqual({ kind: 'fechas', games: 2 });
+    await sheet(ids[4], []);
+    expect(await left()).toEqual({ kind: 'fechas', games: 1 });
   });
 
   it('sube y descarga fotos de la planilla', async () => {

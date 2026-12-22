@@ -175,6 +175,16 @@ export type MatchListItem = {
   id: string; categoryId: string; categoryName: string; date: string; rival: string; kickoffTime: string | null; field: string | null;
   played: boolean; goalsFor: number | null; goalsAgainst: number | null;
   counts: { va: number; no_va: number; por_confirmar: number; fuera: number }; attended: number; yellows: number; reds: number;
+  presentationTime?: string | null;
+  /** Solo para el jugador: su respuesta y lo que hizo. Null si no estaba en la convocatoria. */
+  mine?: MyMatch | null;
+};
+export type MyMatch = { status: import('./matches').CallStatus; blocked: boolean; attended: boolean; goals: number; yellow: number; red: boolean };
+/** Partido jugado como lo ve el jugador: sin tarjetas ni asistencia de sus compañeros. */
+export type MatchSummary = {
+  match: { id: string; categoryId: string; categoryName: string; date: string; rival: string; goalsFor: number | null; goalsAgainst: number | null };
+  scorers: { playerId: string; name: string; goals: number }[];
+  mine: { attended: boolean; goals: number; yellow: number; red: boolean } | null;
 };
 export type MatchRow = import('./matches').CallRow & { attended: boolean; goals: number; yellow: number; red: boolean; redGames: number | null; yellowsAfter: number; position: string | null; positionName: string | null };
 export type MatchDetail = {

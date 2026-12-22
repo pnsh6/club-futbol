@@ -10,6 +10,7 @@ import { ToastProvider } from './toast';
 import { Split } from './components/Split';
 import Usuarios, { UsuarioForm, AccesoJugadores } from './pages/Usuarios';
 import Club from './pages/jugador/Club';
+import ResumenPartido from './pages/jugador/ResumenPartido';
 import MiPerfil from './pages/jugador/MiPerfil';
 import MisDatos, { CompletarDatos } from './pages/jugador/MisDatos';
 import Propuestas from './pages/Propuestas';
@@ -93,6 +94,7 @@ function Shell() {
           <Route path="/usuarios/jugadores" element={<AccesoJugadores />} />
           <Route path="/usuarios/:id" element={<UsuarioForm />} />
           <Route path="/club" element={<Club />} />
+          <Route path="/club/partidos/:id" element={<ResumenPartido />} />
           <Route path="/mi-perfil" element={<MiPerfil />} />
           <Route path="/mi-perfil/editar" element={<MisDatos />} />
         </Routes>

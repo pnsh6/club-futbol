@@ -1,4 +1,3 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { todayInChile } from '../../shared/dates';
 import { availabilityOpen, mondayOf } from '../../shared/formations';
@@ -12,6 +11,7 @@ import { pageAllowed, useMe } from '../auth';
 import { dayDate } from '../labels';
 import { BallIcon } from '../components/Icons';
 import { Crest, countdown } from './Partidos';
+import { Carrusel } from '../components/Carrusel';
 import { CategoryTabs, useCategory } from '../components/CategoryTabs';
 import { EsqueletoLista, EsqueletoPanel, EsqueletoPartido } from '../components/Esqueleto';
 
@@ -67,35 +67,11 @@ function MatchCard({ m, kind, today, rivalCrest }: { m: MatchListItem; kind: 'ju
 function Carousel({ items, today, crests }: { items: MatchListItem[]; today: string; crests: Record<string, string> }) {
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
   const nextIdx = sorted.findIndex((m) => !m.played);
-  const start = nextIdx >= 0 ? nextIdx : sorted.length - 1;
-  const [at, setAt] = useState(start);
-  const ref = useRef<HTMLDivElement>(null);
-  const go = (i: number, smooth = true) => {
-    const el = ref.current?.children[i] as HTMLElement | undefined;
-    if (el && ref.current) ref.current.scrollTo?.({ left: el.offsetLeft - ref.current.offsetLeft - 12, behavior: smooth ? 'smooth' : 'auto' });
-    setAt(i);
-  };
-  useLayoutEffect(() => { go(start, false); }, [start, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const onScroll = () => {
-    const c = ref.current; if (!c) return;
-    const kids = Array.from(c.children) as HTMLElement[];
-    const mid = c.scrollLeft + c.clientWidth / 2;
-    let best = 0, dist = Infinity;
-    kids.forEach((k, i) => { const d = Math.abs(k.offsetLeft - c.offsetLeft + k.clientWidth / 2 - mid); if (d < dist) { dist = d; best = i; } });
-    setAt(best);
-  };
   if (sorted.length === 0) return <div className="panel empty"><p>No hay partidos todavía.</p></div>;
   return (
-    <div className="mcar-wrap">
-      <div className="mcar" ref={ref} onScroll={onScroll}>
-        {sorted.map((m, i) => <MatchCard key={m.id} m={m} today={today} rivalCrest={crestFor(crests, m.rival)} kind={m.played ? 'jugado' : i === nextIdx ? 'proximo' : 'futuro'} />)}
-      </div>
-      <div className="mcar-nav">
-        <button type="button" className="link" aria-label="Partido anterior" disabled={at <= 0} onClick={() => go(at - 1)}>‹</button>
-        <div className="dots" aria-hidden="true">{sorted.map((m, i) => <i key={m.id} className={i === at ? 'on' : i === nextIdx ? 'nx' : ''} />)}</div>
-        <button type="button" className="link" aria-label="Partido siguiente" disabled={at >= sorted.length - 1} onClick={() => go(at + 1)}>›</button>
-      </div>
-    </div>
+    <Carrusel start={nextIdx >= 0 ? nextIdx : sorted.length - 1} mark={nextIdx}>
+      {sorted.map((m, i) => <MatchCard key={m.id} m={m} today={today} rivalCrest={crestFor(crests, m.rival)} kind={m.played ? 'jugado' : i === nextIdx ? 'proximo' : 'futuro'} />)}
+    </Carrusel>
   );
 }
 

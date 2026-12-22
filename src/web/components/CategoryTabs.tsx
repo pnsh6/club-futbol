@@ -25,13 +25,15 @@ export function useCategory(cats: Pick<Category, 'id'>[], allowAll: boolean): [s
 }
 
 /** Pestañas de categoría: iguales en todas las listas; "Todas" al inicio donde tiene sentido. */
-export function CategoryTabs({ cats, value, onChange, allowAll = false }: {
+export function CategoryTabs({ cats, value, onChange, allowAll = false, pending = [] }: {
   cats: Pick<Category, 'id' | 'name'>[]; value: string; onChange: (id: string) => void; allowAll?: boolean;
+  /** Categorías con algo por responder: llevan un punto. */
+  pending?: string[];
 }) {
   if (cats.length < (allowAll ? 2 : 1)) return null;
   const tab = (id: string, name: string) => (
     <button key={id || 'todas'} type="button" role="tab" aria-selected={value === id} className={value === id ? 'on' : ''} onClick={() => onChange(id)}
-      ref={value === id ? (el) => { el?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); } : undefined}>{name}</button>
+      ref={value === id ? (el) => { el?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); } : undefined}>{name}{pending.includes(id) && <i className="pend" role="img" aria-label="por confirmar" />}</button>
   );
   return (
     <div className="cattabs" role="tablist" aria-label="Categoría">

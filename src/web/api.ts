@@ -1,5 +1,5 @@
 import type {
-  Category, CoachPlayer, MatchPlan, Squad, FeeConfig, MatchDetail, MatchListItem, MatchStats, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, OldDebtList, OldDebtView, DebtConcept, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, ProposalItem, RosterResponse, Season,
+  Category, CoachPlayer, MatchPlan, Squad, FeeConfig, MatchDetail, MatchListItem, MatchStats, MatchSummary, PlayerSports, FeeMonthView, PaymentMethod, PlayerFees, OldDebtList, OldDebtView, DebtConcept, ImportResult, ImportRow, PlayerDetail, PlayerListItem, PlayerStatus, Position, ProposalItem, RosterResponse, Season,
 } from '../shared/types';
 import type { CallStatus } from '../shared/matches';
 import type { LeagueData } from '../shared/league';
@@ -191,6 +191,7 @@ export const api = {
     create: (body: MatchInput & { categoryId: string }) => call<{ id: string }>('POST', '/api/matches', body),
     update: (id: string, body: MatchInput) => call<{ ok: true }>('PUT', `/api/matches/${id}`, body),
     remove: (id: string) => call<{ ok: true }>('DELETE', `/api/matches/${id}`),
+    summary: (id: string) => call<MatchSummary>('GET', `/api/matches/${id}/resumen`),
     mine: (id: string) => call<{ status: CallStatus; open: boolean; blocked: 'suspendido' | 'lesionado' | null }>('GET', `/api/matches/${id}/yo`),
     answer: (id: string, status: 'va' | 'no_va' | 'trabajo') => call<{ ok: true; status: CallStatus }>('PUT', `/api/matches/${id}/yo`, { status }),
     setCall: (id: string, playerId: string, body: { status?: CallStatus; note?: string | null }) => call<{ ok: true }>('PUT', `/api/matches/${id}/players/${playerId}`, body),

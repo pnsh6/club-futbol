@@ -1,6 +1,6 @@
 import { countMarks, suspensionAfter, suspensionLeft, EXPELLED, teamStats, type CallStatus, type CardEvent } from '../../shared/matches';
 import { displayName, initialName } from '../../shared/names';
-import type { MatchDetail, MatchListItem, MatchRow, MatchStats, PlayerSports } from '../../shared/types';
+import type { MatchDetail, MatchListItem, MatchRow, MatchStats, MatchSummary, PlayerSports } from '../../shared/types';
 import { getFeeProvider } from '../fees';
 import type { Env } from '../index';
 import { fileUrl } from './players';
@@ -183,7 +183,7 @@ export async function loadMatchDetail(env: Env, today: string, id: string): Prom
   };
 }
 
-export async function listMatches(env: Env, today: string, categoryId: string | undefined): Promise<MatchListItem[]> {
+export async function listMatches(env: Env, today: string, categoryId: string | undefined, playerId?: string | null): Promise<MatchListItem[]> {
   const db = env.DB;
   const where = categoryId ? 'WHERE m.season_id = (SELECT id FROM seasons WHERE is_current=1) AND m.category_id=?' : 'WHERE m.season_id = (SELECT id FROM seasons WHERE is_current=1)';
   const stmt = db.prepare(`${SELECT_MATCH} ${where}`);
@@ -191,16 +191,31 @@ export async function listMatches(env: Env, today: string, categoryId: string | 
   const rowsOf = await loadMatchRows(env, today, ms);
   const items: MatchListItem[] = ms.map((m) => {
     const rows = rowsOf.get(m.id)!;
+    const me = playerId ? rows.find((r) => r.playerId === playerId) : undefined;
     return {
       id: m.id, categoryId: m.category_id, categoryName: m.category_name, date: m.match_date, rival: m.rival, kickoffTime: m.kickoff_time, field: m.field,
       played: Boolean(m.played), goalsFor: m.goals_for, goalsAgainst: m.goals_against,
       counts: countMarks(rows), attended: rows.filter((r) => r.attended).length,
       yellows: rows.reduce((a, r) => a + r.yellow, 0), reds: rows.filter((r) => r.red).length,
+      presentationTime: m.presentation_time,
+      ...(playerId ? { mine: me ? { status: me.status, blocked: me.suspended || me.injured, attended: me.attended, goals: me.goals, yellow: me.yellow, red: me.red } : null } : {}),
     };
   });
   const upcoming = items.filter((i) => !i.played).sort((a, b) => a.date.localeCompare(b.date) || (a.kickoffTime ?? '').localeCompare(b.kickoffTime ?? ''));
   const played = items.filter((i) => i.played).sort((a, b) => b.date.localeCompare(a.date) || (b.kickoffTime ?? '').localeCompare(a.kickoffTime ?? ''));
   return [...upcoming, ...played];
+}
+
+/** Resumen de un partido jugado para un jugador: resultado, goles y solo su propia participación. */
+export async function matchSummary(db: D1Database, m: MatchRec, playerId: string): Promise<MatchSummary> {
+  const { results } = await db.prepare(`SELECT mp.player_id, mp.goals, p.first_names, p.last_names FROM match_players mp JOIN players p ON p.id = mp.player_id
+      WHERE mp.match_id=? AND mp.goals > 0 ORDER BY mp.goals DESC, p.last_names`).bind(m.id).all<{ player_id: string; goals: number; first_names: string; last_names: string }>();
+  const me = await db.prepare('SELECT * FROM match_players WHERE match_id=? AND player_id=?').bind(m.id, playerId).first<MP>();
+  return {
+    match: { id: m.id, categoryId: m.category_id, categoryName: m.category_name, date: m.match_date, rival: m.rival, goalsFor: m.goals_for, goalsAgainst: m.goals_against },
+    scorers: results.map((r) => ({ playerId: r.player_id, name: initialName(r.first_names, r.last_names), goals: r.goals })),
+    mine: me ? { attended: Boolean(me.attended), goals: me.goals, yellow: me.yellow, red: Boolean(me.red) } : null,
+  };
 }
 
 /** Asistencia y tarjetas del jugador en su categoría principal de la temporada actual. */

@@ -92,8 +92,8 @@ it('en la ficha solo resume lo pagado y lo adeudado, sin acciones', async () => 
   expect(await screen.findByText('$35.000')).toBeInTheDocument();
   expect(screen.getByText('$30.000')).toBeInTheDocument();
   expect(screen.getByText('2 de 5')).toBeInTheDocument();
-  expect(screen.getByText('Con abono: $5.000 de $15.000 (May)')).toBeInTheDocument();
-  expect(screen.getByText('1 sin pagar · 1 sin cobro')).toBeInTheDocument();
+  expect(screen.getByText('Con abono: $5.000 de $15.000 (May, atrasada)')).toBeInTheDocument();
+  expect(screen.getByText('1 atrasada · 1 sin cobro')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Registrar pago' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument();
 });

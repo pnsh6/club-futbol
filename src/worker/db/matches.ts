@@ -188,6 +188,19 @@ export async function listMatches(env: Env, today: string, categoryId: string | 
   const where = categoryId ? 'WHERE m.season_id = (SELECT id FROM seasons WHERE is_current=1) AND m.category_id=?' : 'WHERE m.season_id = (SELECT id FROM seasons WHERE is_current=1)';
   const stmt = db.prepare(`${SELECT_MATCH} ${where}`);
   const { results: ms } = await (categoryId ? stmt.bind(categoryId) : stmt).all<MatchRec>();
+  return toListItems(env, today, ms, playerId);
+}
+
+/** Partidos de la temporada a los que el jugador va de apoyo, en categorías donde no está inscrito. */
+export async function supportMatches(env: Env, today: string, playerId: string): Promise<MatchListItem[]> {
+  const { results: ms } = await env.DB.prepare(`${SELECT_MATCH} JOIN match_players mp ON mp.match_id = m.id AND mp.player_id = ?1
+      WHERE m.season_id = (SELECT id FROM seasons WHERE is_current=1)
+        AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.player_id = ?1 AND e.season_id = m.season_id AND e.category_id = m.category_id)`)
+    .bind(playerId).all<MatchRec>();
+  return toListItems(env, today, ms, playerId);
+}
+
+async function toListItems(env: Env, today: string, ms: MatchRec[], playerId?: string | null): Promise<MatchListItem[]> {
   const rowsOf = await loadMatchRows(env, today, ms);
   const items: MatchListItem[] = ms.map((m) => {
     const rows = rowsOf.get(m.id)!;

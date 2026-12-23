@@ -67,4 +67,15 @@ describe('inicio del jugador', () => {
     expect(await screen.findByText(/cuando parta el campeonato/)).toBeInTheDocument();
     expect(screen.queryByText(/planilla/)).not.toBeInTheDocument();
   });
+
+  it('muestra el partido al que va de apoyo, con su categoría, y deja confirmar', async () => {
+    show(me, {
+      'GET /api/matches': { items: [] },
+      'GET /api/matches/apoyo': { items: [{ ...soon(), categoryId: 'c9', categoryName: 'Dorados' }] },
+      'GET /api/matches/:id/yo': { status: 'por_confirmar', open: true, blocked: null },
+      'GET /api/league': { configured: false },
+    });
+    expect(await screen.findByText('Apoyo a Dorados')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /✓ Voy/ })).toBeInTheDocument();
+  });
 });

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { callUpdateSchema, matchCreateSchema, matchFieldsSchema, selfCallSchema, sheetSchema, supportSchema } from '../../shared/schemas';
-import { createMatch, getMatch, listMatches, loadMatchDetail, matchStats, matchSummary, playerSports } from '../db/matches';
+import { createMatch, getMatch, listMatches, loadMatchDetail, matchStats, matchSummary, supportMatches, playerSports } from '../db/matches';
 import { fileUrl } from '../db/players';
 import { ApiError, nowIso, parseBody, uuid } from '../http';
 import type { AppEnv } from '../index';
@@ -24,6 +24,13 @@ matches.get('/matches/stats', async (c) => {
 });
 
 matches.get('/matches', async (c) => c.json({ items: await listMatches(c.env, c.var.today, c.req.query('categoryId') || undefined, c.var.user?.role === 'jugador' ? c.var.user.playerId : null) }));
+
+/** Partidos en que el jugador va de apoyo a otra categoría. */
+matches.get('/matches/apoyo', async (c) => {
+  const me = c.var.user;
+  if (!me?.playerId) throw new ApiError(403, 'sin_permiso');
+  return c.json({ items: await supportMatches(c.env, c.var.today, me.playerId) });
+});
 
 matches.post('/matches', async (c) => {
   const b = await parseBody(c, matchCreateSchema);

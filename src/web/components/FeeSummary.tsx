@@ -8,7 +8,7 @@ import { useAsync } from '../useAsync';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Resumen de cuotas para la ficha (Plantel): condición, cuotas pagadas / con abono / sin pagar, pagado y deuda. Con `links`, lleva a los pagos y a registrar uno. */
+/** Resumen de cuotas para la ficha (Plantel): condición, cuotas pagadas / con abono / atrasadas / por vencer, pagado y deuda. Con `links`, lleva a los pagos y a registrar uno. */
 export default function FeeSummary({ playerId, fee, links = false, debtLine = true }: { playerId: string; fee: FeeStatus; links?: boolean; debtLine?: boolean }) {
   const canPay = useCan('POST', `/players/${playerId}/payments`);
   const res = useAsync(() => api.fees.playerFees(playerId), [playerId]);
@@ -17,11 +17,14 @@ export default function FeeSummary({ playerId, fee, links = false, debtLine = tr
   const months = current?.months ?? [];
   const paidCount = months.filter((m) => m.state === 'pagado').length;
   const partial = months.filter((m) => m.state !== 'pagado' && m.paid > 0);
-  const unpaid = months.filter((m) => (m.state === 'vencido' || m.state === 'pendiente') && m.paid === 0).length;
+  const late = months.filter((m) => m.state === 'vencido' && m.paid === 0).length;
+  const upcoming = months.filter((m) => m.state === 'pendiente' && m.paid === 0).length;
+  const unpaid = late + upcoming;
   const waived = months.filter((m) => m.state === 'sin_cobro').length;
   const paidSeason = current
     ? f!.payments.flatMap((p) => p.allocations).filter((a) => a.seasonId === current.seasonId).reduce((a, x) => a + x.amount, 0)
     : 0;
+  const rest = [late && plural(late, 'atrasada', 'atrasadas'), upcoming && `${upcoming} por vencer`, waived && `${waived} sin cobro`].filter(Boolean).join(' · ');
   const label = FEE_LABEL[fee.status];
 
   return (
@@ -35,8 +38,8 @@ export default function FeeSummary({ playerId, fee, links = false, debtLine = tr
         <>
           <ul className="plain fee-counts">
             <li><strong>{paidCount} de {months.length}</strong> cuotas pagadas</li>
-            {partial.map((m) => <li key={m.month}>Con abono: {clp(m.paid)} de {clp(m.amount)} ({MONTH_SHORT[m.month]})</li>)}
-            <li>{plural(unpaid, 'sin pagar', 'sin pagar')}{waived ? ` · ${waived} sin cobro` : ''}</li>
+            {partial.map((m) => <li key={m.month}>Con abono: {clp(m.paid)} de {clp(m.amount)} ({MONTH_SHORT[m.month]}{m.state === 'vencido' ? ', atrasada' : ''})</li>)}
+            {rest && <li>{rest}</li>}
           </ul>
           <dl className="facts">
             <div className="row"><dt>Pagado {current.seasonName}</dt><dd>{clp(paidSeason)}</dd></div>

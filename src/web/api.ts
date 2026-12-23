@@ -191,6 +191,7 @@ export const api = {
     create: (body: MatchInput & { categoryId: string }) => call<{ id: string }>('POST', '/api/matches', body),
     update: (id: string, body: MatchInput) => call<{ ok: true }>('PUT', `/api/matches/${id}`, body),
     remove: (id: string) => call<{ ok: true }>('DELETE', `/api/matches/${id}`),
+    support: () => call<{ items: MatchListItem[] }>('GET', '/api/matches/apoyo'),
     summary: (id: string) => call<MatchSummary>('GET', `/api/matches/${id}/resumen`),
     mine: (id: string) => call<{ status: CallStatus; open: boolean; blocked: 'suspendido' | 'lesionado' | null }>('GET', `/api/matches/${id}/yo`),
     answer: (id: string, status: 'va' | 'no_va' | 'trabajo') => call<{ ok: true; status: CallStatus }>('PUT', `/api/matches/${id}/yo`, { status }),

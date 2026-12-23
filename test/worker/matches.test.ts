@@ -112,6 +112,21 @@ describe('partidos', () => {
     expect((await api(`/api/matches/${id}/resumen`, { as: { role: 'dt', categories: [CAT] } })).status).toBe(403);
   });
 
+  it('quien va de apoyo a otra categoría ve ese partido y puede confirmar', async () => {
+    const id = await newMatch({ date: '2026-12-21' });
+    const other = await newMatch({ date: '2026-12-22' });
+    await api(`/api/matches/${id}/support`, { method: 'POST', json: { playerId: support } });
+    const me = { as: { role: 'jugador', categories: ['cat-dorados'], player: support } };
+    const items = (await api('/api/matches/apoyo', me)).data.items;
+    expect(items.map((m: any) => m.id)).toContain(id);
+    expect(items.map((m: any) => m.id)).not.toContain(other);
+    expect(items.find((m: any) => m.id === id)).toMatchObject({ categoryName: 'Súper Senior', mine: { status: 'por_confirmar' } });
+    expect((await api(`/api/matches/${id}/yo`, { ...me, method: 'PUT', json: { status: 'va' } })).status).toBe(200);
+    // El inscrito en la categoría lo ve en su lista normal, no como apoyo.
+    expect((await api('/api/matches/apoyo', { as: { role: 'jugador', categories: [CAT], player: plain } })).data.items.map((m: any) => m.id)).not.toContain(id);
+    expect((await api('/api/matches/apoyo', { as: { role: 'dt', categories: [CAT] } })).status).toBe(403);
+  });
+
   it('3 amarillas suspenden el partido siguiente; roja sin fechas espera fallo', async () => {
     const cat = 'cat-diamante';
     const a = await createPlayer({ firstNames: 'Ama', lastNames: 'Rilla', birthDate: '1970-01-01' });

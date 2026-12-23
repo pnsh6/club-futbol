@@ -84,13 +84,16 @@ function Teams({ m, crest, children }: { m: MatchListItem; crest: string | null;
   );
 }
 
+/** Marca un partido de otra categoría, a la que el jugador va de apoyo. */
+const Apoyo = ({ m }: { m: MatchListItem }) => <small className="apoyo">Apoyo a {m.categoryName}</small>;
+
 /** Partido ya pasado: resultado y si el jugador jugó. Se abre el resumen al tocarla. */
-function PastCard({ m, crest }: { m: MatchListItem; crest: string | null }) {
+function PastCard({ m, crest, support }: { m: MatchListItem; crest: string | null; support: boolean }) {
   const s = scoreOf(m);
   const did = !m.mine?.attended ? 'No jugaste' : ['Jugaste', m.mine.goals > 0 && plural(m.mine.goals, 'gol', 'goles')].filter(Boolean).join(' · ');
   const body = (
     <>
-      <div className="cc-head"><span>{m.played ? 'Jugado' : 'Sin resultado'}</span>{s && <span className={`res ${s.result}`}>{RESULT_LABEL[s.result]}</span>}</div>
+      <div className="cc-head"><span>{m.played ? 'Jugado' : 'Sin resultado'}{support && <Apoyo m={m} />}</span>{s && <span className={`res ${s.result}`}>{RESULT_LABEL[s.result]}</span>}</div>
       <Teams m={m} crest={crest}>{s?.text ?? '–'}<small>{dayDate(m.date)}</small></Teams>
       <div className="cc-foot">{m.played ? <><span>{did}</span><b>Ver resumen ›</b></> : <span>El club aún no carga el resultado</span>}</div>
     </>
@@ -101,12 +104,12 @@ function PastCard({ m, crest }: { m: MatchListItem; crest: string | null }) {
 }
 
 /** Partido por jugar. El de esta semana va realzado; el próximo siempre deja confirmar. */
-function NextCard({ m, crest, today, hot, first, onChange }: { m: MatchListItem; crest: string | null; today: string; hot: boolean; first: boolean; onChange: () => void }) {
+function NextCard({ m, crest, support, today, hot, first, onChange }: { m: MatchListItem; crest: string | null; support: boolean; today: string; hot: boolean; first: boolean; onChange: () => void }) {
   const d = bigDate(m.date);
   const facts = [m.presentationTime && [timeLabel(m.presentationTime), 'Presentación'], m.kickoffTime && [timeLabel(m.kickoffTime), 'Partido'], m.field && [m.field, 'Cancha']].filter(Boolean) as [string, string][];
   return (
     <article className={hot ? 'hero' : 'cc'} aria-label={`Partido con ${m.rival}, ${dayDate(m.date)}`}>
-      <div className="cc-head"><span>{hot ? 'Esta semana' : first ? 'Próximo partido' : 'Por jugar'}</span><span>{countdown(today, m.date)}</span></div>
+      <div className="cc-head"><span>{hot ? 'Esta semana' : first ? 'Próximo partido' : 'Por jugar'}{support && <Apoyo m={m} />}</span><span>{countdown(today, m.date)}</span></div>
       <Teams m={m} crest={crest}>{d.day}<small>{d.month}</small></Teams>
       <div className="cc-facts">{facts.length ? facts.map(([v, k]) => <div key={k}><b>{v}</b><span>{k}</span></div>) : <span>Hora y cancha por confirmar</span>}</div>
       {(hot || first) && (
@@ -191,15 +194,21 @@ export default function Club() {
   const cats = useAsync(() => (ids.length > 1 ? api.categories.list() : Promise.resolve({ items: [] })), [ids.join()]);
   const [categoryId, setCategory] = useCategory(ids.map((id) => ({ id })), false);
   // Se leen todas sus categorías: la pestaña que no está abierta avisa si falta confirmar.
-  const lists = useAsync(() => Promise.all(ids.map((id) => api.matches.list(id))), [ids.join()]);
+  // Los de apoyo a otra categoría van junto a los de la principal.
+  const lists = useAsync(async () => {
+    const [support, ...own] = await Promise.all([api.matches.support().catch(() => ({ items: [] as MatchListItem[] })), ...ids.map((id) => api.matches.list(id))]);
+    return (own.length ? own : [{ items: [] as MatchListItem[] }]).map((l, i) => (i === 0 ? [...l.items, ...support.items] : l.items).sort((a, b) => a.date.localeCompare(b.date) || (a.kickoffTime ?? '').localeCompare(b.kickoffTime ?? '')));
+  }, [ids.join()]);
   const league = useAsync(() => (categoryId ? api.league(categoryId).then((data) => ({ data, failed: false }), () => ({ data: null, failed: true })) : Promise.resolve(null)), [categoryId]);
   const stats = useAsync(() => (categoryId ? api.matches.stats(categoryId).catch(() => null) : Promise.resolve(null)), [categoryId]);
-  if (!categoryId) return <div className="panel"><p className="muted">Todavía no estás inscrito en una categoría esta temporada. Habla con el secretario.</p></div>;
+  const items = lists.data?.[Math.max(ids.indexOf(categoryId), 0)] ?? [];
+  if (!categoryId && !lists.loading && items.length === 0) return <div className="panel"><p className="muted">Todavía no estás inscrito en una categoría esta temporada. Habla con el secretario.</p></div>;
 
   const today = todayInChile();
   const upcoming = (m: MatchListItem) => !m.played && m.date >= today;
-  const pending = ids.filter((_, i) => { const n = lists.data?.[i]?.items.find(upcoming); return n?.mine?.status === 'por_confirmar' && !n.mine.blocked; });
-  const items = [...(lists.data?.[ids.indexOf(categoryId)]?.items ?? [])].sort((a, b) => a.date.localeCompare(b.date) || (a.kickoffTime ?? '').localeCompare(b.kickoffTime ?? ''));
+  /** Se puede confirmar el próximo y todos los de esta semana. */
+  const pending = ids.filter((_, i) => (lists.data?.[i] ?? []).filter(upcoming)
+    .some((m, k) => (k === 0 || availabilityOpen(today, m.date)) && m.mine?.status === 'por_confirmar' && !m.mine.blocked));
   const next = items.findIndex(upcoming);
   const crests = league.data?.data?.configured ? league.data.data.crests : {};
   const names = new Map((cats.data?.items ?? []).map((c) => [c.id, c.name]));
@@ -214,11 +223,11 @@ export default function Club() {
       {items.length > 0 && (
         <Carrusel key={categoryId} className="cc-car" start={next >= 0 ? next : items.length - 1} mark={next}>
           {items.map((m, i) => (upcoming(m)
-            ? <NextCard key={m.id} m={m} crest={crestFor(crests, m.rival)} today={today} hot={availabilityOpen(today, m.date)} first={i === next} onChange={lists.reload} />
-            : <PastCard key={m.id} m={m} crest={crestFor(crests, m.rival)} />))}
+            ? <NextCard key={m.id} m={m} support={!ids.includes(m.categoryId)} crest={crestFor(crests, m.rival)} today={today} hot={availabilityOpen(today, m.date)} first={i === next} onChange={lists.reload} />
+            : <PastCard key={m.id} m={m} support={!ids.includes(m.categoryId)} crest={crestFor(crests, m.rival)} />))}
         </Carrusel>
       )}
-      <Tabla key={`t-${categoryId}`} league={league.data?.data ?? null} failed={Boolean(league.data?.failed)} loading={league.loading && !league.data} stats={stats.data ?? null} />
+      {categoryId && <Tabla key={`t-${categoryId}`} league={league.data?.data ?? null} failed={Boolean(league.data?.failed)} loading={league.loading && !league.data} stats={stats.data ?? null} />}
       <Goleadores stats={stats.data ?? null} playerId={me.playerId} />
     </section>
   );

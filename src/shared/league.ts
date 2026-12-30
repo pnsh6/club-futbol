@@ -27,10 +27,16 @@ function imgUrl(tag: string): string | null {
 
 /** Panel de una pestaña de la serie (tabla, resultados, fixture, jugadores...) en el diseño nuevo. */
 function panel(html: string, name: string): string {
-  const parts = html.split(/<div\b[^>]*role="tabpanel" id="lnf-serie-\d+-p-/);
-  return parts.slice(1).find((p) => p.startsWith(`${name}"`)) ?? '';
+  // Con indexOf y no con una expresión regular: la página pesa ~250 KB y el plan gratis da 10 ms de CPU por lectura.
+  const mark = 'role="tabpanel" id="lnf-serie-';
+  for (let at = html.indexOf(mark); at >= 0;) {
+    const next = html.indexOf(mark, at + mark.length);
+    if (html.slice(at + mark.length, at + mark.length + 40).replace(/^\d+-p-/, '').startsWith(`${name}"`)) return html.slice(at, next < 0 ? undefined : next);
+    at = next;
+  }
+  return '';
 }
-const isNew = (html: string) => /id="lnf-serie-\d+-p-/.test(html);
+const isNew = (html: string) => html.includes('role="tabpanel" id="lnf-serie-');
 
 /** Filas del cuerpo de una tabla nueva, por título de columna ("PTS", "Jugador"...). Las filas de aviso ("Sin goles") no cuentan. */
 function rowsByHead(table: string): Record<string, string>[] {
@@ -42,11 +48,12 @@ function rowsByHead(table: string): Record<string, string>[] {
     .map((tds) => Object.fromEntries(heads.map((h, i) => [h, tds[i]])));
 }
 
-/** Nombre y escudo dentro del enlace de un equipo. Sin escudo, la liga pone las iniciales en un <span class="lnf-esc...">. */
+/** Nombre dentro del enlace de un equipo. Sin escudo, la liga pone las iniciales en un <span class="lnf-esc...">, que no cuentan. */
+const teamName = (a: string) => text(a.replace(/<span class="lnf-esc[^"]*"[^>]*>[\s\S]*?<\/span>/g, ''));
 function teamCell(html: string): { team: string; crest: string | null } {
   const a = html.match(/<a\b[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? html;
   const img = a.match(/<img\b[^>]*>/)?.[0];
-  return { team: text(a.replace(/<span class="lnf-esc[^"]*"[^>]*>[\s\S]*?<\/span>/g, '')), crest: img ? imgUrl(img) : null };
+  return { team: teamName(a), crest: img ? imgUrl(img) : null };
 }
 
 function parseNewTable(html: string): LeagueData {
@@ -159,12 +166,16 @@ function parseNewFixture(html: string): LeagueFixture[] {
   const out = new Map<string, LeagueFixture>();
   for (const sec of [panel(html, 'resultados'), panel(html, 'fixture')]) {
     let date: string | null = null;
-    for (const part of sec.split(/(?=<div class="lnf-(?:dia-h|partido|ff)")/)) {
-      if (part.startsWith('<div class="lnf-dia-h"')) { date = toIso(text(part.split('</div>')[0])); continue; } // "Fecha 2" sin día: aún no se programa
-      if (!date || !/^<div class="lnf-(partido|ff)"/.test(part)) continue;
+    for (const part of sec.split('<div class="lnf-').slice(1).reduce<string[]>((xs, x) => {
+      // Cada trozo empieza en un día o un partido; los <div> interiores del partido se le vuelven a unir.
+      if (/^(dia-h|partido|ff)"/.test(x)) xs.push(x); else if (xs.length) xs[xs.length - 1] += `<div class="lnf-${x}`;
+      return xs;
+    }, [])) {
+      if (part.startsWith('dia-h"')) { date = toIso(text(part.slice(part.indexOf('>') + 1, part.indexOf('</div>')))); continue; } // "Fecha 2" sin día: aún no se programa
+      if (!date) continue;
       const teams = [...part.matchAll(/<a class="lnf-(?:team|ff-eq)\b[^>]*href="([^"]*)"[^>]*>[\s\S]*?<\/a>/g)];
       if (teams.length < 2) continue;
-      const [home, away] = teams.map((x) => teamCell(x[0]).team);
+      const [home, away] = teams.map((x) => teamName(x[0]));
       const slug = (url: string) => url.match(/\/equipo\/([^/]+)/)?.[1] ?? url;
       const key = `lnf-${attr(part, 'data-grupo') ?? ''}-${slug(teams[0][1])}-vs-${slug(teams[1][1])}`;
       if (out.has(key)) continue; // el resultado manda sobre el fixture

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { LeagueFull } from '../../src/shared/league';
 import { applyLeague, syncLeague } from '../../src/worker/league-sync';
 import { FULL } from '../fixtures/league-html';
+import { LNF, LNF_EMPTY } from '../fixtures/league-html-lnf';
 import { api, countQueries, createPlayer } from './helpers';
 
 const S = 'season-2027';
@@ -120,5 +121,22 @@ describe('calendario completo', () => {
     await expect(applyLeague(env.DB, TODAY, cat, bad, all)).rejects.toThrow();
     const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM matches WHERE league_key LIKE 'bad-%'").first<{ n: number }>();
     expect(r!.n).toBe(0);
+  });
+});
+
+describe('lectura con el diseño nuevo de la liga', () => {
+  const D = 'cat-senior', DAY = '2027-03-22';
+  it('lee la serie aunque todavía no tenga partidos, y después trae partidos y resultados una sola vez', async () => {
+    const s = (await api('/api/league/settings')).data.settings;
+    await api('/api/league/settings', { method: 'PUT', json: { ...s, importFixture: true, importResults: true, importStats: true, importSanctions: true } });
+    expect((await api(`/api/league/series/${D}`, { method: 'PUT', json: { leagueUrl: 'https://liganorte.cl/homepage/dorados-a/', leagueTeam: 'AGUILAS D' } })).status).toBe(200);
+    expect(await syncLeague(env, DAY, async () => LNF_EMPTY, D)).toMatchObject([{ ok: true, teams: 2, created: 0 }]);
+    expect(await syncLeague(env, DAY, async () => LNF, D)).toMatchObject([{ ok: true, created: 2, results: 1, sanctions: 3 }]);
+    expect(await syncLeague(env, DAY, async () => LNF, D)).toMatchObject([{ ok: true, created: 0, results: 0, sanctions: 0 }]);
+    const items = (await api(`/api/matches?categoryId=${D}`)).data.items;
+    expect(items.map((m: any) => [m.date, m.rival, m.played, m.goalsFor, m.goalsAgainst, m.field]).sort()).toEqual([
+      ['2027-03-20', 'Judiciales', true, 3, 1, '5'],
+      ['2027-03-27', 'Guga S', false, null, null, '8'],
+    ]);
   });
 });

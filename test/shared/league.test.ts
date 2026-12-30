@@ -79,3 +79,42 @@ describe('matchLeagueName', () => {
     expect(matchLeagueName('EDUARDO MANZO', ps)).toBe('a');
   });
 });
+
+import { LNF, LNF_EMPTY, UP } from '../fixtures/league-html-lnf';
+
+describe('diseño nuevo de liganorte.cl (diciembre de 2026)', () => {
+  it('lee la tabla por grupo, con escudo y últimos resultados', () => {
+    const d = parseLeague(LNF);
+    expect(d.groups.map((g) => [g.name, g.rows.length])).toEqual([['COPA ORO', 2], ['COPA PLATA', 1]]);
+    expect(d.groups[0].rows[0]).toEqual({ pos: 1, team: 'AGUILAS D', crest: `${UP}AGUILASPNG-1.png`, pts: 3, pj: 1, pg: 1, pe: 0, pp: 0, gf: 3, gc: 1, dg: 2, form: ['G', 'E', 'P'] });
+    expect(d.groups[0].rows[1].dg).toBe(-2);
+    expect(d.groups[1].rows[0]).toMatchObject({ team: "GUGA'S D", crest: null });
+    expect(d.crests).toEqual({ 'AGUILAS D': `${UP}AGUILASPNG-1.png`, 'JUDICIALES D': `${UP}JUDICIALES.png` });
+  });
+  it('junta resultados y fixture sin repetir partidos y salta los que no tienen día', () => {
+    expect(parseFixture(LNF)).toEqual([
+      { key: 'lnf-10-judiciales-d-vs-aguilas-d', date: '2027-03-20', time: '08:30', home: 'JUDICIALES D', away: 'AGUILAS D', homeGoals: 1, awayGoals: 3, field: '5' },
+      { key: 'lnf-10-aguilas-d-vs-gugas-d', date: '2027-03-27', time: '09:50', home: 'AGUILAS D', away: "GUGA'S D", homeGoals: null, awayGoals: null, field: '8' },
+    ]);
+  });
+  it('lee goles, amarillas y castigos, sin repetir los de la lista de expulsados', () => {
+    const d = parseLeagueFull(LNF);
+    expect(d.scorers).toEqual([{ name: 'JUAN PÉREZ R', team: 'AGUILAS D', value: 2 }, { name: 'LUIS ROJAS M', team: 'JUDICIALES D', value: 1 }]);
+    expect(d.yellows).toEqual([{ name: 'JUAN PÉREZ R', team: 'AGUILAS D', value: 1 }]);
+    expect(d.sanctions).toEqual([
+      { name: 'PEDRO SOTO V', team: 'AGUILAS D', games: 2, trRound: 1, returnRound: 4, state: 'EXPULSADO', reason: 'Doble amonestacion' },
+      { name: 'Mario Vega', team: 'JUDICIALES D', games: 900, trRound: null, returnRound: null, state: 'EXPULSADO', reason: 'Conducta violenta' },
+      { name: 'Raúl Díaz', team: 'AGUILAS D', games: 2, trRound: null, returnRound: 3, state: 'EXPULSADO', reason: 'Juego brusco' },
+      { name: 'Iván Mora', team: 'AGUILAS D', games: 900, trRound: null, returnRound: null, state: 'EXPULSADO', reason: 'Conducta violenta' },
+    ]);
+  });
+  it('antes de empezar la temporada: tabla en cero y listas vacías', () => {
+    const d = parseLeagueFull(LNF_EMPTY);
+    expect(d.groups[0].rows.map((r) => r.team)).toEqual(['AGUILAS D', 'JUDICIALES D']);
+    expect(d).toMatchObject({ fixture: [], scorers: [], yellows: [], sanctions: [] });
+  });
+  it('quita la D de Dorados al mostrar y comparar', () => {
+    expect(teamLabel('JUDICIALES D')).toBe('Judiciales');
+    expect(teamKey('AGUILAS D')).toBe(teamKey('Águilas'));
+  });
+});
